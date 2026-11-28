@@ -143,3 +143,45 @@ test('buildPackWorkerPrompt：空清单仍给出结构化 worker prompt 并写�
   assert.match(unknown, /派发的 worker/)
   assert.doesNotMatch(unknown, /受限 worker/)
 })
+
+/* ---------------------------------------------------------------------------
+ * 2026-11-28 design §5.7：可选 task 文本
+ * ------------------------------------------------------------------------- */
+
+const TASK = '实现清单页第四屏：渲染档位控件与清单摘要，并补齐静态断言测试。'
+
+test('buildPackWorkerPrompt(pack, task)：未给 task 时与旧输出逐字节一致', () => {
+  const base = buildPackWorkerPrompt(PACK)
+  for (const task of [undefined, null, '', '   ', '\n\t ', 42, {}, ['x'], true]) {
+    assert.equal(buildPackWorkerPrompt(PACK, task), base, 'task=' + JSON.stringify(task) + ' 必须与旧 prompt 逐字节一致')
+  }
+  assert.equal(base.includes('## 具体任务'), false, '未给 task 的 prompt 不得出现「## 具体任务」段')
+})
+
+test('buildPackWorkerPrompt(pack, task)：给了 task 就插入「## 具体任务」，且在「## 装配清单」之前', () => {
+  const text = buildPackWorkerPrompt(PACK, TASK)
+  assert.ok(text.includes('## 具体任务'), text)
+  assert.ok(text.includes(TASK), '任务原文必须带进 worker prompt')
+  assert.ok(text.includes('## 装配清单'), text)
+  assert.ok(text.indexOf('## 具体任务') < text.indexOf('## 装配清单'), '具体任务段必须在装配清单段之前')
+  // 除插入的任务段之外，其余字节与旧 prompt 完全一致（不回归旧内容）
+  assert.equal(text.replace('## 具体任务\n' + TASK + '\n\n', ''), buildPackWorkerPrompt(PACK))
+})
+
+test('buildPackWorkerPrompt(pack, task)：task 先 trim，多行任务原文保留', () => {
+  const multiline = '第一行：读代码\n第二行：补测试\n第三行：跑全量'
+  const text = buildPackWorkerPrompt(PACK, '  \n' + multiline + '  \n')
+  assert.ok(text.includes(multiline), '多行任务必须原样保留（含换行）')
+  assert.ok(text.indexOf(multiline) < text.indexOf('## 装配清单'))
+  assert.equal(text.includes('## 具体任务\n\n'), false, 'trim 后不得留下空行开头的任务段')
+})
+
+test('buildPackWorkerPrompt(pack, task)：空清单也给任务段；纯函数不做长度截断（截断是路由职责）', () => {
+  const empty = { id: 'pack-empty', title: '空包', stageIds: [], rows: [], tools: [], skills: [] }
+  const text = buildPackWorkerPrompt(empty, TASK)
+  assert.ok(text.includes('## 具体任务'))
+  assert.ok(text.includes(TASK))
+  assert.ok(text.includes('本装配清单没有工具'))
+  const long = 'x'.repeat(5000)
+  assert.ok(buildPackWorkerPrompt(PACK, long).includes(long), '§5.7 的 2000 码点截断在路由层，纯函数不截断')
+})

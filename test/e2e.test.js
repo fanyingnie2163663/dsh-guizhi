@@ -83,7 +83,7 @@ const TOOL_ROWS = [
 ]
 
 const PLUGIN_ROWS = [
-  { name: '@fanyingnie/dsh-guizhi', version: '0.2.0', source: 'patch' },
+  { name: '@fanyingnie/dsh-guizhi', version: '0.3.0', source: 'patch' },
   { name: 'dsh-ops', version: '0.5.6', source: 'npm' },
   { name: 'dsh-better-sidebar', source: 'patch' },
 ]
@@ -398,7 +398,14 @@ test('e2e：scan → 场景 → 地图 → 缺口 → 包 → 预览 → 应用 
   assert.ok(applySnapshot !== undefined, 'apply 必须先创建快照')
   assert.equal(applySnapshot.tag, 'before-apply')
   const snapshotMeta = await readJson(join(home, 'snapshots', snapshotId, 'meta.json'))
-  assert.deepEqual(snapshotMeta.files, ['map.json', 'packs.json', 'proposals.json', 'scan.json', 'selections.json'])
+  assert.deepEqual(snapshotMeta.files, [
+    'map.json',
+    'packUsage.json',
+    'packs.json',
+    'proposals.json',
+    'scan.json',
+    'selections.json',
+  ])
 
   const appliedPackPath = join(home, 'packs', expectedAppliedPack.id + '.json')
   const ledger = await readJson(join(home, 'snapshots', snapshotId, 'packs-created.json'))
@@ -665,4 +672,190 @@ test('e2e：pack worker 派发走真实 store 落盘（plan→create→prompt）
   assert.equal(state.status, 200)
   assert.equal(state.json.dispatch.kind, 'pack')
   assert.equal(state.json.dispatch.state, 'running')
+})
+
+/* ---------------------------------------------------------------------------
+ * 2026-11-28：packUsage 计数 / 强制档 / 新文档回滚语义（设计 §5.2/§5.3/§5.6）
+ * ------------------------------------------------------------------------- */
+
+test('e2e（计数）：pipeline → preview → apply 后 built/previewed/applied 增长；回滚恢复计数与档位', async () => {
+  const { home, call } = await createHarness('guizhi-e2e-')
+  assert.equal((await call(ROUTE_PATHS.map, { map: mapWithUnderstandTools(['read', 'grep']) })).status, 200)
+  // 档位先写：apply 快照应同时包含 settings.json 与 packUsage.json。
+  const settingsResponse = await call(ROUTE_PATHS.settings, { delegate: { mode: 'force' } })
+  assert.equal(settingsResponse.status, 200, JSON.stringify(settingsResponse.json))
+
+  // 一键整理 = scan → gaps → pack → preview（不 apply、不写 packs/ 文件）。
+  const pipeline = await call(ROUTE_PATHS.pipeline, {})
+  assert.equal(pipeline.status, 200, JSON.stringify(pipeline.json))
+  const pack = pipeline.json.pack
+  const usageDoc = async () => readJson(join(home, 'packUsage.json'))
+  const rowOf = async (id) => (await usageDoc()).items.find((row) => row.id === id)
+  let row = await rowOf(pack.id)
+  assert.deepEqual(
+    { built: row.built, previewed: row.previewed, applied: row.applied, drafted: row.drafted, dispatched: row.dispatched, lastUsedAt: row.lastUsedAt },
+    { built: 1, previewed: 1, applied: 0, drafted: 0, dispatched: 0, lastUsedAt: NOW_ISO },
+    'pipeline 的 pack 步骤计 built、preview 步骤计 previewed',
+  )
+  assert.deepEqual(schemas.packUsage.validate(await usageDoc()), { ok: true, errors: [] })
+
+  const stateAfterPipeline = await call(ROUTE_PATHS.state, {})
+  assert.deepEqual(stateAfterPipeline.json.settings, { delegate: { mode: 'force' } })
+  const summary = stateAfterPipeline.json.packs.items.find((item) => item.id === pack.id)
+  assert.equal(summary.usage.built, 1)
+  assert.equal(summary.usage.previewed, 1)
+  assert.equal(summary.usage.applied, 0)
+  assert.equal(stateAfterPipeline.json.latestPack.id, pack.id)
+
+  // 预览再点一次：previewed++（真实事件才计数）。
+  const previewAgain = await call(ROUTE_PATHS.preview, { ids: [pack.id] })
+  assert.equal(previewAgain.status, 200, JSON.stringify(previewAgain.json))
+  assert.equal((await rowOf(pack.id)).previewed, 2)
+
+  // apply：快照里必须含 settings/packUsage（回滚会一并恢复计数，设计 §5.6）。
+  const applied = await call(ROUTE_PATHS.apply, { ids: [pack.id] })
+  assert.equal(applied.status, 200, JSON.stringify(applied.json))
+  const snapshotMeta = await readJson(join(home, 'snapshots', applied.json.snapshotId, 'meta.json'))
+  assert.ok(snapshotMeta.files.includes('packUsage.json'), 'apply 快照必须包含 packUsage.json')
+  assert.ok(snapshotMeta.files.includes('settings.json'), 'apply 快照必须包含 settings.json')
+  row = await rowOf(pack.id)
+  assert.equal(row.applied, 1)
+  assert.equal(row.built, 1)
+  assert.equal(row.previewed, 2)
+
+  // 回滚：计数恢复为 apply 前（built=1/previewed=2/applied=0），档位保持 force。
+  const rolled = await call(ROUTE_PATHS.rollback, { snapshotId: applied.json.snapshotId })
+  assert.equal(rolled.status, 200, JSON.stringify(rolled.json))
+  row = await rowOf(pack.id)
+  assert.equal(row.applied, 0, '回滚会恢复计数（有意为之，设计 §5.6）')
+  assert.equal(row.built, 1)
+  assert.equal(row.previewed, 2)
+  assert.deepEqual(await readJson(join(home, 'settings.json')), { delegate: { mode: 'force' } })
+  assert.deepEqual((await call(ROUTE_PATHS.state, {})).json.settings, { delegate: { mode: 'force' } })
+})
+
+test('e2e（强制档）：force 下 draft/dispatch 缺省 packId 取最近一份；off 保持旧行为', async () => {
+  const { home, host, store, call } = await createHarness('guizhi-e2e-')
+  assert.equal((await call(ROUTE_PATHS.map, { map: mapWithUnderstandTools(['read']) })).status, 200)
+  assert.equal((await call(ROUTE_PATHS.scan, {})).status, 200)
+
+  // off（缺省）：draft 仍是扫描草稿；kind=pack 仍要求显式 packId（旧行为不变）。
+  const offDraft = await call(ROUTE_PATHS.draft, { kind: 'dispatch' })
+  assert.equal(offDraft.status, 200, JSON.stringify(offDraft.json))
+  assert.match(offDraft.json.text, /这个活只需要/)
+  const offPack = await call(ROUTE_PATHS.dispatch, { kind: 'pack' })
+  assert.equal(offPack.status, 400, JSON.stringify(offPack.json))
+  assert.equal(offPack.json.code, 'PACK_ID_INVALID')
+
+  // 生成两份清单，并用确定 createdAt 固定「最近一份」= 新清单。
+  const older = (await call(ROUTE_PATHS.pack, { stageIds: ['understand'], title: '旧清单' })).json.pack
+  const newer = (await call(ROUTE_PATHS.pack, { stageIds: ['deliver'], title: '新清单' })).json.pack
+  await store.write('packs', {
+    packs: [
+      { ...older, createdAt: '2026-11-26T07:00:00.000Z' },
+      { ...newer, createdAt: '2026-11-26T07:30:00.000Z' },
+    ],
+  })
+
+  // 打开强制档：GET state 立即生效（每次调用读 settings，无需重启）。
+  const settingsResponse = await call(ROUTE_PATHS.settings, { delegate: { mode: 'force' } })
+  assert.equal(settingsResponse.status, 200, JSON.stringify(settingsResponse.json))
+  assert.deepEqual((await call(ROUTE_PATHS.state, {})).json.settings, { delegate: { mode: 'force' } })
+
+  // force + draft 缺省 packId → 最近一份（新清单）。
+  const forceDraft = await call(ROUTE_PATHS.draft, { kind: 'dispatch' })
+  assert.equal(forceDraft.status, 200, JSON.stringify(forceDraft.json))
+  assert.ok(forceDraft.json.text.startsWith('归置装配清单派单：新清单'), forceDraft.json.text)
+  assert.match(forceDraft.json.text, /阶段：deliver/)
+  assert.equal((await readJson(join(home, 'packUsage.json'))).items.find((row) => row.id === newer.id).drafted, 1)
+
+  // force + dispatch 缺省 packId：注入与既有 pack 派单 e2e 相同的宿主能力。
+  const prepared = []
+  let promptText = ''
+  host.dispatchSupport = () => ({ available: true })
+  host.prepareWorkerToolFace = (sessionId, allowedTools) => {
+    prepared.push({ sessionId, allowedTools })
+    return true
+  }
+  host.forgetWorkerToolFace = () => {}
+  host.createDispatchSession = async (request) => request.sessionId
+  host.promptDispatchSession = async (request) => {
+    promptText = request.text
+  }
+  host.readDispatchEvents = async () => ({ status: 'events', events: [] })
+  host.takeWorkerToolFaceReport = () => null
+  const forceDispatch = await call(ROUTE_PATHS.dispatch, { kind: 'pack' })
+  assert.equal(forceDispatch.status, 200, JSON.stringify(forceDispatch.json))
+  assert.equal(forceDispatch.json.dispatch.kind, 'pack')
+  assert.ok(promptText.includes('新清单'), promptText)
+  assert.ok(promptText.includes('## 装配清单'))
+  assert.equal(prepared.length, 1, '按最近一份清单准备工具面')
+  assert.equal(prepared[0].sessionId, forceDispatch.json.dispatch.sessionId)
+  assert.equal((await readJson(join(home, 'dispatch.json'))).kind, 'pack')
+  assert.equal((await readJson(join(home, 'packUsage.json'))).items.find((row) => row.id === newer.id).dispatched, 1)
+
+  // force 下 kind=map 被拒（只约束归置自己的派发入口）。
+  const forcedMap = await call(ROUTE_PATHS.dispatch, { kind: 'map' })
+  assert.equal(forcedMap.status, 400, JSON.stringify(forcedMap.json))
+  assert.equal(forcedMap.json.code, 'FORCE_REQUIRES_PACK')
+
+  // 关档：draft 恢复扫描草稿（旧行为）。
+  assert.equal((await call(ROUTE_PATHS.settings, { delegate: { mode: 'off' } })).status, 200)
+  const backOff = await call(ROUTE_PATHS.draft, { kind: 'dispatch' })
+  assert.equal(backOff.status, 200, JSON.stringify(backOff.json))
+  assert.match(backOff.json.text, /这个活只需要/)
+})
+
+test('e2e（新文档对旧快照安全）：pipeline 旧快照 restore 不删除之后新建的 settings/packUsage', async () => {
+  const { home, store, call } = await createHarness('guizhi-e2e-')
+  assert.equal((await call(ROUTE_PATHS.map, { map: mapWithUnderstandTools(['read']) })).status, 200)
+  const pipeline = await call(ROUTE_PATHS.pipeline, {})
+  assert.equal(pipeline.status, 200, JSON.stringify(pipeline.json))
+  const pipelineSnapshotId = pipeline.json.snapshotId
+  assert.match(pipelineSnapshotId, /^[0-9A-Za-z][0-9A-Za-z-]{0,63}$/)
+  const meta = await readJson(join(home, 'snapshots', pipelineSnapshotId, 'meta.json'))
+  assert.deepEqual(meta.files, ['map.json'], 'pipeline 快照拍在 scan/packUsage/settings 之前，meta 不含新文档')
+
+  // 快照之后新建两份状态文档（旧快照不感知它们）。
+  assert.equal((await call(ROUTE_PATHS.settings, { delegate: { mode: 'force' } })).status, 200)
+  const settingsBefore = await readJson(join(home, 'settings.json'))
+  const usageBefore = await readJson(join(home, 'packUsage.json'))
+  assert.deepEqual(schemas.packUsage.validate(usageBefore), { ok: true, errors: [] })
+
+  assert.deepEqual(await store.restore(pipelineSnapshotId), { restored: true })
+  assert.deepEqual(await readJson(join(home, 'settings.json')), settingsBefore, '旧快照 restore 不得删除 settings.json')
+  assert.deepEqual(await readJson(join(home, 'packUsage.json')), usageBefore, '旧快照 restore 不得删除 packUsage.json')
+
+  const state = await call(ROUTE_PATHS.state, {})
+  assert.deepEqual(state.json.settings, { delegate: { mode: 'force' } }, 'GET state 仍能看到档位')
+  assert.ok(state.json.packs.items.length > 0)
+  assert.notEqual(state.json.packs.items[0].usage, null, 'GET state 仍能看到用量记录')
+})
+
+test('e2e（state.packs.total，T5/§5.5）：真实 store 下 12 份清单 → total 12 / items 10，摘要不含完整 pack', async () => {
+  const { home, call } = await createHarness('guizhi-e2e-')
+  assert.equal((await call(ROUTE_PATHS.map, { map: mapWithUnderstandTools(['read']) })).status, 200)
+  const generated = []
+  for (let index = 0; index < 12; index += 1) {
+    const response = await call(ROUTE_PATHS.pack, { stageIds: ['understand'], title: '总数包-' + String(index) })
+    assert.equal(response.status, 200, JSON.stringify(response.json))
+    generated.push(response.json.pack)
+  }
+  const stored = await readJson(join(home, 'packs.json'))
+  assert.equal(stored.packs.length, 12, 'packs 文档保留 12 份清单')
+  const state = await call(ROUTE_PATHS.state, {})
+  assert.equal(state.status, 200, JSON.stringify(state.json))
+  assert.equal(state.json.packs.total, 12, 'total 是截断前的清单总数')
+  assert.equal(state.json.packs.items.length, 10, 'items 最多 10 条')
+  assert.equal(state.json.packs.total > state.json.packs.items.length, true)
+  const itemIds = new Set(state.json.packs.items.map((item) => item.id))
+  assert.equal(itemIds.size, 10, '10 条摘要 id 互不重复')
+  const storedIds = new Set(stored.packs.map((pack) => pack.id))
+  for (const id of itemIds) assert.ok(storedIds.has(id), '摘要 id 必须来自真实落盘的 packs 文档')
+  for (const id of generated.map((pack) => pack.id)) assert.ok(storedIds.has(id))
+  for (const item of state.json.packs.items) {
+    assert.equal(Object.hasOwn(item, 'rows'), false, '摘要不得返回完整 pack（设计 §5.5）')
+    assert.equal(Object.hasOwn(item, 'items'), false, '摘要不得返回完整 pack 明细')
+  }
+  assert.ok(state.json.latestPack !== null, '有清单时 latestPack 不为 null')
 })

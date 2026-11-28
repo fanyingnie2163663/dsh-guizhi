@@ -1,9 +1,12 @@
 import test, { after } from 'node:test'
 import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ROUTE_PATHS, TOOL_SPECS, createRoutes, registerTools } from '../lib/routes.js'
+import { createHttpHandler } from '../lib/http.js'
+import { buildPackWorkerPrompt } from '../lib/dispatch.js'
 import { withAttribution } from '../lib/attribution.js'
 import { createHostAdapter } from '../lib/host.js'
 import { buildPack } from '../lib/packs.js'
@@ -154,7 +157,7 @@ function createFakeHost(options = {}) {
       { name: 'grep', description: 'Search file contents', owner: '@deepseek-ai/dsh-tool-fs' },
       { name: 'stow_scan', description: 'Scan this host', owner: '@fanyingnie/dsh-guizhi' },
     ]
-  const plugins = options.plugins ?? [{ name: '@fanyingnie/dsh-guizhi', version: '0.2.0', source: 'patch' }]
+  const plugins = options.plugins ?? [{ name: '@fanyingnie/dsh-guizhi', version: '0.3.0', source: 'patch' }]
   const skills = options.skills ?? [{ name: 'brainstorming', source: 'user' }]
   const events =
     options.events ??
@@ -314,9 +317,9 @@ function assertFailure(response, status, pattern) {
 // Route table
 // ---------------------------------------------------------------------------
 
-test('路由表：14 条 root-absolute /api/guizhi 路由，方法与 ROUTE_PATHS 一一对应', () => {
+test('路由表：17 条 root-absolute /api/guizhi 路由，方法与 ROUTE_PATHS 一一对应', () => {
   const routes = createRoutes({ deps: makeDeps() })
-  assert.equal(routes.length, 14)
+  assert.equal(routes.length, 17)
   for (const route of routes) {
     assert.ok(route.method === 'GET' || route.method === 'POST', 'method 只能是 GET/POST')
     assert.equal(typeof route.path, 'string')
@@ -326,7 +329,7 @@ test('路由表：14 条 root-absolute /api/guizhi 路由，方法与 ROUTE_PATH
   assert.deepEqual(routes.map((route) => route.path).sort(), Object.values(ROUTE_PATHS).sort())
   assert.equal(routeOf(routes, ROUTE_PATHS.state).method, 'GET')
   assert.equal(routeOf(routes, ROUTE_PATHS.pipelineStatus).method, 'GET')
-  for (const key of ['scan', 'scenarios', 'map', 'pack', 'gaps', 'preview', 'apply', 'rollback', 'draft', 'dispatch', 'pipeline', 'sources']) {
+  for (const key of ['settings', 'scan', 'scenarios', 'map', 'pack', 'gaps', 'preview', 'apply', 'rollback', 'draft', 'brief', 'packDelete', 'dispatch', 'pipeline', 'sources']) {
     assert.equal(routeOf(routes, ROUTE_PATHS[key]).method, 'POST', key + ' 必须是 POST')
   }
 })
@@ -344,7 +347,23 @@ test('GET state：返回 scan/map/proposals/selections 与 warnings；缺失文�
   })
   const response = await call(makeDeps({ store }), ROUTE_PATHS.state, {})
   assert.equal(response.status, 200)
-  assert.deepEqual(Object.keys(response.json).sort(), ['advice', 'dispatch', 'dispatchSupported', 'map', 'proposals', 'scan', 'selections', 'sources', 'warnings'])
+  assert.deepEqual(Object.keys(response.json).sort(), [
+    'advice',
+    'dispatch',
+    'dispatchSupported',
+    'latestPack',
+    'map',
+    'packs',
+    'proposals',
+    'scan',
+    'selections',
+    'settings',
+    'sources',
+    'warnings',
+  ])
+  assert.deepEqual(response.json.settings, { delegate: { mode: 'off' } }, '缺省档位是 off（设计 §5.1 读取容错）')
+  assert.deepEqual(response.json.packs, { items: [], total: 0 }, '没有清单时摘要为空（total 是截断前总数）')
+  assert.equal(response.json.latestPack, null)
   assert.deepEqual(response.json.scan, sampleScan())
   assert.deepEqual(response.json.map, sampleMap())
   assert.deepEqual(response.json.proposals, sampleProposals())
@@ -407,7 +426,7 @@ test('GET state：store.read 自己抛错也不冒泡，每个文档一条 warni
   assert.equal(response.json.map, null)
   assert.equal(response.json.proposals, null)
   assert.equal(response.json.selections, null)
-  assert.equal(response.json.warnings.length, 6)
+  assert.equal(response.json.warnings.length, 8, 'scan/map/proposals/selections/sources + settings/packs/dispatch 各一条')
   for (const message of response.json.warnings) assert.match(message, /disk boom/)
 })
 
@@ -644,7 +663,11 @@ test('POST pack：生成 kind=pack 提案写入 proposals，不写 packs 文件�
   assert.equal(packWrites.length, 1, 'F2/R-8A：/pack 必须把生成时的 pack 写入 store(packs)')
   assert.deepEqual(schemas.packs.validate(packWrites[0].value), { ok: true, errors: [] })
   assert.deepEqual(packWrites[0].value, { packs: [pack] })
-  assert.deepEqual(store.writes.map((write) => write.name).slice(-2), ['packs', 'proposals'], '先存 pack 再写提案')
+  assert.deepEqual(
+    store.writes.map((write) => write.name).slice(-3),
+    ['packs', 'proposals', 'packUsage'],
+    '先存 pack 再写提案，最后记录 built 计数（设计 §5.2）',
+  )
   await assertNoPacksExport(home)
 })
 
@@ -994,11 +1017,13 @@ const EXPECTED_TOOL_NAMES = [
   'stow_rollback',
   'stow_draft',
   'stow_dispatch',
+  'stow_brief',
+  'stow_pack_delete',
 ]
 
-test('registerTools：返回 10 个 stow_* 工具，名字逐字一致且 handler 是函数', () => {
+test('registerTools：返回 12 个 stow_* 工具，名字逐字一致且 handler 是函数', () => {
   const tools = registerTools({ deps: makeDeps() })
-  assert.equal(tools.length, 10)
+  assert.equal(tools.length, 12)
   assert.deepEqual(tools.map((tool) => tool.name).sort(), EXPECTED_TOOL_NAMES.slice().sort())
   for (const tool of tools) assert.equal(typeof tool.handler, 'function', tool.name)
 })
@@ -1145,7 +1170,7 @@ function collectDslViolations(value, path, violations, context = {}) {
 
 test('TOOL_SPECS 参数符合宿主 defineTool DSL：required 仅 true、object 显式 additionalProperties、type 白名单', () => {
   assert.ok(Array.isArray(TOOL_SPECS), 'TOOL_SPECS 必须导出为数组供接线与回归测试使用')
-  assert.equal(TOOL_SPECS.length, 10)
+  assert.equal(TOOL_SPECS.length, 12)
   const violations = []
   for (const spec of TOOL_SPECS) {
     const parameters = spec.parameters
@@ -1172,7 +1197,7 @@ test('TOOL_SPECS 回归：stow_preview.ids 省略 required（可选）、stow_ma
   assert.ok(mapParam.description.length > 0)
 })
 
-test('TOOL_SPECS 仍能经 registerTools 注册出 10 个工具（DSL 修复不改变工具面）', () => {
+test('TOOL_SPECS 仍能经 registerTools 注册出 12 个工具（DSL 修复不改变工具面）', () => {
   const tools = registerTools({ deps: makeDeps() })
   assert.deepEqual(tools.map((tool) => tool.name).sort(), EXPECTED_TOOL_NAMES.slice().sort())
 })
@@ -2109,5 +2134,978 @@ test('POST dispatch：kind="pack" 宿主缺少后台派单服务 → 503，且�
   assert.deepEqual(deps.host.toolFace.prepared, [])
   assert.equal(deps.host.dispatchState.sessionsCreated, 0)
   assert.equal(deps.host.dispatchCalls.length, 0)
+})
+
+/* ---------------------------------------------------------------------------
+ * 2026-11-28：settings / packs 摘要 / packUsage 计数（设计 §5.1/§5.2/§5.5）
+ * ------------------------------------------------------------------------- */
+
+/** A settings document for the given mode. @param {'off'|'force'} mode */
+function settingsDoc(mode) {
+  return { delegate: { mode } }
+}
+
+/** Two stored packs with deterministic createdAt (newer = createdAt 07:30). */
+function forcePackFixture() {
+  const older = buildPack({ map: sampleMap(), stageIds: ['understand'], title: '旧清单' })
+  const newer = buildPack({ map: sampleMap(), stageIds: ['deliver'], title: '新清单' })
+  older.createdAt = '2026-11-26T07:00:00.000Z'
+  newer.createdAt = '2026-11-26T07:30:00.000Z'
+  return { older, newer, packs: { packs: [older, newer] } }
+}
+
+/** Read the stored packUsage row for one pack id. @param {object} store @param {string} id */
+function usageRowOf(store, id) {
+  const doc = store.docs.get('packUsage')
+  return doc === undefined ? undefined : doc.items.find((row) => row.id === id)
+}
+
+test('GET state（新文档）：settings 缺省 off，packs 摘要为空，latestPack=null', async () => {
+  const response = await call(makeDeps(), ROUTE_PATHS.state, {})
+  assert.equal(response.status, 200)
+  assert.deepEqual(response.json.settings, { delegate: { mode: 'off' } })
+  assert.deepEqual(response.json.packs, { items: [], total: 0 })
+  assert.equal(response.json.latestPack, null)
+  assert.deepEqual(response.json.warnings, [])
+})
+
+test('GET state：settings 文件坏 / 形状非法 → 一律 off + warning，不抛错', async () => {
+  const broken = createFakeStore()
+  broken.errors.settings = '状态 "settings" 的 JSON 已损坏：Unexpected'
+  const brokenResponse = await call(makeDeps({ store: broken }), ROUTE_PATHS.state, {})
+  assert.equal(brokenResponse.status, 200)
+  assert.deepEqual(brokenResponse.json.settings, { delegate: { mode: 'off' } })
+  assert.match(brokenResponse.json.warnings.join('\n'), /settings/)
+
+  for (const settings of [{}, { delegate: {} }, { delegate: { mode: 'prompt' } }, { delegate: { mode: 'off' }, extra: true }, { delegate: 'off' }]) {
+    const store = createFakeStore({ settings })
+    const response = await call(makeDeps({ store }), ROUTE_PATHS.state, {})
+    assert.equal(response.status, 200, JSON.stringify(settings))
+    assert.deepEqual(response.json.settings, { delegate: { mode: 'off' } }, JSON.stringify(settings))
+    assert.match(response.json.warnings.join('\n'), /派单档位配置格式不符/, JSON.stringify(settings))
+  }
+})
+
+test('GET state：packs 文档坏 / packUsage 坏只产生 warning，摘要降级为空/usage=null', async () => {
+  const badPacks = createFakeStore({ packs: { packs: [{ id: 1 }] } })
+  const badPacksResponse = await call(makeDeps({ store: badPacks }), ROUTE_PATHS.state, {})
+  assert.equal(badPacksResponse.status, 200)
+  assert.deepEqual(badPacksResponse.json.packs, { items: [], total: 0 }, '坏 packs 文档降级为空视图且 total=0')
+  assert.equal(badPacksResponse.json.latestPack, null)
+  assert.match(badPacksResponse.json.warnings.join('\n'), /装配清单状态格式不符/)
+
+  const pack = buildPack({ map: sampleMap(), stageIds: ['understand'], title: '研发包' })
+  const badUsage = createFakeStore({ packs: { packs: [pack] }, packUsage: { items: [{ id: 'x' }] } })
+  const badUsageResponse = await call(makeDeps({ store: badUsage }), ROUTE_PATHS.state, {})
+  assert.equal(badUsageResponse.status, 200)
+  assert.equal(badUsageResponse.json.packs.items.length, 1)
+  assert.equal(badUsageResponse.json.packs.total, 1, 'total 与 pack 文档一致（用量记录坏不影响总数）')
+  assert.equal(badUsageResponse.json.packs.items[0].usage, null, '坏用量记录不得编造计数')
+  assert.match(badUsageResponse.json.warnings.join('\n'), /用量记录格式不符/)
+})
+
+test('GET state：packs 摘要视图——bytes=JSON 字节、10 条上限、total=截断前总数、createdAt 倒序、latestPack 最新、usage null/对象两态', async () => {
+  const packs = Array.from({ length: 12 }, (_, index) => {
+    const pack = buildPack({ map: sampleMap(), stageIds: ['understand'], title: '清单-' + String(index) })
+    return { ...pack, createdAt: new Date(Date.UTC(2026, 10, 26, 7, index)).toISOString() }
+  })
+  const usageRow = { id: packs[5].id, built: 1, previewed: 2, applied: 3, drafted: 4, dispatched: 5, lastUsedAt: '2026-11-26T07:05:00.000Z' }
+  const store = createFakeStore({ packs: { packs }, packUsage: { items: [usageRow] } })
+  const response = await call(makeDeps({ store }), ROUTE_PATHS.state, {})
+  assert.equal(response.status, 200, JSON.stringify(response.json))
+  const items = response.json.packs.items
+  assert.equal(response.json.packs.total, 12, 'total 是截断前的清单总数（12 份）')
+  assert.equal(items.length, 10, '摘要最多 10 条（设计 §5.4）')
+  assert.deepEqual(items.map((item) => item.id), packs.slice().reverse().slice(0, 10).map((pack) => pack.id), 'createdAt 倒序')
+  assert.equal(response.json.latestPack.id, packs[11].id, 'latestPack 是最新生成的一份')
+  assert.deepEqual(response.json.warnings, [])
+  for (const item of items) {
+    const source = packs.find((pack) => pack.id === item.id)
+    assert.deepEqual(Object.keys(item).sort(), ['bytes', 'createdAt', 'id', 'skills', 'stageIds', 'stages', 'title', 'tools', 'usage'])
+    assert.equal(item.bytes, Buffer.byteLength(JSON.stringify(source), 'utf8'), 'bytes 是存储 pack 的 JSON 字节数')
+    assert.equal(item.createdAt, source.createdAt)
+    assert.equal(item.stages, source.stageIds.length)
+    assert.deepEqual(item.stageIds, source.stageIds)
+    assert.equal(item.tools, source.tools.length)
+    assert.equal(item.skills, source.skills.length)
+  }
+  const withUsage = items.find((item) => item.id === packs[5].id)
+  const { id: _usageId, ...usageView } = usageRow
+  assert.deepEqual(withUsage.usage, usageView, '有记录时 usage 是对象（五项 + lastUsedAt，不含 id）')
+  assert.equal(items.filter((item) => item.usage === null).length, 9, '没有记录时 usage=null，不是 0')
+})
+
+test('registerTools：没有 stow_settings（档位只能由人从面板/HTTP 改，agent 只读 stow_status）', () => {
+  const names = registerTools({ deps: makeDeps() }).map((tool) => tool.name)
+  assert.equal(names.includes('stow_settings'), false, '不提供 agent 写档位工具（设计 §5.1）')
+  assert.deepEqual(names.slice().sort(), EXPECTED_TOOL_NAMES.slice().sort())
+})
+
+/* --------------------------------------------------- POST settings */
+
+test('POST settings：off / force 都 200，写入归一化 settings，返回同值', async () => {
+  for (const mode of ['off', 'force']) {
+    const store = createFakeStore()
+    const response = await call(makeDeps({ store }), ROUTE_PATHS.settings, { delegate: { mode } })
+    assert.equal(response.status, 200, JSON.stringify(response.json))
+    assert.deepEqual(response.json, { delegate: { mode } })
+    const writes = store.writes.filter((write) => write.name === 'settings')
+    assert.equal(writes.length, 1)
+    assert.deepEqual(writes[0].value, { delegate: { mode } })
+    assert.deepEqual(store.docs.get('settings'), { delegate: { mode } })
+  }
+})
+
+test('POST settings：非法 mode / 缺字段 / 多余键都 400 SETTINGS_INVALID，且不写任何文档', async () => {
+  const store = createFakeStore()
+  const deps = makeDeps({ store })
+  const cases = [
+    {},
+    { delegate: {} },
+    { delegate: { mode: 'prompt' } },
+    { delegate: { mode: 'OFF' } },
+    { delegate: { mode: 42 } },
+    { delegate: 'off' },
+    { delegate: { mode: 'off' }, extra: true },
+    { delegate: { mode: 'off', prompt: 'never' } },
+  ]
+  for (const body of cases) {
+    const response = await call(deps, ROUTE_PATHS.settings, body)
+    assertFailure(response, 400, /派单档位配置不合法/)
+    assert.equal(response.json.code, 'SETTINGS_INVALID', JSON.stringify(body))
+    assert.ok(Array.isArray(response.json.errors) && response.json.errors.length > 0, JSON.stringify(body))
+  }
+  assert.deepEqual(store.writes, [], '非法 body 不得写 settings')
+  const nonObject = await call(deps, ROUTE_PATHS.settings, [])
+  assertFailure(nonObject, 400, /请求体/)
+})
+
+test('POST settings：写失败 → 500 STATE_WRITE_FAILED，不假成功', async () => {
+  const store = createFakeStore()
+  store.writeErrors.settings = 'disk boom'
+  const response = await call(makeDeps({ store }), ROUTE_PATHS.settings, settingsDoc('force'))
+  assertFailure(response, 500, /settings|写入状态/)
+  assert.equal(response.json.code, 'STATE_WRITE_FAILED')
+  assert.equal(store.docs.has('settings'), false)
+})
+
+test('POST settings：沿用 loopback 围栏——非 loopback 403 不写，loopback 允许', async () => {
+  const store = createFakeStore()
+  const deps = makeDeps({ store })
+  const route = routeOf(createRoutes({ deps }), ROUTE_PATHS.settings)
+  const invoke = async (remoteAddress) => {
+    const request = new EventEmitter()
+    request.method = 'POST'
+    request.url = ROUTE_PATHS.settings
+    request.headers = { 'content-type': 'application/json' }
+    request.socket = { remoteAddress }
+    const response = {
+      writableEnded: false,
+      statusCode: 0,
+      headers: null,
+      body: '',
+      writeHead(statusCode, headers) {
+        this.statusCode = statusCode
+        this.headers = headers
+      },
+      end(text) {
+        this.writableEnded = true
+        this.body = String(text ?? '')
+      },
+    }
+    process.nextTick(() => {
+      request.emit('data', Buffer.from(JSON.stringify(settingsDoc('force'))))
+      request.emit('end')
+    })
+    await createHttpHandler({ get: () => undefined }, route)(request, response)
+    return { status: response.statusCode, json: response.body === '' ? null : JSON.parse(response.body) }
+  }
+  const remote = await invoke('10.0.0.7')
+  assert.equal(remote.status, 403, '非 loopback 必须被围栏拒绝')
+  assert.match(remote.json.error, /loopback-only/)
+  assert.equal(store.writes.filter((write) => write.name === 'settings').length, 0, '被拒绝的请求不得写 settings')
+  const local = await invoke('127.0.0.1')
+  assert.equal(local.status, 200, JSON.stringify(local.json))
+  assert.deepEqual(local.json, { delegate: { mode: 'force' } })
+  assert.deepEqual(store.docs.get('settings'), { delegate: { mode: 'force' } })
+})
+
+/* --------------------------------------------------- packUsage 五个计数点 */
+
+test('packUsage 五个计数点：pack→built、preview→previewed、apply→applied、draft→drafted、dispatch→dispatched', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'guizhi-routes-usage-'))
+  cleanup.push(home)
+  const store = createFakeStore({ map: sampleMap(), proposals: sampleProposals() })
+  const deps = makeDeps({ store, home, hostOptions: { adoptPlannedSessionId: true } })
+
+  const packed = await call(deps, ROUTE_PATHS.pack, { stageIds: ['understand'], title: '研发包' })
+  assert.equal(packed.status, 200, JSON.stringify(packed.json))
+  const pack = packed.json.pack
+  assert.deepEqual(usageRowOf(store, pack.id), {
+    id: pack.id,
+    built: 1,
+    previewed: 0,
+    applied: 0,
+    drafted: 0,
+    dispatched: 0,
+    lastUsedAt: NOW_ISO,
+  }, 'built++ 只来自一次真实 /pack')
+
+  const previewed = await call(deps, ROUTE_PATHS.preview, { ids: [pack.id] })
+  assert.equal(previewed.status, 200, JSON.stringify(previewed.json))
+  assert.equal(usageRowOf(store, pack.id).previewed, 1)
+  assert.equal(usageRowOf(store, pack.id).built, 1, 'preview 不得改动其它计数')
+
+  const applied = await call(deps, ROUTE_PATHS.apply, { ids: [pack.id] })
+  assert.equal(applied.status, 200, JSON.stringify(applied.json))
+  assert.equal(usageRowOf(store, pack.id).applied, 1)
+
+  const drafted = await call(deps, ROUTE_PATHS.draft, { kind: 'dispatch', packId: pack.id })
+  assert.equal(drafted.status, 200, JSON.stringify(drafted.json))
+  assert.equal(usageRowOf(store, pack.id).drafted, 1)
+
+  const dispatched = await call(deps, ROUTE_PATHS.dispatch, { kind: 'pack', packId: pack.id })
+  assert.equal(dispatched.status, 200, JSON.stringify(dispatched.json))
+  assert.equal(usageRowOf(store, pack.id).dispatched, 1)
+
+  assert.deepEqual(usageRowOf(store, pack.id), {
+    id: pack.id,
+    built: 1,
+    previewed: 1,
+    applied: 1,
+    drafted: 1,
+    dispatched: 1,
+    lastUsedAt: NOW_ISO,
+  })
+  assert.deepEqual(schemas.packUsage.validate(store.docs.get('packUsage')), { ok: true, errors: [] })
+})
+
+test('packUsage：POST pipeline 一次写 built + previewed（一键整理也计数）', async () => {
+  const store = createFakeStore({ map: sampleMap() })
+  const deps = makeDeps({ store, catalog: async () => ({ entries: [], stale: false, error: null }) })
+  const response = await call(deps, ROUTE_PATHS.pipeline, {})
+  assert.equal(response.status, 200, JSON.stringify(response.json))
+  const row = usageRowOf(store, response.json.pack.id)
+  assert.deepEqual(row, {
+    id: response.json.pack.id,
+    built: 1,
+    previewed: 1,
+    applied: 0,
+    drafted: 0,
+    dispatched: 0,
+    lastUsedAt: NOW_ISO,
+  })
+})
+
+test('packUsage：计数写失败只追加 warning，五个入口仍 200 且主结果不变', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'guizhi-routes-usage-'))
+  cleanup.push(home)
+  const store = createFakeStore({ map: sampleMap(), proposals: sampleProposals() })
+  store.writeErrors.packUsage = 'disk boom'
+  const deps = makeDeps({ store, home, hostOptions: { adoptPlannedSessionId: true } })
+
+  const packed = await call(deps, ROUTE_PATHS.pack, { stageIds: ['understand'], title: '研发包' })
+  assert.equal(packed.status, 200, JSON.stringify(packed.json))
+  assert.match(packed.json.warnings.join('\n'), /用量计数失败/)
+  assert.deepEqual(packed.json.pack.tools, ['read'], '主结果不受计数失败影响')
+  const pack = packed.json.pack
+
+  const previewed = await call(deps, ROUTE_PATHS.preview, { ids: [pack.id] })
+  assert.equal(previewed.status, 200, JSON.stringify(previewed.json))
+  assert.match(previewed.json.warnings.join('\n'), /用量计数失败/)
+
+  const drafted = await call(deps, ROUTE_PATHS.draft, { kind: 'dispatch', packId: pack.id })
+  assert.equal(drafted.status, 200, JSON.stringify(drafted.json))
+  assert.match(drafted.json.warnings.join('\n'), /用量计数失败/)
+
+  const applied = await call(deps, ROUTE_PATHS.apply, { ids: [pack.id] })
+  assert.equal(applied.status, 200, JSON.stringify(applied.json))
+  assert.match(applied.json.warnings.join('\n'), /用量计数失败/)
+
+  const dispatched = await call(deps, ROUTE_PATHS.dispatch, { kind: 'pack', packId: pack.id })
+  assert.equal(dispatched.status, 200, JSON.stringify(dispatched.json))
+  assert.match(dispatched.json.warnings.join('\n'), /用量计数失败/)
+  assert.equal(store.docs.has('packUsage'), false, '写失败不得留下半成品文档')
+})
+
+test('packUsage：超过 100 条时按上限淘汰最旧并返回 warning，文档保持 100 条', async () => {
+  const items = Array.from({ length: 100 }, (_, index) => ({
+    id: 'pack-old-' + String(index),
+    built: 1,
+    previewed: 0,
+    applied: 0,
+    drafted: 0,
+    dispatched: 0,
+    lastUsedAt: new Date(NOW.getTime() - (1000 + index) * 1000).toISOString(),
+  }))
+  const store = createFakeStore({ map: sampleMap(), packUsage: { items } })
+  const packed = await call(makeDeps({ store }), ROUTE_PATHS.pack, { stageIds: ['understand'], title: '研发包' })
+  assert.equal(packed.status, 200, JSON.stringify(packed.json))
+  assert.match(packed.json.warnings.join('\n'), /超过上限 100 条/)
+  const doc = store.docs.get('packUsage')
+  assert.equal(doc.items.length, 100)
+  assert.ok(doc.items.some((row) => row.id === packed.json.pack.id), '新事件对应的行必须保留')
+})
+
+/* --------------------------------------------------- stow_status 两档形状 */
+
+test('registerTools（档位 off）：stow_status 保持旧形状，不带 delegateMode/latestPack/nextAction', async () => {
+  const tools = registerTools({ deps: makeDeps() })
+  const status = await tools.find((tool) => tool.name === 'stow_status').handler({})
+  assert.deepEqual(Object.keys(status).sort(), [
+    'hasMap',
+    'lastScanAt',
+    'plugins',
+    'proposals',
+    'selections',
+    'skills',
+    'tools',
+    'unusedTools',
+    'usageUnknown',
+    'warnings',
+  ])
+  assert.equal('delegateMode' in status, false)
+  assert.equal('latestPack' in status, false)
+  assert.equal('nextAction' in status, false)
+})
+
+test('registerTools（档位 force）：stow_status 增加 delegateMode/latestPack/nextAction，指向最近一份清单', async () => {
+  const { newer, packs } = forcePackFixture()
+  const store = createFakeStore({ settings: settingsDoc('force'), packs })
+  const status = await registerTools({ deps: makeDeps({ store }) }).find((tool) => tool.name === 'stow_status').handler({})
+  assert.equal(status.delegateMode, 'force')
+  assert.equal(status.latestPack.id, newer.id, 'latestPack 是 createdAt 最新的一份')
+  assert.equal(typeof status.nextAction, 'string')
+  assert.match(status.nextAction, /原生子代理/)
+  assert.match(status.nextAction, /不受影响/)
+  assert.match(status.nextAction, new RegExp(newer.id))
+  assert.match(status.nextAction, /可省略 packId|默认取最近一份/)
+  assert.match(status.nextAction, /stow_brief/, 'force nextAction 必须指向 stow_brief 查看执行简报')
+})
+
+test('registerTools（档位 force）：还没有清单时 nextAction 指导先生成，并说明只约束归置入口', async () => {
+  const store = createFakeStore({ settings: settingsDoc('force') })
+  const status = await registerTools({ deps: makeDeps({ store }) }).find((tool) => tool.name === 'stow_status').handler({})
+  assert.equal(status.delegateMode, 'force')
+  assert.equal(status.latestPack, null)
+  assert.match(status.nextAction, /还没有装配清单/)
+  assert.match(status.nextAction, /stow_pack_build/)
+  assert.match(status.nextAction, /stow_brief/, '无清单分支的 nextAction 也必须提到 stow_brief')
+  assert.match(status.nextAction, /原生子代理/)
+  assert.match(status.nextAction, /不受影响/)
+})
+
+test('registerTools（档位 force）：packs 文档损坏时 status 仍 200（不抛错），latestPack=null + warning', async () => {
+  const store = createFakeStore({ settings: settingsDoc('force'), packs: { packs: [{ id: 1 }] } })
+  const status = await registerTools({ deps: makeDeps({ store }) }).find((tool) => tool.name === 'stow_status').handler({})
+  assert.equal(status.delegateMode, 'force')
+  assert.equal(status.latestPack, null)
+  assert.match(status.warnings.join('\n'), /装配清单状态格式不符/)
+})
+
+/* --------------------------------------------------- 强制档：draft / dispatch */
+
+test('POST draft（force）：没有清单 → 400 PACK_REQUIRED，即使有 scan 也不回落到扫描草稿', async () => {
+  const store = createFakeStore({ settings: settingsDoc('force'), scan: sampleScan() })
+  const response = await call(makeDeps({ store }), ROUTE_PATHS.draft, { kind: 'dispatch' })
+  assertFailure(response, 400, /装配清单/)
+  assert.equal(response.json.code, 'PACK_REQUIRED')
+  assert.deepEqual(store.writes, [], 'PACK_REQUIRED 不得写任何文档')
+})
+
+test('POST draft（force）：packId 缺省取最近一份并记 drafted；显式旧 packId 仍按显式；未知 packId 仍 PACK_NOT_FOUND', async () => {
+  const { older, newer, packs } = forcePackFixture()
+  const store = createFakeStore({ settings: settingsDoc('force'), packs })
+  const deps = makeDeps({ store })
+  const latest = await call(deps, ROUTE_PATHS.draft, { kind: 'dispatch' })
+  assert.equal(latest.status, 200, JSON.stringify(latest.json))
+  assert.ok(latest.json.text.startsWith('归置装配清单派单：' + newer.title), latest.json.text)
+  assert.ok(latest.json.text.includes('阶段：deliver'), latest.json.text)
+  assert.equal(latest.json.text.includes(older.title), false, '缺省取最近一份，不是旧清单')
+  assert.equal(usageRowOf(store, newer.id).drafted, 1, 'force 缺省路径也记 drafted')
+
+  const explicit = await call(deps, ROUTE_PATHS.draft, { kind: 'dispatch', packId: older.id })
+  assert.equal(explicit.status, 200, JSON.stringify(explicit.json))
+  assert.ok(explicit.json.text.startsWith('归置装配清单派单：' + older.title))
+
+  const unknown = await call(deps, ROUTE_PATHS.draft, { kind: 'dispatch', packId: 'pack-nope' })
+  assertFailure(unknown, 400, /装配清单/)
+  assert.equal(unknown.json.code, 'PACK_NOT_FOUND')
+})
+
+test('POST draft（force）：packs 文档损坏 → 400 PACKS_INVALID，不静默当成无清单', async () => {
+  const store = createFakeStore({ settings: settingsDoc('force'), packs: { packs: [{ id: 1 }] } })
+  const response = await call(makeDeps({ store }), ROUTE_PATHS.draft, { kind: 'dispatch' })
+  assertFailure(response, 400, /装配清单/)
+  assert.equal(response.json.code, 'PACKS_INVALID')
+})
+
+test('POST dispatch（force）：kind=map → 400 FORCE_REQUIRES_PACK，不建会话', async () => {
+  const { packs } = forcePackFixture()
+  const store = createFakeStore({ settings: settingsDoc('force'), packs, selections: { selected: ['dev'], custom: '' } })
+  const deps = makeDeps({ store })
+  const response = await call(deps, ROUTE_PATHS.dispatch, { kind: 'map' })
+  assertFailure(response, 400, /强制/)
+  assert.equal(response.json.code, 'FORCE_REQUIRES_PACK')
+  assert.equal(deps.host.dispatchState.sessionsCreated, 0)
+  assert.equal(deps.host.dispatchCalls.length, 0)
+})
+
+test('POST dispatch（force）：packId 缺省取最近一份并记 dispatched；无清单 → PACK_REQUIRED；显式未知 → PACK_NOT_FOUND', async () => {
+  const { newer, packs } = forcePackFixture()
+  const store = createFakeStore({ settings: settingsDoc('force'), packs })
+  const deps = makeDeps({ store, hostOptions: { adoptPlannedSessionId: true } })
+  const latest = await call(deps, ROUTE_PATHS.dispatch, { kind: 'pack' })
+  assert.equal(latest.status, 200, JSON.stringify(latest.json))
+  assert.equal(latest.json.dispatch.kind, 'pack')
+  assert.ok(deps.host.dispatchCalls[0].text.includes(newer.title), 'worker prompt 使用最近一份清单')
+  assert.equal(usageRowOf(store, newer.id).dispatched, 1)
+  assert.equal(store.docs.get('dispatch').kind, 'pack')
+
+  const unknown = await call(deps, ROUTE_PATHS.dispatch, { kind: 'pack', packId: 'pack-nope' })
+  assertFailure(unknown, 400, /装配清单/)
+  assert.equal(unknown.json.code, 'PACK_NOT_FOUND')
+
+  const empty = await call(makeDeps({ store: createFakeStore({ settings: settingsDoc('force') }) }), ROUTE_PATHS.dispatch, { kind: 'pack' })
+  assertFailure(empty, 400, /装配清单/)
+  assert.equal(empty.json.code, 'PACK_REQUIRED')
+})
+
+/* --------------------------------------------------- dispatch.task（§5.7） */
+
+test('POST dispatch：kind="map" 携带 task → 400 TASK_ONLY_FOR_PACK，且不建会话', async () => {
+  const store = createFakeStore({ scan: sampleScan(), selections: { selected: ['dev'], custom: '' } })
+  const deps = makeDeps({ store })
+  const response = await call(deps, ROUTE_PATHS.dispatch, { kind: 'map', task: '做点什么' })
+  assertFailure(response, 400, /只适用于 kind="pack"|task/)
+  assert.equal(response.json.code, 'TASK_ONLY_FOR_PACK')
+  assert.equal(deps.host.dispatchState.sessionsCreated, 0)
+  assert.equal(deps.host.dispatchCalls.length, 0)
+})
+
+test('POST dispatch：task 非字符串 → 400 TASK_INVALID；trim 空视为未给且 prompt 与旧输出逐字节一致', async () => {
+  const { pack, store } = packDispatchFixture()
+  const deps = makeDeps({ store, hostOptions: { adoptPlannedSessionId: true } })
+  for (const task of [42, null, true, {}, ['x']]) {
+    const response = await call(deps, ROUTE_PATHS.dispatch, { kind: 'pack', packId: pack.id, task })
+    assertFailure(response, 400, /task/)
+    assert.equal(response.json.code, 'TASK_INVALID', JSON.stringify(task))
+  }
+  assert.equal(deps.host.dispatchCalls.length, 0, '非法 task 不得投递')
+
+  const blank = await call(deps, ROUTE_PATHS.dispatch, { kind: 'pack', packId: pack.id, task: '   \n\t ' })
+  assert.equal(blank.status, 200, JSON.stringify(blank.json))
+  assert.equal(deps.host.dispatchCalls[0].text, buildPackWorkerPrompt(pack), 'trim 空的 task 必须与旧 prompt 逐字节一致')
+  assert.equal(deps.host.dispatchCalls[0].text.includes('## 具体任务'), false)
+})
+
+test('POST dispatch：给 task 时 worker prompt 含「## 具体任务」且在「## 装配清单」之前', async () => {
+  const { pack, store } = packDispatchFixture()
+  const deps = makeDeps({ store, hostOptions: { adoptPlannedSessionId: true } })
+  const task = '实现第四屏清单页，并补齐静态文案断言。'
+  const response = await call(deps, ROUTE_PATHS.dispatch, { kind: 'pack', packId: pack.id, task })
+  assert.equal(response.status, 200, JSON.stringify(response.json))
+  const promptText = deps.host.dispatchCalls[0].text
+  assert.ok(promptText.includes('## 具体任务'), promptText)
+  assert.ok(promptText.includes(task))
+  assert.ok(promptText.indexOf('## 具体任务') < promptText.indexOf('## 装配清单'))
+  assert.equal(promptText.replace('## 具体任务\n' + task + '\n\n', ''), buildPackWorkerPrompt(pack), '除任务段外与旧 prompt 逐字节一致')
+  assert.deepEqual(response.json.warnings, [], '正常 task 不产生 warning')
+})
+
+test('POST dispatch：task 超过 2000 Unicode 码点 → 按码点截断 + warning（不静默）', async () => {
+  const { pack, store } = packDispatchFixture()
+  const deps = makeDeps({ store, hostOptions: { adoptPlannedSessionId: true } })
+  const response = await call(deps, ROUTE_PATHS.dispatch, { kind: 'pack', packId: pack.id, task: '😀'.repeat(2100) })
+  assert.equal(response.status, 200, JSON.stringify(response.json))
+  const expected = '😀'.repeat(2000)
+  const promptText = deps.host.dispatchCalls[0].text
+  assert.ok(promptText.includes(expected), '前 2000 个码点必须保留')
+  assert.equal(promptText.includes(expected + '😀'), false, '第 2001 个码点不得进入 prompt')
+  assert.match(response.json.warnings.join('\n'), /2000/)
+  assert.match(response.json.warnings.join('\n'), /截断/)
+})
+
+test('TOOL_SPECS：stow_dispatch.task 是可选 string，描述写 2000 码点 / 仅 pack / 强制档边界', () => {
+  const byName = new Map(TOOL_SPECS.map((spec) => [spec.name, spec]))
+  const task = byName.get('stow_dispatch').parameters.task
+  assert.ok(task !== undefined, 'stow_dispatch 必须暴露 task 参数（§5.7）')
+  assert.equal(task.type, 'string')
+  assert.equal(Object.hasOwn(task, 'required'), false, '可选参数必须省略 required')
+  assert.match(task.description, /2000/)
+  assert.match(task.description, /kind="pack"/)
+  assert.match(task.description, /TASK_ONLY_FOR_PACK/)
+  const spec = byName.get('stow_dispatch')
+  assert.match(spec.description, /FORCE_REQUIRES_PACK/)
+  assert.match(spec.description, /PACK_REQUIRED/)
+  assert.match(spec.description, /原生子代理与其他插件不受影响/)
+})
+
+/* ---------------------------------------------------------------------------
+ * 2026-11-28 T5 修复后：state.packs.total / stow_draft.packId 描述（B1/B3）
+ * ------------------------------------------------------------------------- */
+
+test('GET state：packs.total 是截断前总数——12 份 → total 12 / items 10；无清单/坏文档 total=0', async () => {
+  const packs = Array.from({ length: 12 }, (_, index) => {
+    const pack = buildPack({ map: sampleMap(), stageIds: ['understand'], title: '总数清单-' + String(index) })
+    return { ...pack, createdAt: new Date(Date.UTC(2026, 10, 26, 8, index)).toISOString() }
+  })
+  const response = await call(makeDeps({ store: createFakeStore({ packs: { packs } }) }), ROUTE_PATHS.state, {})
+  assert.equal(response.status, 200, JSON.stringify(response.json))
+  assert.equal(response.json.packs.total, 12, 'total 是截断前的清单总数')
+  assert.equal(response.json.packs.items.length, 10, 'items 最多 10 条（设计 §5.4）')
+  assert.ok(response.json.packs.items.length <= 10)
+  assert.equal(response.json.packs.total > response.json.packs.items.length, true, '截断时 total 必须大于 items.length')
+  const titles = response.json.packs.items.map((item) => item.title)
+  assert.equal(titles[0], '总数清单-11', 'items 第一条是最新一份')
+  assert.equal(titles[titles.length - 1], '总数清单-2', 'items 只保留最近 10 条（丢掉最旧的两份）')
+  for (const store of [createFakeStore(), createFakeStore({ packs: { packs: [{ id: 1 }] } })]) {
+    const degraded = await call(makeDeps({ store }), ROUTE_PATHS.state, {})
+    assert.equal(degraded.status, 200)
+    assert.deepEqual(degraded.json.packs, { items: [], total: 0 }, '无清单/坏文档降级 total=0')
+  }
+})
+
+test('TOOL_SPECS（B1）：stow_draft.packId 描述写清 off=扫描草稿 / force=最近一份 / 400 PACK_REQUIRED，且无旧错误措辞', () => {
+  const byName = new Map(TOOL_SPECS.map((spec) => [spec.name, spec]))
+  const packId = byName.get('stow_draft').parameters.packId
+  assert.equal(packId.type, 'string')
+  assert.equal(Object.hasOwn(packId, 'required'), false, '可选参数必须省略 required')
+  assert.ok(packId.description.includes('off 档生成扫描草稿'), '必须写明 off 档省略 packId 生成扫描草稿：' + packId.description)
+  assert.ok(packId.description.includes('force 档取最近生成的一份清单'), '必须写明 force 档取最近生成的一份：' + packId.description)
+  assert.ok(packId.description.includes('400 PACK_REQUIRED'), '必须写明解析不到返回 400 PACK_REQUIRED')
+  assert.equal(
+    packId.description.includes('省略时按最近生成的一份清单生成派单载荷'),
+    false,
+    '不得再出现旧的错误措辞（off 档实际是扫描草稿，只有 force 档取最近一份）',
+  )
+})
+
+test('registerTools（F9）：扫描成功但零工具时 usageUnknown=false（与 client 对齐）', async () => {
+  const scan = sampleScan()
+  scan.tools = []
+  scan.totals.tools = 0
+  const tools = registerTools({ deps: makeDeps({ store: createFakeStore({ scan }) }) })
+  const status = await tools.find((tool) => tool.name === 'stow_status').handler()
+  assert.equal(status.tools, 0)
+  assert.equal(status.usageUnknown, false, '没有工具可显示，不算用量未知')
+})
+
+/* ---------------------------------------------------------------------------
+ * 2026-11-28 T8：stow_brief（只读执行简报，第 11 个业务工具）
+ * ------------------------------------------------------------------------- */
+
+test('TOOL_SPECS（stow_brief）：只读简报工具，packId 可选 string，描述写 3000 码点/off 必填/force 缺省', () => {
+  const byName = new Map(TOOL_SPECS.map((spec) => [spec.name, spec]))
+  const spec = byName.get('stow_brief')
+  assert.ok(spec !== undefined, 'TOOL_SPECS 必须暴露 stow_brief')
+  assert.equal(spec.kind, 'route')
+  assert.equal(spec.path, ROUTE_PATHS.brief)
+  assert.deepEqual(Object.keys(spec.parameters), ['packId'])
+  const packId = spec.parameters.packId
+  assert.equal(packId.type, 'string')
+  assert.equal(Object.hasOwn(packId, 'required'), false, '可选参数必须省略 required')
+  for (const phrase of ['只读', '3000', '20', 'PACK_ID_REQUIRED', 'PACK_REQUIRED']) {
+    assert.ok(spec.description.includes(phrase), 'stow_brief 描述缺少「' + phrase + '」：' + spec.description)
+  }
+})
+
+test('POST brief（off）：显式 packId → 200 {packId,title,mode,text}，只读不写状态、不拍快照', async () => {
+  const { pack, store } = packDispatchFixture()
+  const response = await call(makeDeps({ store }), ROUTE_PATHS.brief, { packId: pack.id })
+  assert.equal(response.status, 200, JSON.stringify(response.json))
+  assert.deepEqual(Object.keys(response.json).sort(), ['mode', 'packId', 'text', 'title'])
+  assert.equal(response.json.packId, pack.id)
+  assert.equal(response.json.title, pack.title)
+  assert.equal(response.json.mode, 'off')
+  assert.ok(response.json.text.startsWith('归置执行简报：' + pack.title), response.json.text)
+  assert.ok(response.json.text.includes('- id：' + pack.id))
+  assert.ok(response.json.text.includes('当前档位：关闭（默认，归置派单入口不强制带清单）'))
+  assert.ok(response.json.text.includes('## 阶段与能力点'))
+  assert.deepEqual(store.writes, [], 'brief 只读：不得写任何状态')
+  assert.deepEqual(store.snapshots, [], 'brief 不得创建快照')
+})
+
+test('POST brief（off）：缺 packId → 400 PACK_ID_REQUIRED（提示 packId/可切强制），不写状态', async () => {
+  const { store } = packDispatchFixture()
+  const response = await call(makeDeps({ store }), ROUTE_PATHS.brief, {})
+  assertFailure(response, 400, /packId/)
+  assert.equal(response.json.code, 'PACK_ID_REQUIRED')
+  assert.match(response.json.error, /强制/)
+  assert.deepEqual(store.writes, [])
+})
+
+test('POST brief：未知 packId → 400 PACK_NOT_FOUND；非字符串 → PACK_ID_INVALID；packs 坏 → PACKS_INVALID', async () => {
+  const { store } = packDispatchFixture()
+  const unknown = await call(makeDeps({ store }), ROUTE_PATHS.brief, { packId: 'pack-nope' })
+  assertFailure(unknown, 400, /装配清单/)
+  assert.equal(unknown.json.code, 'PACK_NOT_FOUND')
+  for (const bad of [42, null, '', '   ', true]) {
+    const response = await call(makeDeps({ store }), ROUTE_PATHS.brief, { packId: bad })
+    assertFailure(response, 400, /packId/)
+    assert.equal(response.json.code, 'PACK_ID_INVALID', JSON.stringify(bad))
+  }
+  const corrupt = createFakeStore({ packs: { packs: [{ id: 1 }] } })
+  const broken = await call(makeDeps({ store: corrupt }), ROUTE_PATHS.brief, { packId: 'pack-x' })
+  assertFailure(broken, 400, /装配清单/)
+  assert.equal(broken.json.code, 'PACKS_INVALID')
+  const missing = await call(makeDeps({ store: createFakeStore() }), ROUTE_PATHS.brief, { packId: 'pack-missing' })
+  assertFailure(missing, 400, /装配清单/)
+  assert.equal(missing.json.code, 'PACK_NOT_FOUND')
+})
+
+test('POST brief（force）：缺省 packId 取最近一份，mode=force 用强制文案；显式 packId 仍按显式', async () => {
+  const { older, newer, packs } = forcePackFixture()
+  const store = createFakeStore({ settings: settingsDoc('force'), packs })
+  const deps = makeDeps({ store })
+  const latest = await call(deps, ROUTE_PATHS.brief, {})
+  assert.equal(latest.status, 200, JSON.stringify(latest.json))
+  assert.equal(latest.json.packId, newer.id, 'force 缺省取 createdAt 最新的一份')
+  assert.equal(latest.json.title, newer.title)
+  assert.equal(latest.json.mode, 'force')
+  assert.ok(latest.json.text.startsWith('归置执行简报：' + newer.title), latest.json.text)
+  assert.ok(latest.json.text.includes('当前档位：强制（只约束归置 /draft 与 /dispatch；原生子代理不受影响）'))
+  assert.equal(latest.json.text.includes('当前档位：关闭'), false)
+  const explicit = await call(deps, ROUTE_PATHS.brief, { packId: older.id })
+  assert.equal(explicit.status, 200, JSON.stringify(explicit.json))
+  assert.equal(explicit.json.packId, older.id, 'force 档显式 packId 优先于最近一份')
+  assert.equal(explicit.json.mode, 'force')
+  assert.deepEqual(store.writes, [], 'brief 只读：不得写状态')
+})
+
+test('POST brief（force）：还没有清单 → 400 PACK_REQUIRED；settings 坏 → 按 off + warning 处理', async () => {
+  const empty = createFakeStore({ settings: settingsDoc('force') })
+  const required = await call(makeDeps({ store: empty }), ROUTE_PATHS.brief, {})
+  assertFailure(required, 400, /装配清单/)
+  assert.equal(required.json.code, 'PACK_REQUIRED')
+  assert.deepEqual(empty.writes, [])
+
+  const fixture = packDispatchFixture()
+  const store = createFakeStore({ packs: fixture.store.docs.get('packs'), settings: { delegate: { mode: 'prompt' } } })
+  const response = await call(makeDeps({ store }), ROUTE_PATHS.brief, { packId: fixture.pack.id })
+  assert.equal(response.status, 200, JSON.stringify(response.json))
+  assert.equal(response.json.mode, 'off', '坏 settings 不得把简报变成 force 声称')
+  assert.ok(response.json.text.includes('当前档位：关闭（默认，归置派单入口不强制带清单）'))
+  assert.match(response.json.warnings.join('\n'), /派单档位配置格式不符/)
+})
+
+test('registerTools：stow_brief 与 /brief 同一实现（off 缺 packId 抛 400 PACK_ID_REQUIRED）', async () => {
+  const { pack, store } = packDispatchFixture()
+  const tools = registerTools({ deps: makeDeps({ store }) })
+  const shell = tools.find((tool) => tool.name === 'stow_brief')
+  assert.ok(shell !== undefined, 'registerTools 必须注册 stow_brief')
+  const result = await shell.handler({ packId: pack.id })
+  assert.equal(result.packId, pack.id)
+  assert.equal(result.mode, 'off')
+  assert.ok(result.text.startsWith('归置执行简报：'), result.text)
+  await assert.rejects(shell.handler({}), (error) => {
+    assert.equal(error.status, 400)
+    assert.equal(error.payload.code, 'PACK_ID_REQUIRED')
+    return true
+  })
+  assert.deepEqual(store.writes, [], 'brief 工具只读')
+})
+
+/* ---------------------------------------------------------------------------
+ * T13（2026-11-29）：/pack 分项裁剪 capabilityIds + /pack-delete 删除清单
+ * ------------------------------------------------------------------------- */
+
+/** A D7 map with two stages, two capabilities each (T13 capability filtering). */
+function capabilityMap() {
+  return {
+    scenarios: ['dev'],
+    stages: [
+      {
+        id: 'understand',
+        title: '理解需求',
+        capabilities: [
+          { id: 'read-code', title: '读代码', status: 'have', evidence: { source: 'scan', tools: ['read', 'grep'], skills: ['brainstorming'] } },
+          { id: 'analyze', title: '分析', status: 'have', evidence: { source: 'skill', skills: ['analysis-skill'] } },
+        ],
+        tools: ['stage-tool-u'],
+        skills: ['stage-skill-u'],
+      },
+      {
+        id: 'deliver',
+        title: '交付',
+        capabilities: [
+          { id: 'write-doc', title: '写文档', status: 'missing', evidence: { source: 'scan', tools: ['write'] } },
+          { id: 'review', title: '复核', status: 'have', evidence: { source: 'skill', skills: ['review-skill'] } },
+        ],
+        tools: ['stage-tool-d'],
+        skills: ['stage-skill-d'],
+      },
+    ],
+  }
+}
+
+/**
+ * Two stored packs (A/B) with matching proposals + usage rows, both exported as
+ * home/packs/<id>.json, plus an installed skill file for A (must survive delete).
+ */
+async function packDeleteFixture() {
+  const home = await mkdtemp(join(tmpdir(), 'guizhi-routes-delete-'))
+  cleanup.push(home)
+  const packA = buildPack({ map: sampleMap(), stageIds: ['understand'], title: '待删清单' })
+  const packB = buildPack({ map: sampleMap(), stageIds: ['deliver'], title: '保留清单' })
+  const proposal = (pack, refs) => ({ id: pack.id, kind: 'pack', title: pack.title, effect: '导出装配清单 ' + pack.title, evidence: { source: 'map', refs } })
+  const usageRow = (id) => ({ id, built: 1, previewed: 0, applied: 0, drafted: 0, dispatched: 0, lastUsedAt: NOW_ISO })
+  const store = createFakeStore({
+    packs: { packs: [packA, packB] },
+    proposals: { items: [proposal(packA, ['understand']), proposal(packB, ['deliver'])], generatedAt: NOW_ISO },
+    packUsage: { items: [usageRow(packA.id), usageRow(packB.id)] },
+  })
+  const exportedA = join(home, 'packs', packA.id + '.json')
+  const exportedB = join(home, 'packs', packB.id + '.json')
+  await mkdir(join(home, 'packs'), { recursive: true })
+  await writeFile(exportedA, JSON.stringify(packA), 'utf8')
+  await writeFile(exportedB, JSON.stringify(packB), 'utf8')
+  const skillPath = join(home, 'skills', 'stow-' + packA.id, 'SKILL.md')
+  await mkdir(join(home, 'skills', 'stow-' + packA.id), { recursive: true })
+  await writeFile(skillPath, '# 已安装技能\n', 'utf8')
+  return { home, store, deps: makeDeps({ store, home }), packA, packB, exportedA, exportedB, skillPath }
+}
+
+test('TOOL_SPECS（T13）：stow_pack_build.capabilityIds 可选数组；stow_pack_delete 参数/并发标记/描述', () => {
+  const byName = new Map(TOOL_SPECS.map((spec) => [spec.name, spec]))
+  const capabilityIds = byName.get('stow_pack_build').parameters.capabilityIds
+  assert.equal(capabilityIds.type, 'array')
+  assert.equal(Object.hasOwn(capabilityIds, 'required'), false, '可选参数必须省略 required')
+  assert.match(capabilityIds.description, /省略表示全部/)
+  assert.match(byName.get('stow_pack_build').description, /capabilityIds/)
+  const spec = byName.get('stow_pack_delete')
+  assert.ok(spec !== undefined, 'TOOL_SPECS 必须暴露 stow_pack_delete')
+  assert.equal(spec.kind, 'route')
+  assert.equal(spec.path, ROUTE_PATHS.packDelete)
+  assert.equal(spec.concurrencySafe, false, '删除是破坏性写操作，不得标记并发安全')
+  assert.deepEqual(Object.keys(spec.parameters), ['packId'])
+  assert.equal(spec.parameters.packId.type, 'string')
+  assert.equal(spec.parameters.packId.required, true)
+  for (const phrase of ['快照', '不删除', 'PACK_ID_INVALID', 'PACK_NOT_FOUND']) {
+    assert.ok(spec.description.includes(phrase), 'stow_pack_delete 描述缺少「' + phrase + '」：' + spec.description)
+  }
+})
+
+test('POST pack（T13）：capabilityIds 分项裁剪生效——rows/tools/stageIds 都按选中能力点收敛', async () => {
+  const map = capabilityMap()
+  assert.deepEqual(schemas.map.validate(map), { ok: true, errors: [] })
+  const store = createFakeStore({ map })
+  const response = await call(makeDeps({ store }), ROUTE_PATHS.pack, {
+    stageIds: ['understand', 'deliver'],
+    title: '分项包',
+    capabilityIds: ['read-code', 'review'],
+  })
+  assert.equal(response.status, 200, JSON.stringify(response.json))
+  assert.deepEqual(response.json.pack.rows.map((row) => row.capabilityId), ['read-code', 'review'], 'rows 只含选中能力点')
+  assert.deepEqual(response.json.pack.stageIds, ['understand', 'deliver'])
+  assert.deepEqual(response.json.pack.tools, ['read', 'grep'], '部分选择的阶段不并入 stage.tools')
+  assert.deepEqual(response.json.pack.skills, ['brainstorming', 'review-skill'])
+  assert.deepEqual(response.json.proposal.evidence.refs, ['understand', 'deliver'])
+  assert.deepEqual(schemas.pack.validate(response.json.pack), { ok: true, errors: [] })
+  assert.deepEqual(store.docs.get('packs').packs[0], response.json.pack, '落盘的 pack 就是裁剪后的包')
+  assert.deepEqual(store.docs.get('proposals').items.map((item) => item.id), [response.json.pack.id])
+})
+
+test('POST pack（T13）：capabilityIds 全量列举与省略一致；零能力点阶段保留、有能力点却全不选的阶段丢弃', async () => {
+  const map = capabilityMap()
+  const legacy = await call(makeDeps({ store: createFakeStore({ map }) }), ROUTE_PATHS.pack, {
+    stageIds: ['understand', 'deliver'],
+    title: '对照包',
+  })
+  const explicitAll = await call(makeDeps({ store: createFakeStore({ map }) }), ROUTE_PATHS.pack, {
+    stageIds: ['understand', 'deliver'],
+    title: '对照包',
+    capabilityIds: ['read-code', 'analyze', 'write-doc', 'review'],
+  })
+  assert.equal(legacy.status, 200, JSON.stringify(legacy.json))
+  assert.equal(explicitAll.status, 200, JSON.stringify(explicitAll.json))
+  const strip = (pack) => {
+    const { createdAt, ...rest } = pack
+    return rest
+  }
+  assert.deepEqual(strip(explicitAll.json.pack), strip(legacy.json.pack), '全选等价于省略 capabilityIds')
+
+  // sampleMap：understand 有 2 个能力点、deliver 没有能力点 → 零能力点阶段没有可勾选的
+  // 分项，保留（与省略 capabilityIds 的旧行为一致），只是它的能力点不产生 rows。
+  const zeroCap = await call(makeDeps({ store: createFakeStore({ map: sampleMap() }) }), ROUTE_PATHS.pack, {
+    stageIds: ['understand', 'deliver'],
+    title: '零能力点阶段',
+    capabilityIds: ['read-code'],
+  })
+  assert.equal(zeroCap.status, 200, JSON.stringify(zeroCap.json))
+  assert.deepEqual(zeroCap.json.pack.stageIds, ['understand', 'deliver'], '零能力点阶段保留（没有可勾选分项，等价旧行为）')
+  assert.deepEqual(zeroCap.json.pack.rows.map((row) => row.capabilityId), ['read-code'])
+
+  // capabilityMap：deliver 有 2 个能力点但都没选 → 整个阶段从 stageIds 丢弃。
+  const dropped = await call(makeDeps({ store: createFakeStore({ map: capabilityMap() }) }), ROUTE_PATHS.pack, {
+    stageIds: ['understand', 'deliver'],
+    title: '丢阶段',
+    capabilityIds: ['read-code'],
+  })
+  assert.equal(dropped.status, 200, JSON.stringify(dropped.json))
+  assert.deepEqual(dropped.json.pack.stageIds, ['understand'], '有能力点却全不选的阶段从 stageIds 丢弃')
+  assert.deepEqual(dropped.json.pack.rows.map((row) => row.capabilityId), ['read-code'])
+})
+
+test('POST pack（T13）：非法 capabilityIds → 400，且不写 packs / proposals / 用量', async () => {
+  const map = capabilityMap()
+  const store = createFakeStore({ map })
+  const deps = makeDeps({ store })
+  const cases = [
+    [{ stageIds: ['understand'], title: 't', capabilityIds: ['nope'] }, /不存在于所选阶段中/],
+    [{ stageIds: ['understand'], title: 't', capabilityIds: ['review'] }, /不存在于所选阶段中/],
+    [{ stageIds: ['understand'], title: 't', capabilityIds: [] }, /空数组/],
+    [{ stageIds: ['understand'], title: 't', capabilityIds: 'read-code' }, /字符串数组/],
+    [{ stageIds: ['understand'], title: 't', capabilityIds: [42] }, /非空字符串/],
+    [{ stageIds: ['understand'], title: 't', capabilityIds: ['   '] }, /非空字符串/],
+  ]
+  for (const [body, pattern] of cases) {
+    const response = await call(deps, ROUTE_PATHS.pack, body)
+    assertFailure(response, 400, pattern)
+  }
+  assert.deepEqual(store.writes, [], '非法 capabilityIds 不得写任何状态')
+})
+
+test('POST pack-delete：先快照再删 packs/提案/用量/导出 JSON；保留已安装技能，返回六字段', async () => {
+  const { store, deps, packA, packB, exportedA, exportedB, skillPath } = await packDeleteFixture()
+  const response = await call(deps, ROUTE_PATHS.packDelete, { packId: packA.id })
+  assert.equal(response.status, 200, JSON.stringify(response.json))
+  assert.deepEqual(Object.keys(response.json).sort(), ['deleted', 'exportedFileDeleted', 'packId', 'proposalsRemoved', 'snapshotId', 'usageRemoved'])
+  assert.deepEqual(response.json, {
+    deleted: true,
+    packId: packA.id,
+    snapshotId: 'snap-001',
+    proposalsRemoved: true,
+    usageRemoved: true,
+    exportedFileDeleted: true,
+  })
+  assert.equal(store.snapshots.length, 1, '删除前必须且只能建一次快照')
+  const snapTag = store.snapshots[0].tag ?? (store.calls.find((entry) => entry.kind === 'snapshot') ?? {}).tag
+  assert.equal(snapTag, 'delete-pack', '快照 tag 必须是 delete-pack')
+  assert.deepEqual(store.docs.get('packs').packs.map((pack) => pack.id), [packB.id])
+  assert.deepEqual(store.docs.get('proposals').items.map((item) => item.id), [packB.id])
+  assert.deepEqual(store.docs.get('packUsage').items.map((row) => row.id), [packB.id])
+  assert.deepEqual(store.writes.map((write) => write.name), ['packs', 'proposals', 'packUsage'], '固定写序：packs → proposals → packUsage')
+  await assert.rejects(stat(exportedA), { code: 'ENOENT' })
+  assert.equal((await stat(exportedB)).isFile(), true, '其他已导出包不受影响')
+  assert.equal(await readFile(skillPath, 'utf8'), '# 已安装技能\n', '已安装技能不删除（回滚是撤销方式）')
+  const again = await call(deps, ROUTE_PATHS.packDelete, { packId: packA.id })
+  assertFailure(again, 400, /没有找到装配清单/)
+  assert.equal(again.json.code, 'PACK_NOT_FOUND')
+  assert.equal(store.snapshots.length, 1, '失败分支不得再建快照')
+})
+
+test('POST pack-delete：packId 缺失/非字符串/空白 → 400 PACK_ID_INVALID，不写状态不建快照', async () => {
+  const { store, deps } = await packDeleteFixture()
+  for (const body of [{}, { packId: 42 }, { packId: '' }, { packId: '   ' }, { packId: null }]) {
+    const response = await call(deps, ROUTE_PATHS.packDelete, body)
+    assertFailure(response, 400, /packId/)
+    assert.equal(response.json.code, 'PACK_ID_INVALID', JSON.stringify(body))
+  }
+  assert.deepEqual(store.writes, [])
+  assert.deepEqual(store.snapshots, [])
+})
+
+test('POST pack-delete：未知 packId → PACK_NOT_FOUND；packs 缺失/坏、proposals 坏都在快照前拒绝', async () => {
+  const { store, deps } = await packDeleteFixture()
+  const unknown = await call(deps, ROUTE_PATHS.packDelete, { packId: 'pack-nope' })
+  assertFailure(unknown, 400, /没有找到装配清单/)
+  assert.equal(unknown.json.code, 'PACK_NOT_FOUND')
+  assert.deepEqual(store.writes, [])
+  assert.deepEqual(store.snapshots, [])
+
+  const missing = createFakeStore()
+  const missingResponse = await call(makeDeps({ store: missing }), ROUTE_PATHS.packDelete, { packId: 'pack-x' })
+  assertFailure(missingResponse, 400, /还没有装配清单/)
+  assert.equal(missingResponse.json.code, 'PACK_NOT_FOUND')
+  assert.deepEqual(missing.writes, [])
+
+  const badPacks = createFakeStore({ packs: { packs: [{ id: 1 }] } })
+  const badPacksResponse = await call(makeDeps({ store: badPacks }), ROUTE_PATHS.packDelete, { packId: 'pack-x' })
+  assertFailure(badPacksResponse, 400, /装配清单存储格式不符/)
+  assert.equal(badPacksResponse.json.code, 'PACKS_INVALID')
+  assert.deepEqual(badPacks.writes, [])
+  assert.deepEqual(badPacks.snapshots, [])
+
+  const fixture = await packDeleteFixture()
+  fixture.store.docs.set('proposals', { items: [{ id: 1 }] })
+  const badProposals = await call(fixture.deps, ROUTE_PATHS.packDelete, { packId: fixture.packA.id })
+  assertFailure(badProposals, 400, /提案数据格式不符/)
+  assert.equal(badProposals.json.code, 'PROPOSALS_INVALID')
+  assert.deepEqual(fixture.store.writes, [], 'proposals 坏必须在快照/写入前拒绝')
+  assert.deepEqual(fixture.store.snapshots, [], 'proposals 坏不得建快照')
+})
+
+test('POST pack-delete：packUsage 坏 → 200 + warning，usageRemoved=false，状态删除仍生效', async () => {
+  const fixture = await packDeleteFixture()
+  fixture.store.docs.set('packUsage', { items: [{ id: 'x' }] })
+  const response = await call(fixture.deps, ROUTE_PATHS.packDelete, { packId: fixture.packA.id })
+  assert.equal(response.status, 200, JSON.stringify(response.json))
+  assert.equal(response.json.deleted, true)
+  assert.equal(response.json.usageRemoved, false)
+  assert.equal(response.json.proposalsRemoved, true)
+  assert.match(response.json.warnings.join('\n'), /用量记录格式不符/)
+  assert.deepEqual(fixture.store.docs.get('packs').packs.map((pack) => pack.id), [fixture.packB.id], '状态删除仍生效')
+  assert.deepEqual(fixture.store.docs.get('packUsage'), { items: [{ id: 'x' }] }, '坏用量文档不被覆盖')
+})
+
+test('POST pack-delete：缺少 home → 200 + warning，exportedFileDeleted=false（状态删除仍生效）', async () => {
+  const fixture = await packDeleteFixture()
+  const deps = makeDeps({ store: fixture.store })
+  assert.equal('home' in deps, false)
+  const response = await call(deps, ROUTE_PATHS.packDelete, { packId: fixture.packA.id })
+  assert.equal(response.status, 200, JSON.stringify(response.json))
+  assert.equal(response.json.deleted, true)
+  assert.equal(response.json.exportedFileDeleted, false)
+  assert.match(response.json.warnings.join('\n'), /缺少数据根 home/)
+  assert.equal((await stat(fixture.exportedA)).isFile(), true, '没有 home 时导出文件保持原样')
+})
+
+test('POST pack-delete：导出文件不存在 → 200 exportedFileDeleted=false；proposals 缺失 → proposalsRemoved=false', async () => {
+  const fixture = await packDeleteFixture()
+  await rm(fixture.exportedA, { force: true })
+  fixture.store.docs.delete('proposals')
+  const response = await call(fixture.deps, ROUTE_PATHS.packDelete, { packId: fixture.packA.id })
+  assert.equal(response.status, 200, JSON.stringify(response.json))
+  assert.equal(response.json.exportedFileDeleted, false)
+  assert.equal(response.json.proposalsRemoved, false)
+  assert.equal(response.json.usageRemoved, true)
+  assert.deepEqual(fixture.store.writes.map((write) => write.name), ['packs', 'packUsage'], '没有提案变更时不写 proposals')
+})
+
+test('POST pack-delete：快照失败 → 500 SNAPSHOT_FAILED 且零写入', async () => {
+  const fixture = await packDeleteFixture()
+  fixture.store.snapshot = async () => {
+    throw new Error('disk boom')
+  }
+  const response = await call(fixture.deps, ROUTE_PATHS.packDelete, { packId: fixture.packA.id })
+  assertFailure(response, 500, /创建删除快照失败/)
+  assert.equal(response.json.code, 'SNAPSHOT_FAILED')
+  assert.deepEqual(fixture.store.writes, [], '快照失败不得写任何状态')
+})
+
+test('POST pack-delete：快照之后 proposals 写失败 → 500 + snapshotId（半删状态可回滚）', async () => {
+  const fixture = await packDeleteFixture()
+  fixture.store.writeErrors.proposals = 'disk boom'
+  const response = await call(fixture.deps, ROUTE_PATHS.packDelete, { packId: fixture.packA.id })
+  assertFailure(response, 500, /写入状态「proposals」失败/)
+  assert.equal(response.json.code, 'STATE_WRITE_FAILED')
+  assert.equal(response.json.snapshotId, 'snap-001', '快照之后失败必须回传 snapshotId，便于回滚')
+  assert.deepEqual(fixture.store.writes.map((write) => write.name), ['packs'], '写序：packs 成功、proposals 失败')
+})
+
+test('registerTools：stow_pack_delete 与 /pack-delete 同一实现（缺 packId 抛 400 PACK_ID_INVALID）', async () => {
+  const fixture = await packDeleteFixture()
+  const shell = registerTools({ deps: fixture.deps }).find((tool) => tool.name === 'stow_pack_delete')
+  assert.ok(shell !== undefined, 'registerTools 必须注册 stow_pack_delete')
+  const result = await shell.handler({ packId: fixture.packA.id })
+  assert.equal(result.deleted, true)
+  assert.equal(result.packId, fixture.packA.id)
+  assert.equal(result.snapshotId, 'snap-001')
+  await assert.rejects(shell.handler({}), (error) => {
+    assert.equal(error.status, 400)
+    assert.equal(error.payload.code, 'PACK_ID_INVALID')
+    return true
+  })
 })
 

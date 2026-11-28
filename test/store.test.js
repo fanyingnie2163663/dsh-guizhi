@@ -246,3 +246,99 @@ test('dispatch 是合法状态文档，快照会复制它', async () => {
   const files = await readdir(join(home, 'snapshots', snapshot.id))
   assert.ok(files.includes('dispatch.json'))
 })
+
+/* ---------------------------------------------------------------------------
+ * 2026-11-28：settings / packUsage（设计 §5.1/§5.6、§3 新文档对旧快照安全）
+ * ------------------------------------------------------------------------- */
+
+/** A usage row the packUsage schema accepts. @param {string} id */
+function usageRow(id) {
+  return { id, built: 1, previewed: 2, applied: 0, drafted: 1, dispatched: 0, lastUsedAt: '2026-11-28T11:13:20.514Z' }
+}
+
+test('settings / packUsage 是合法状态名：可写可读，非法名的错误信息列出完整白名单', async () => {
+  const { store } = await makeStore()
+  for (const name of ['settings', 'packUsage']) {
+    await store.write(name, { name, round: 1 })
+    assert.deepEqual(await store.read(name), { value: { name, round: 1 }, error: null })
+    await store.write(name, { name, round: 2 })
+    assert.deepEqual(await store.read(name), { value: { name, round: 2 }, error: null })
+  }
+  await assert.rejects(store.write('nope', {}), (error) => {
+    assert.match(error.message, /状态名/)
+    for (const allowed of ['scan', 'map', 'proposals', 'sources', 'selections', 'packs', 'settings', 'packUsage', 'dispatch']) {
+      assert.ok(error.message.includes(allowed), '白名单必须包含 ' + allowed + '：' + error.message)
+    }
+    return true
+  })
+})
+
+test('snapshot：settings.json / packUsage.json 进入 files 并被逐字节复制', async () => {
+  const { home, store } = await makeStore()
+  const settings = { delegate: { mode: 'force' } }
+  const usage = { items: [usageRow('pack-a')] }
+  await store.write('settings', settings)
+  await store.write('packUsage', usage)
+  const snap = await store.snapshot('new-docs')
+  assert.deepEqual(snap.files, ['packUsage.json', 'settings.json'], 'files 按名字排序且含两个新文档')
+  assert.deepEqual(JSON.parse(await readFile(join(home, 'snapshots', snap.id, 'settings.json'), 'utf8')), settings)
+  assert.deepEqual(JSON.parse(await readFile(join(home, 'snapshots', snap.id, 'packUsage.json'), 'utf8')), usage)
+})
+
+test('restore：settings / packUsage 的改动被恢复，重复 restore 幂等（不重写）', async () => {
+  const { home, store } = await makeStore()
+  await store.write('settings', { delegate: { mode: 'off' } })
+  await store.write('packUsage', { items: [] })
+  const snap = await store.snapshot('before-force')
+  await store.write('settings', { delegate: { mode: 'force' } })
+  await store.write('packUsage', { items: [usageRow('pack-a')] })
+  assert.deepEqual(await store.restore(snap.id), { restored: true })
+  assert.deepEqual(await store.read('settings'), { value: { delegate: { mode: 'off' } }, error: null })
+  assert.deepEqual(await store.read('packUsage'), { value: { items: [] }, error: null })
+  const settingsMtime = (await stat(join(home, 'settings.json'))).mtimeMs
+  const usageMtime = (await stat(join(home, 'packUsage.json'))).mtimeMs
+  assert.deepEqual(await store.restore(snap.id), { restored: true })
+  assert.equal((await stat(join(home, 'settings.json'))).mtimeMs, settingsMtime, '内容已一致时不得重写 settings')
+  assert.equal((await stat(join(home, 'packUsage.json'))).mtimeMs, usageMtime, '内容已一致时不得重写 packUsage')
+})
+
+test('restore：旧快照（meta.files 不含新文档）恢复后，当前 settings/packUsage 必须保留', async () => {
+  const { home, store } = await makeStore()
+  await store.write('map', { version: 1 })
+  const snap = await store.snapshot('before-new-docs')
+  assert.deepEqual(snap.files, ['map.json'], '快照只含拍快照时已存在的文件')
+  const settings = { delegate: { mode: 'force' } }
+  const usage = { items: [usageRow('pack-a')] }
+  await store.write('settings', settings)
+  await store.write('packUsage', usage)
+  await store.write('map', { version: 2 })
+  assert.deepEqual(await store.restore(snap.id), { restored: true })
+  assert.deepEqual(await store.read('map'), { value: { version: 1 }, error: null }, '快照内文件照常恢复')
+  assert.deepEqual(await store.read('settings'), { value: settings, error: null }, '快照之后新建的 settings 不得删除/回退')
+  assert.deepEqual(await store.read('packUsage'), { value: usage, error: null }, '快照之后新建的 packUsage 不得删除/回退')
+  // meta.json 里确实没有两个新文件（restore 只按 meta.files 重写）
+  const meta = JSON.parse(await readFile(join(home, 'snapshots', snap.id, 'meta.json'), 'utf8'))
+  assert.deepEqual(meta.files, ['map.json'])
+})
+
+test('restore：手工把 meta.files 改成不含新文档 → 恢复不删除当前 settings/packUsage', async () => {
+  const { home, store } = await makeStore()
+  await store.write('map', { version: 1 })
+  await store.write('settings', { delegate: { mode: 'off' } })
+  await store.write('packUsage', { items: [] })
+  const snap = await store.snapshot('meta-drop-new')
+  // 模拟旧版本快照：meta 只列旧文件，目录里可能仍残留新文件。
+  await writeFile(
+    join(home, 'snapshots', snap.id, 'meta.json'),
+    JSON.stringify({ id: snap.id, tag: 'meta-drop-new', createdAt: snap.createdAt, files: ['map.json'] }),
+  )
+  const settings = { delegate: { mode: 'force' } }
+  const usage = { items: [usageRow('pack-b')] }
+  await store.write('settings', settings)
+  await store.write('packUsage', usage)
+  await store.write('map', { version: 2 })
+  assert.deepEqual(await store.restore(snap.id), { restored: true })
+  assert.deepEqual(await store.read('map'), { value: { version: 1 }, error: null })
+  assert.deepEqual(await store.read('settings'), { value: settings, error: null })
+  assert.deepEqual(await store.read('packUsage'), { value: usage, error: null })
+})

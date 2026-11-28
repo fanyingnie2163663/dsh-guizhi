@@ -80,9 +80,15 @@ test('client.js：SCENARIOS 六个 id/title 与 lib/scenarios.js 内置场景一
   assert.deepEqual(rows, BUILTIN_SCENARIOS.map((scenario) => ({ id: scenario.id, title: scenario.title })))
 })
 
-test('client.js（F7）：装配清单结果区文案改为提案/落盘提示，不再渲染空路径', async () => {
+test('client.js（F7/T13）：装配清单结果区区分新增/更新，不再渲染空路径', async () => {
   const source = await readClientSource()
-  assert.ok(source.includes('已生成装配清单提案（等待预览/应用）'), '标题必须改成装配清单提案语义')
+  assert.ok(source.includes('已更新装配清单') && source.includes('已生成装配清单'), '标题必须区分更新与新增')
+  assert.ok(source.includes('本次是更新，不是新增'), '同标题 + 同阶段必须明确是更新同一份，不是新增')
+  assert.ok(source.includes('清单标题'), '工作流操作区必须提供清单标题输入')
+  assert.ok(source.includes('body: { stageIds: stageIds, capabilityIds: capabilityIds, title: title }'), '生成请求必须携带用户填写的标题与分项 capabilityIds')
+  assert.ok(source.includes('setRecentPackId(generatedPack.id)'), '生成/更新后必须记住最新清单 id 以高亮该行')
+  assert.ok(source.includes('在清单页查看（已高亮）'), '结果卡必须提供跳到清单页的入口')
+  assert.ok(source.includes('生成于'), '清单行必须显示生成时间，让原地更新可见')
   assert.ok(source.includes('packs/<id>.json'), '必须提示应用成功后才写入 packs/<id>.json')
   assert.equal(source.includes("'路径：'"), false, 'R-PACK 后 /pack 不再返回 path，空路径行必须删除')
   assert.equal(source.includes('工具包已生成'), false, '旧标题必须删除')
@@ -383,7 +389,7 @@ test('client.js（S3 worker 派发）：操作区「派发 worker（实验性）
   assert.ok(actions.includes('onDispatchPack'), '按钮必须绑定 onDispatchPack')
   assert.ok(actions.includes("lastPackId === ''"), '无最近 pack id 时必须禁用 / 提示')
   assert.ok(actions.includes('先生成装配清单'), '无 pack 时必须提示先生成装配清单')
-  assert.ok(actions.includes('10 个 stow_*'), '操作区文案必须同步 10 个 stow_* 工具')
+  assert.ok(actions.includes('12 个 stow_*'), '操作区文案必须同步 12 个 stow_* 工具')
   const start = source.indexOf('function onDispatchPack() {')
   const end = source.indexOf('function onOpenDispatchSession', start)
   assert.ok(start >= 0 && end > start, '必须能定位 onDispatchPack')
@@ -478,11 +484,11 @@ test('client.js（S3）：全文不出现「已隔离工具」「严格只带」
   const source = await readClientSource()
   const banned = ['已隔离工具', '严格只带', '热加载无需重启', '无需重启', '热加载已生效', '工具面已隔离', '严格限制到', '派发受限子代理', '派发受限 worker']
   for (const phrase of banned) assert.equal(source.includes(phrase), false, '不得出现「' + phrase + '」')
-  assert.ok(source.includes('10 个 stow_*'), '必须同步 10 个 stow_* 工具数量')
+  assert.ok(source.includes('12 个 stow_*'), '必须同步 12 个 stow_* 工具数量')
   assertNoPromiseClaims(source, 'client.js')
 })
 
-test('S3：10 个 stow_* 工具在 client / README / DEMO 同步（含 stow_dispatch）', async () => {
+test('S3/T9/T11/T13/T16：客户端与 README/DEMO 工具面同步（12 个业务工具 + 第 13 个 stow_probe）', async () => {
   const source = await readClientSource()
   const readme = await readFile(new URL('README.md', ROOT), 'utf8')
   const demo = await readFile(new URL('docs/DEMO.md', ROOT), 'utf8')
@@ -497,15 +503,34 @@ test('S3：10 个 stow_* 工具在 client / README / DEMO 同步（含 stow_disp
     'stow_rollback',
     'stow_draft',
     'stow_dispatch',
+    'stow_brief',
+    'stow_pack_delete',
   ]
   for (const name of names) {
     assert.ok(readme.includes('`' + name + '`'), 'README 工具表必须列出 ' + name)
     assert.ok(demo.includes(name), 'DEMO 必须列出 ' + name)
   }
-  assert.ok(readme.includes('10 个 `stow_*`'), 'README 必须写明 10 个 stow_* 工具')
-  assert.ok(demo.includes('10 个 stow_*'), 'DEMO 必须写明 10 个 stow_* 工具')
-  assert.ok(source.includes('10 个 stow_*'), 'client 文案必须同步 10 个 stow_* 工具')
+  // T16 最终口径：12 个业务工具（含第 12 个 stow_pack_delete）+ 第 13 个 stow_probe、17 条路由、测试 618。
+  assert.ok(readme.includes('12 个 `stow_*`'), 'README 必须写 12 个 stow_* 业务工具（T16 最终口径）')
+  assert.ok(demo.includes('12 个 stow_*'), 'DEMO 必须写 12 个 stow_* 业务工具（T16 最终口径）')
+  assert.ok(source.includes('12 个 stow_*'), 'client 文案必须同步 12 个 stow_* 工具')
   assert.ok(source.includes('stow_dispatch'), 'client 必须说明与 stow_dispatch 同一实现')
+  // T16 最终口径：两份文档都要能查到路由数、新工具与分项裁剪契约。
+  for (const [label, text] of [['README', readme], ['DEMO', demo]]) {
+    assert.ok(text.includes('17 条'), label + ' 必须写 17 条路由')
+    assert.ok(text.includes('pack-delete'), label + ' 必须写 POST pack-delete 路由')
+    assert.ok(text.includes('capabilityIds'), label + ' 必须写 /pack 的 capabilityIds 分项裁剪')
+    assert.ok(text.includes('stow_pack_delete'), label + ' 必须列出 stow_pack_delete（第 12 个业务工具）')
+    assert.ok(text.includes('stow_probe'), label + ' 必须区分宿主探针 stow_probe（第 13 个 stow_*）')
+    assert.ok(text.includes('618'), label + ' 必须同步测试计数 618')
+  }
+  // stow_brief 只读通道的文档契约（README + DEMO 都要可查到）。
+  for (const [label, text] of [['README', readme], ['DEMO', demo]]) {
+    assert.ok(text.includes('POST /api/guizhi/brief'), label + ' 必须写 POST /api/guizhi/brief')
+    assert.ok(text.includes('stow_brief'), label + ' 必须列出 stow_brief 只读执行简报')
+    assert.ok(text.includes('PACK_ID_REQUIRED'), label + ' 必须写关闭档缺 packId 的 400 PACK_ID_REQUIRED')
+    assert.ok(text.includes('PACK_REQUIRED'), label + ' 必须写强制档无清单的 400 PACK_REQUIRED')
+  }
 })
 
 test('S3：README / DEMO 同步磁盘技能补扫（host 优先、按 name 去重）与 toolFace.report.visible 实测字段', async () => {
@@ -624,4 +649,339 @@ test('产品口径（质量调整效率）：README/DEMO/client/TOOL_SPECS 写�
   assertNoPromiseClaims(demo, 'DEMO')
   assertNoPromiseClaims(source, 'client.js')
   assertNoPromiseClaims(dispatchSpec.description, 'stow_dispatch 描述')
+})
+
+/* ---------------------------------------------------------------------------
+ * 2026-11-28：第四屏「清单」与档位（关闭 / 强制）静态同步（设计 §5.4）
+ * ------------------------------------------------------------------------- */
+
+/** Slice one client.js block by its start marker and the next marker. */
+function clientBlock(source, startMarker, endMarker, label) {
+  const start = source.indexOf(startMarker)
+  assert.ok(start >= 0, label + '：client.js 必须包含 ' + startMarker)
+  const end = source.indexOf(endMarker, start + startMarker.length)
+  assert.ok(end > start, label + '：找不到结束标记 ' + endMarker)
+  return source.slice(start, end)
+}
+
+test('client.js（第四屏「清单」）：页签顺序、档位控件「关闭/强制」与边界/口径文案', async () => {
+  const source = await readClientSource()
+  // 1) 同一面板四屏：整理 / 场景 / 工作流 / 清单（PANEL_ORDER 不变，仍是同一槽位）
+  const tabsBlock = clientBlock(source, 'var TABS = [', '\n  ]', 'TABS')
+  const tabs = [...tabsBlock.matchAll(/\{ id: '([^']+)', title: '([^']+)' \}/g)].map((match) => [match[1], match[2]])
+  assert.deepEqual(tabs, [
+    ['clean', '整理'],
+    ['scenarios', '场景'],
+    ['map', '工作流'],
+    ['packs', '清单'],
+  ], '页签顺序必须是 整理/场景/工作流/清单（第四屏「清单」）')
+  assert.ok(source.includes('整理 / 场景 / 工作流 / 清单'), '文件头必须声明四屏结构')
+  assert.match(source, /var PANEL_ORDER = 20/, 'PANEL_ORDER 不变（同一面板槽位）')
+  // 2) 档位分段控件只做「关闭 / 强制」（设计 §5.3 决策 1）
+  const modeBlock = clientBlock(source, 'var DELEGATE_MODES = [', '\n  ]', 'DELEGATE_MODES')
+  const modes = [...modeBlock.matchAll(/\{ id: '([^']+)', label: '([^']+)' \}/g)].map((match) => [match[1], match[2]])
+  assert.deepEqual(modes, [
+    ['off', '关闭'],
+    ['force', '强制'],
+  ], '派单模式只能是 关闭/强制 两档')
+  assert.equal(modes.length, 2, '不得出现「提示」「代劳」等第三档')
+  // 3) 清单页：标题、空态、空清单徽标、六项元数据与 10 条上限
+  const packsBlock = clientBlock(source, 'function renderPacks() {', '      function renderBody() {', 'renderPacks')
+  for (const phrase of [
+    '装配清单',
+    '派单模式',
+    '边界：只对归置的派单入口生效；原生子代理不受影响。',
+    '不统计 token 节省：工具可见量不变，归置不承诺节省 token。',
+    '还没有装配清单。',
+    '去工作流页生成装配清单',
+    '关闭：归置的派单入口不强制带清单；强制：草稿与派发必须按清单走',
+    '关闭不影响清单生成与展示',
+  ]) {
+    assert.ok(packsBlock.includes(phrase), '清单页缺少「' + phrase + '」')
+  }
+  const rowBlock = clientBlock(source, 'function renderPackRow(pack, index) {', '      /**', 'renderPackRow')
+  for (const label of ['阶段', '工具', '技能', '体积', '使用', '最近使用', '空清单', "'未知'", '未知不按 0 处理']) {
+    assert.ok(rowBlock.includes(label), '清单行缺少「' + label + '」')
+  }
+  assert.match(source, /var PACK_LIST_LIMIT = 10/, '清单页最多 10 条（设计 §5.4）')
+  assert.ok(source.includes('按 createdAt 倒序'), '清单列表必须按 createdAt 倒序')
+  // 4) 档位保存：POST /api/guizhi/settings，非乐观更新，失败保留原显示
+  const saveBlock = clientBlock(source, '切换派单模式（关闭 / 强制）', '      function onScan() {', 'onDelegateModeChange')
+  for (const phrase of [
+    "apiRequest('settings'",
+    "method: 'POST'",
+    'body: { delegate: { mode: mode } }',
+    '不做乐观更新',
+    '保存中…',
+    '已保存',
+    '保存失败',
+  ]) {
+    assert.ok(saveBlock.includes(phrase), '档位保存缺少「' + phrase + '」')
+  }
+  assert.ok(saveBlock.includes("mode !== 'off' && mode !== 'force'"), '客户端也必须只接受 off/force')
+  // 5) 清单页只读：除档位保存外没有写操作（渲染函数内不得直接 apiRequest）
+  assert.equal(packsBlock.includes('apiRequest('), false, 'renderPacks 不得直接发写请求（数据只来自 GET state）')
+  assert.ok(source.includes('data.settings'), '客户端必须消费 GET state 的 settings')
+  assert.ok(source.includes('data.packs'), '客户端必须消费 GET state 的 packs 摘要')
+  // 6) 文案守卫覆盖新增文案；不得把「归置内强制」说成全局强制
+  assertNoPromiseClaims(packsBlock, '清单页文案')
+  assertNoPromiseClaims(modeBlock, '派单模式文案')
+  assertNoPromiseClaims(saveBlock, '档位保存文案')
+  for (const forbidden of ['全局强制', '所有子代理', '原生子代理也', '强制所有', '强制每个']) {
+    assert.equal(source.includes(forbidden), false, '不得出现被禁正向措辞「' + forbidden + '」')
+  }
+})
+
+test('client.js（清单页数据口径）：未知不按 0、使用次数=应用+草稿+派发、体积只是 JSON 字节', async () => {
+  const source = await readClientSource()
+  const usageBlock = clientBlock(source, 'function packUsageCount(usage) {', '\n      }', 'packUsageCount')
+  for (const field of ['applied', 'drafted', 'dispatched']) {
+    assert.ok(usageBlock.includes(field), '使用次数口径必须含 ' + field)
+  }
+  assert.ok(usageBlock.includes('null'), '取值缺失必须返回 null（未知），不得返回 0')
+  assert.ok(source.includes('function packUsageDetail('), '使用次数必须有 tooltip 明细（五项计数）')
+  const detailBlock = clientBlock(source, 'function packUsageDetail(usage) {', '\n      }', 'packUsageDetail')
+  for (const label of ['生成', '预览', '应用', '草稿', '派发']) {
+    assert.ok(detailBlock.includes(label), 'tooltip 明细必须含「' + label + '」')
+  }
+  const bytesBlock = clientBlock(source, 'function bytesText(value) {', '\n      }', 'bytesText')
+  assert.ok(bytesBlock.includes('value < 1024'), '体积按字节阈值渲染')
+  assert.ok(bytesBlock.includes("' B'") && bytesBlock.includes("' KB'") && bytesBlock.includes("' MB'"), '体积单位 B/KB/MB')
+  assert.ok(bytesBlock.includes('return null'), '非法体积返回 null（未知不按 0）')
+  assert.ok(source.includes("packMetaItem('bytes', '体积'"), '清单行必须展示体积')
+  assert.ok(source.includes('JSON 体积'), '清单页必须写清这是 JSON 体积（设计 §5.4）')
+  assert.ok(detailBlock.includes('使用次数 = 应用 + 草稿 + 派发'), 'tooltip 必须写明使用次数口径（设计 §5.2）')
+  // 空清单徽标只在工具与技能都为 0 时出现
+  const rowBlock = clientBlock(source, 'function renderPackRow(pack, index) {', '      /**', 'renderPackRow')
+  assert.ok(rowBlock.includes('tools === 0 && skills === 0'), '空清单判定必须是工具与技能都为 0')
+})
+
+/* ---------------------------------------------------------------------------
+ * 2026-11-28 T9：清单行「复制执行简报」与高级折叠区（stow_brief）
+ * ------------------------------------------------------------------------- */
+
+test('client.js（stow_brief）：清单行「复制执行简报」按钮、POST brief 与成功/失败提示', async () => {
+  const source = await readClientSource()
+  assert.ok(source.includes('复制执行简报'), '清单行必须有「复制执行简报」按钮')
+  assert.ok(source.includes('正在生成执行简报…'), '生成中必须显示忙碌文案')
+  assert.ok(source.includes('按这份清单生成执行简报并复制到剪贴板（只读，不写文件）'), '按钮 title 必须说明只读')
+  const handler = clientBlock(source, 'function onCopyBrief(pack) {', '/** The polled dispatch view', 'onCopyBrief')
+  assert.ok(handler.includes("apiRequest('brief'"), '必须调用 brief 路由')
+  assert.ok(handler.includes("method: 'POST'"), 'brief 必须是 POST')
+  assert.ok(handler.includes('body: { packId: packId }'), 'body 必须带 packId')
+  assert.ok(handler.includes("'已复制「' + displayTitle + '」执行简报。'"), '成功提示必须包含清单标题')
+  assert.ok(handler.includes('复制失败：浏览器未授权剪贴板'), '剪贴板失败提示必须可读')
+  assert.ok(handler.includes('生成执行简报失败：'), '接口失败提示必须可读')
+  assert.ok(handler.includes('执行简报为空：服务端没有返回 text。'), '空 text 必须可读报错')
+  assert.ok(handler.includes('这份清单缺少 id，无法生成执行简报。'), '缺 id 必须可读报错')
+  const row = clientBlock(source, 'function renderPackRow(pack, index) {', '      /**', 'renderPackRow')
+  assert.ok(row.includes('onCopyBrief(pack)'), '清单行按钮必须绑定 onCopyBrief')
+  assert.ok(row.includes('复制执行简报'), '清单行按钮文案必须是「复制执行简报」')
+  assert.ok(source.includes('briefCopy.error !== '), '复制状态必须渲染失败提示')
+  assertNoPromiseClaims(handler, '复制执行简报 handler')
+  assertNoPromiseClaims(row, '清单行「复制执行简报」文案')
+})
+
+test('client.js（高级折叠区）：技能安装移入 details「高级（可选）…」，含 disable-model-invocation 说明', async () => {
+  const source = await readClientSource()
+  const summary = '高级（可选）：把清单编译成工作流技能（默认不会自动让模型加载）'
+  assert.ok(source.includes(summary), '必须使用「高级（可选）」details summary 文案')
+  const actions = clientBlock(source, 'function renderMapActions() {', 'function renderMap() {', 'renderMapActions')
+  assert.ok(actions.includes(summary), '高级区必须在工作流操作区')
+  const detailsStart = actions.indexOf("h('details'")
+  assert.ok(detailsStart >= 0, '必须使用 details 折叠高级区')
+  const detailsBlock = actions.slice(detailsStart)
+  for (const phrase of [
+    '应用时安装工作流技能',
+    'disable-model-invocation: true',
+    '不会被模型自动加载',
+    '要启用请手改这一行并新会话/重启',
+    '写入 $DSH_HOME/skills/stow-<id>/SKILL.md，可回滚',
+  ]) {
+    assert.ok(detailsBlock.includes(phrase), '高级区缺少「' + phrase + '」')
+  }
+  assert.ok(actions.indexOf("id: 'gz-install-skill'") > detailsStart, '技能安装复选框必须在 details 高级区内')
+  assertNoPromiseClaims(detailsBlock, '高级折叠区文案')
+})
+
+test('client.js（12 工具）：操作区/清单页同步 12 个 stow_* 数，且新增文案无承诺措辞', async () => {
+  const source = await readClientSource()
+  assert.ok(source.includes('12 个 stow_*'), 'client 文案必须同步 12 个 stow_* 工具')
+  const occurrences = source.split('12 个 stow_*').length - 1
+  assert.ok(occurrences >= 2, '操作区两处提示都要同步 12 个，实际 ' + String(occurrences))
+  assert.ok(source.includes('stow_dispatch'), 'client 必须说明与 stow_dispatch 同一实现')
+  assertNoPromiseClaims(source, 'client.js')
+})
+
+/* ---------------------------------------------------------------------------
+ * 2026-11-28 T6 修复后：force 档派单入口（B2）、packs.total 文案（B3）、体积口径注（B4）
+ * ------------------------------------------------------------------------- */
+
+const FORCE_MAP_HINT = '「强制」档只接受按清单派发；可先切回关闭再拆地图。'
+
+test('client.js（B2 force 档）：map 拆解按钮禁用 + 说明；结果卡显示「当前档位：」；onDispatchPack 缺省 packId 分支', async () => {
+  const source = await readClientSource()
+
+  // 1) onDispatch 在强制档先拦截并给出可读说明；off 档仍保留 map 拆解（旧行为）
+  const dispatchBlock = clientBlock(source, '      function onDispatch() {', '      function onDispatchPack() {', 'onDispatch')
+  assert.ok(dispatchBlock.includes("if (effectiveDelegateMode === 'force')"), 'onDispatch 必须先判断强制档')
+  assert.ok(dispatchBlock.includes(FORCE_MAP_HINT), '强制档点击 map 拆解必须给出可读说明')
+  assert.ok(dispatchBlock.includes("body: { kind: 'map' }"), 'off 档必须保留 map 拆解请求（旧行为不变）')
+  assert.ok(
+    dispatchBlock.indexOf("effectiveDelegateMode === 'force'") < dispatchBlock.indexOf("body: { kind: 'map' }"),
+    '强制档守卫必须在发请求之前',
+  )
+
+  // 2) 空工作流页的 map 拆解按钮：强制档禁用并带 title/说明
+  const mapBlock = clientBlock(source, 'var forceMapDispatch = effectiveDelegateMode', '\n        } else {', 'renderMap-force')
+  assert.ok(mapBlock.includes('var dispatchDisabled = action.busy !== \'\' || !dispatchSupported || !hasScenarios || dispatchRunning || forceMapDispatch'), '强制档下 map 拆解按钮必须禁用')
+  assert.ok(mapBlock.includes("dispatchHint = '" + FORCE_MAP_HINT + "'"), '禁用时必须渲染说明文案')
+  assert.ok(mapBlock.includes("title: forceMapDispatch ? '" + FORCE_MAP_HINT + "' : undefined"), '禁用按钮必须带 title 说明')
+
+  // 3) 结果卡：map 派单与 pack 派单都显示「当前档位：」+ delegateModeText()
+  assert.ok(source.includes("'当前档位：' + delegateModeText()"), '派单结果卡必须显示当前档位')
+  const modeCardCount = source.split("'当前档位：' + delegateModeText()").length - 1
+  assert.ok(modeCardCount >= 2, 'map 派单与 pack 派单结果卡都要显示当前档位，实际 ' + String(modeCardCount))
+  const modeTextBlock = clientBlock(source, 'function delegateModeText() {', '\n      }', 'delegateModeText')
+  assert.ok(modeTextBlock.includes("return '关闭'") && modeTextBlock.includes("return '强制'") && modeTextBlock.includes("return '未知'"), '档位文案必须是 关闭/强制/未知（未知不猜默认）')
+
+  // 4) onDispatchPack：force 档允许省略 packId（字面量 body { kind: 'pack' }），off 档带显式 packId
+  const packBlock = clientBlock(source, '      function onDispatchPack() {', '/** Open the background Session only', 'onDispatchPack')
+  assert.ok(packBlock.includes("var forceMode = effectiveDelegateMode === 'force'"))
+  assert.ok(packBlock.includes("if (!forceMode && lastPackId === '')"), 'off 档无 lastPackId 必须先给出可读错误')
+  assert.ok(packBlock.includes('先生成装配清单：派发 worker 需要最近一次装配清单 id'), 'off 档缺 id 的错误文案必须保留')
+  assert.ok(packBlock.includes("if (forceMode && packId === '')"), 'force 档允许省略 packId（取最近一份由服务端解析）')
+  assert.ok(packBlock.includes("body: { kind: 'pack' }"), 'force 缺省路径必须只发 kind=pack')
+  assert.ok(packBlock.includes("body: { kind: 'pack', packId: packId }"), 'off/显式路径必须带 packId')
+  assert.ok(
+    packBlock.indexOf("body: { kind: 'pack' }") < packBlock.indexOf("body: { kind: 'pack', packId: packId }"),
+    'force 缺省分支必须在显式 packId 分支之前',
+  )
+
+  // 5) 操作区：off 档无 lastPackId 时 worker 按钮禁用；force 档允许省略
+  assert.ok(source.includes("disabled: busy || (!forceMode && lastPackId === '')"), 'off 档无清单 id 时 worker 按钮禁用，force 档可点')
+  assert.ok(source.includes('「强制」档：不指定装配清单，按最近一份派发 worker（实验性）'), 'force 档按钮 title 必须说明缺省语义')
+  assert.ok(source.includes('「派发 worker（实验性）」需要最近一次装配清单'), 'off 档无 id 时必须提示先生成装配清单')
+
+  // 6) 文案守卫：新增 force 档文案不得卖承诺，也不得说成全局强制
+  assertNoPromiseClaims(dispatchBlock, '强制档 map 拆解文案')
+  assertNoPromiseClaims(mapBlock, '强制档 map 按钮说明')
+  assertNoPromiseClaims(packBlock, 'worker 派发文案')
+  assertNoPromiseClaims(source, 'client.js')
+  for (const forbidden of ['全局强制', '强制所有', '原生子代理也强制', '所有子代理']) {
+    assert.equal(source.includes(forbidden), false, '不得出现被禁正向措辞「' + forbidden + '」')
+  }
+})
+
+test('client.js（B3/B4）：packs.total 三种文案（最近 X / 共 N 份、N 份、缺失→未知）与体积口径注', async () => {
+  const source = await readClientSource()
+
+  // 1) packTotal 只接受非负有限数字；缺失/非法 = null（未知，不按 0）
+  assert.ok(
+    source.includes("var packTotal = packsDoc !== null && typeof packsDoc.total === 'number'"),
+    'packTotal 必须读取 GET state 的 packs.total',
+  )
+  assert.ok(source.includes('Number.isFinite(packsDoc.total)'), '非法数字必须过滤')
+  assert.ok(source.includes('packsDoc.total >= 0'), '负数不是合法总数')
+  assert.ok(source.includes('? packsDoc.total : null'), '缺失/非法时必须为 null（未知），不得猜 0')
+
+  // 2) 三种文案：截断时「最近 X / 共 N 份」；未截断「N 份」；total 缺失「未知」
+  const packsBlock = clientBlock(source, 'function renderPacks() {', '      function renderBody() {', 'renderPacks')
+  assert.ok(packsBlock.includes('packTotal === null'), '必须处理 total 缺失')
+  assert.ok(packsBlock.includes("metaText = '未知'"), 'total 缺失必须显示「未知」，不按 0')
+  assert.ok(packsBlock.includes('packTotal > rows.length'), '截断判定用 total 与已显示条数比较')
+  assert.ok(
+    packsBlock.includes("'最近 ' + String(rows.length) + ' / 共 ' + String(packTotal) + ' 份'"),
+    '截断文案必须是「最近 X / 共 N 份」',
+  )
+  assert.ok(packsBlock.includes("String(packTotal) + ' 份'"), '未截断文案必须是「N 份」')
+
+  // 3) B4：体积口径注（字节数 ≠ 上下文成本）
+  assert.ok(source.includes('体积 = 清单 JSON 的字节数，不是上下文成本。'), '清单页必须有体积口径注（B4）')
+
+  // 4) 文案守卫覆盖新增文案
+  assertNoPromiseClaims(packsBlock, '清单页 total 文案')
+  assertNoPromiseClaims('体积 = 清单 JSON 的字节数，不是上下文成本。', '体积口径注')
+  assertNoPromiseClaims(FORCE_MAP_HINT, '强制档说明')
+  for (const forbidden of ['全局强制', '强制所有', '原生子代理也强制']) {
+    assert.equal(source.includes(forbidden), false, '不得出现被禁正向措辞「' + forbidden + '」')
+  }
+})
+
+/* ---------------------------------------------------------------------------
+ * T13/T14（2026-11-29）：生成范围分项选择、查看分项、删除二次确认
+ * ------------------------------------------------------------------------- */
+
+test('client.js（T13/T14 生成范围）：details「生成范围：已选 X / N 个能力点」、全选/全不选/阶段级控件与 capabilityIds 提交', async () => {
+  const source = await readClientSource()
+  const actions = clientBlock(source, 'function renderMapActions() {', 'function renderMap() {', 'renderMapActions')
+  assert.ok(actions.includes("h('details', { className: 'gz-details', id: 'gz-pack-scope' }"), '生成范围必须是可折叠 details（id=gz-pack-scope）')
+  assert.ok(actions.includes("'生成范围：已选 ' + String(scopeSelected) + ' / ' + String(scopeTotal) + ' 个能力点'"), '生成范围 summary 必须显示已选/总数')
+  for (const phrase of ['全选', '全不选', '本阶段全选', '本阶段全不选', '默认全选；只把勾选的能力点写进本次装配清单。']) {
+    assert.ok(actions.includes(phrase), '生成范围缺少「' + phrase + '」')
+  }
+  assert.ok(source.includes('var packScopeExcludedHook = useState({})'), '默认全选：排除表初始为空即全部选中')
+  assert.ok(source.includes('packScopeExcluded[capability.key] !== true'), '默认全选：只有排除表明确 true 才不选')
+  assert.ok(source.includes("setAction({ busy: '', message: '', error: '至少选择一个能力点"), '全不选后必须给出可读错误')
+  assert.ok(
+    source.includes("return apiRequest('pack', { method: 'POST', body: { stageIds: stageIds, capabilityIds: capabilityIds, title: title } })"),
+    '生成请求必须携带 stageIds + capabilityIds + title',
+  )
+  assert.ok(
+    source.includes("if (packScopeExcluded[scopeKey] !== true && scopeKey.indexOf('::') < 0) selectedKeys.push(scopeKey)"),
+    '兜底 key（含 ::）不得提交给服务端',
+  )
+  assert.ok(
+    source.includes("'本次分项 ' + String(generatedRows.length) + ' 个 · 阶段 ' + String(generatedStages) + ' 个'"),
+    '结果卡必须显示分项数与阶段数',
+  )
+  assertNoPromiseClaims(actions, '生成范围文案')
+})
+
+test('client.js（T13/T14 查看分项）：清单行「查看分项」POST brief，行内展开/收起，pre.gz-pack-brief', async () => {
+  const source = await readClientSource()
+  const handler = clientBlock(source, 'function onLoadBrief(pack) {', '/** 清单行「删除」', 'onLoadBrief')
+  assert.ok(handler.includes("apiRequest('brief'"), '查看分项必须复用 brief 路由')
+  assert.ok(handler.includes("method: 'POST'"), 'brief 必须 POST')
+  assert.ok(handler.includes('body: { packId: packId }'), 'body 必须带 packId')
+  for (const phrase of ['这份清单缺少 id，无法查看分项。', '分项为空：服务端没有返回 text。', '加载分项失败：', '…（已截断）', 'chars.length > 3000']) {
+    assert.ok(handler.includes(phrase), '查看分项缺少「' + phrase + '」')
+  }
+  assert.ok(handler.includes("if (packView.packId === packId && packView.text !== '')"), '再次点击必须收起分项（只读、不重复请求）')
+  const row = clientBlock(source, 'function renderPackRow(pack, index) {', '      /**', 'renderPackRow')
+  assert.ok(row.includes("'查看分项'"), '按钮文案必须是「查看分项」')
+  assert.ok(row.includes("'收起分项'"), '展开后按钮必须变成「收起分项」')
+  assert.ok(row.includes("'加载分项…'"), '加载中必须有忙碌文案')
+  assert.ok(row.includes('renderBriefDetail(packView.text)'), '分项必须渲染为结构化卡片')
+  assert.ok(source.includes('function parseBriefDetail(text) {'), '必须把 brief 文本解析成结构化分项')
+  assert.ok(source.includes('function renderBriefDetail(text) {'), '必须有结构化分项渲染器')
+  for (const className of ['gz-brief', 'gz-brief-stage', 'gz-brief-cap', 'gz-brief-status', 'gz-brief-checks']) {
+    assert.ok(source.includes("className: '" + className + "'"), '结构化分项缺少 ' + className)
+  }
+  assert.ok(source.includes("h('pre', { className: 'gz-pack-brief' }, text)"), '解析失败时必须回退到 pre.gz-pack-brief')
+  assert.ok(source.includes('去「清单」页点「查看分项」可查看每个能力点的执行简报（只读，不派发）。'), '结果卡必须提示查看分项入口')
+  assertNoPromiseClaims(handler, '查看分项 handler')
+  assertNoPromiseClaims(row, '清单行查看分项文案')
+})
+
+test('client.js（T13/T14 删除）：二次确认（确认删除/取消）、POST pack-delete、删除范围说明与结果提示', async () => {
+  const source = await readClientSource()
+  const handler = clientBlock(source, 'function onDeletePack(pack) {', 'function renderMapActions() {', 'onDeletePack')
+  assert.ok(handler.includes("apiRequest('pack-delete'"), '必须调用 pack-delete 路由')
+  assert.ok(handler.includes("method: 'POST'"), 'pack-delete 必须 POST')
+  assert.ok(handler.includes('body: { packId: packId }'), 'body 必须带 packId')
+  assert.ok(handler.includes('deleteArm.id !== packId'), '必须先经过二次确认（armed id 匹配）才删除')
+  assert.ok(handler.includes("'已删除清单 ' + packId + '（快照 ' + deleteSnapshot + ' 可回滚）'"), '成功提示必须包含快照可回滚')
+  assert.ok(handler.includes("'删除清单失败：'"), '失败提示必须可读')
+  const row = clientBlock(source, 'function renderPackRow(pack, index) {', '      /**', 'renderPackRow')
+  for (const phrase of ["'删除'", "'确认删除'", "'取消'", "'删除中…'", '删除会先建快照，可回滚', '这份清单缺少 id，无法删除。', 'gz-btn-danger']) {
+    assert.ok(row.includes(phrase), '删除二次确认缺少「' + phrase + '」')
+  }
+  assert.ok(row.includes("deleteArm.id === rowPackId && rowPackId !== ''"), '确认/取消按钮只在二次确认后出现')
+  assert.ok(
+    source.includes('删除先建快照（可回滚状态）：只删清单状态、提案、用量与导出的 packs/<id>.json，保留已安装 SKILL.md；已删的导出 JSON 需重新「应用」生成。'),
+    '清单页必须有删除范围说明',
+  )
+  assertNoPromiseClaims(handler, '删除清单 handler')
+  assertNoPromiseClaims(row, '删除二次确认文案')
 })

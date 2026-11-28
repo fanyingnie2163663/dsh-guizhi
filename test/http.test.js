@@ -10,10 +10,11 @@ import { BODY_LIMIT, JSON_HEADERS, createHttpHandler, isLoopbackRequest } from '
  */
 
 /** Fake node http request: an EventEmitter with method/url/socket. */
-function createRequest({ method = 'GET', url = '/', remoteAddress = '127.0.0.1', body } = {}) {
+function createRequest({ method = 'GET', url = '/', remoteAddress = '127.0.0.1', body, headers = {} } = {}) {
   const request = new EventEmitter()
   request.method = method
   request.url = url
+  request.headers = headers
   request.socket = { remoteAddress }
   process.nextTick(() => {
     if (body !== undefined) {
@@ -51,7 +52,13 @@ function createResponse() {
 /** Run one route through the adapter and return the captured response. */
 async function invoke(ctx, route, requestOptions) {
   const definition = { method: 'POST', path: '/api/guizhi/test', handler: async () => ({ status: 200, json: { ok: true } }), ...route }
-  const request = createRequest({ remoteAddress: '127.0.0.1', ...requestOptions })
+  const options = { remoteAddress: '127.0.0.1', ...requestOptions }
+  // Existing POST fixtures predate the F1 content-type guard; make JSON the
+  // default for them while explicit headers still override it.
+  if (options.method !== undefined && options.method !== 'GET' && options.headers === undefined) {
+    options.headers = { 'content-type': 'application/json' }
+  }
+  const request = createRequest(options)
   const response = createResponse()
   await createHttpHandler(ctx, definition)(request, response)
   return {
@@ -195,6 +202,56 @@ test('500：handler 抛错被兜底成 500 + 可读 error，不冒泡', async ()
   }, { method: 'POST', body: '{}' })
   assert.equal(response.statusCode, 500)
   assert.equal(json.error, 'handler exploded')
+})
+
+test('403（F1）：围栏拒绝是终局——即使来源是 loopback 也拒绝', async () => {
+  const ctx = {
+    get: (name) => (name === 'connection' ? { requestRejection: () => ({ status: 403 }) } : undefined),
+  }
+  const { response } = await invoke(ctx, { method: 'POST' }, { method: 'POST', body: '{}' })
+  assert.equal(response.statusCode, 403, 'loopback 来源不得覆盖围栏的明确拒绝')
+})
+
+test('403（F1）：跨站写请求被拒绝（Origin 不匹配 / Sec-Fetch-Site: cross-site）', async () => {
+  const json = { 'content-type': 'application/json' }
+  const evilOrigin = await invoke(plainCtx, { method: 'POST' }, {
+    method: 'POST',
+    body: '{}',
+    headers: { ...json, origin: 'https://evil.example', host: '127.0.0.1:53889' },
+  })
+  assert.equal(evilOrigin.response.statusCode, 403)
+  assert.match(evilOrigin.json.error, /cross-site/)
+  const crossSite = await invoke(plainCtx, { method: 'POST' }, {
+    method: 'POST',
+    body: '{}',
+    headers: { ...json, 'sec-fetch-site': 'cross-site' },
+  })
+  assert.equal(crossSite.response.statusCode, 403)
+})
+
+test('写路由（F1）：同源 Origin 放行；无 Origin 的本地脚本也放行', async () => {
+  let calls = 0
+  const route = { handler: async () => { calls += 1; return { status: 200, json: {} } } }
+  const sameOrigin = await invoke(plainCtx, route, {
+    method: 'POST',
+    body: '{}',
+    headers: { 'content-type': 'application/json; charset=utf-8', origin: 'http://127.0.0.1:53889', host: '127.0.0.1:53889' },
+  })
+  assert.equal(sameOrigin.response.statusCode, 200)
+  const noOrigin = await invoke(plainCtx, route, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } })
+  assert.equal(noOrigin.response.statusCode, 200)
+  assert.equal(calls, 2)
+})
+
+test('415（F1）：写路由要求 application/json；GET 不受影响', async () => {
+  let called = 0
+  const route = { handler: async () => { called += 1; return { status: 200, json: {} } } }
+  const plain = await invoke(plainCtx, route, { method: 'POST', body: '{"a":1}', headers: { 'content-type': 'text/plain' } })
+  assert.equal(plain.response.statusCode, 415)
+  assert.match(plain.json.error, /application\/json/)
+  assert.equal(called, 0, '错误 Content-Type 不得进入 handler')
+  const get = await invoke(plainCtx, { method: 'GET' }, { method: 'GET' })
+  assert.equal(get.response.statusCode, 200)
 })
 
 test('isLoopbackRequest：127.0.0.1 / ::1 / ::ffff:127.0.0.1 放行，其余拒绝', () => {
