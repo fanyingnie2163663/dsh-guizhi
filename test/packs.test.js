@@ -1,11 +1,11 @@
 import test, { after } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { schemas } from '../lib/schemas.js'
-import { buildPack, exportPack, isPackEmpty, isSafePackId, validatePack } from '../lib/packs.js'
+import { buildPack, exportPack, isPackEmpty, isSafePackId, removeExportedPack, validatePack } from '../lib/packs.js'
 
 /** 测试用临时数据根，套件结束后统一删除。 */
 const cleanup = []
@@ -528,4 +528,204 @@ test('exportPack 与 apply 复用同一 id 边界：. 与 .. 也被拒绝（不�
   }
   const entries = await readdir(join(home, 'packs')).catch(() => [])
   assert.deepEqual(entries, [])
+})
+
+/* ---------------------------------------------------------------------------
+ * T13（2026-11-29）：buildPack 可选 capabilityIds 分项裁剪 + removeExportedPack
+ * ------------------------------------------------------------------------- */
+
+/** A D7 map whose two stages each expose two capability ids (T13 filtering). */
+function mapWithCapabilities() {
+  return {
+    scenarios: ['dev'],
+    stages: [
+      {
+        id: 'understand',
+        title: '理解需求',
+        capabilities: [
+          { id: 'read-code', title: '读代码', status: 'have', evidence: { source: 'scan', tools: ['read', 'grep'], skills: ['brainstorming'] } },
+          { id: 'analyze', title: '分析', status: 'have', evidence: { source: 'skill', skills: ['analysis-skill'] } },
+        ],
+        tools: ['stage-tool-u'],
+        skills: ['stage-skill-u'],
+      },
+      {
+        id: 'deliver',
+        title: '交付',
+        capabilities: [
+          { id: 'write-doc', title: '写文档', status: 'missing', evidence: { source: 'scan', tools: ['write'] } },
+          { id: 'review', title: '复核', status: 'have', evidence: { source: 'skill', skills: ['review-skill'] } },
+        ],
+        tools: ['stage-tool-d'],
+        skills: ['stage-skill-d'],
+      },
+    ],
+  }
+}
+
+test('buildPack（T13）：capabilityIds 子集只保留选中能力点；部分选择的阶段不并入 stage 级 tools/skills', () => {
+  const map = mapWithCapabilities()
+  assert.deepEqual(schemas.map.validate(map), { ok: true, errors: [] })
+  const pack = buildPack({ map, stageIds: ['understand', 'deliver'], title: '分项包', capabilityIds: ['read-code', 'review'] })
+  assert.deepEqual(validatePack(pack), { ok: true, errors: [] })
+  assert.deepEqual(pack.rows.map((row) => row.capabilityId), ['read-code', 'review'], 'rows 只含选中能力点，保持阶段/能力点顺序')
+  // 行内 just that capability's evidence names, de-duplicated.
+  assert.deepEqual(pack.rows[0].tools, ['read', 'grep'])
+  assert.deepEqual(pack.rows[0].skills, ['brainstorming'])
+  assert.deepEqual(pack.rows[1].skills, ['review-skill'])
+  // Both stages are partially selected (1 of 2), so their stage-level declarations stay out.
+  assert.deepEqual(pack.tools, ['read', 'grep'], '部分选择的阶段不并入 stage.tools')
+  assert.deepEqual(pack.skills, ['brainstorming', 'review-skill'], '部分选择的阶段不并入 stage.skills')
+  assert.equal(pack.tools.includes('stage-tool-u'), false)
+  assert.equal(pack.tools.includes('stage-tool-d'), false)
+  assert.deepEqual(pack.stageIds, ['understand', 'deliver'], '每个阶段都还有选中的能力点，阶段都保留')
+})
+
+test('buildPack（T13）：未选中的阶段从有效 stageIds 丢弃，id 由有效 stageIds 决定', () => {
+  const pack = buildPack({ map: mapWithCapabilities(), stageIds: ['understand', 'deliver'], title: '只理解', capabilityIds: ['analyze'] })
+  assert.deepEqual(pack.stageIds, ['understand'], '没有选中能力点的阶段必须丢弃')
+  assert.deepEqual(pack.rows.map((row) => row.capabilityId), ['analyze'])
+  assert.deepEqual(pack.tools, [], 'analyze 没有 evidence 工具，且阶段只是部分选择')
+  assert.deepEqual(pack.skills, ['analysis-skill'])
+  assert.equal(pack.id, expectedId('只理解', ['understand']), 'id 用过滤后的有效 stageIds')
+})
+
+test('buildPack（T13）：整阶段全选才保留 stage 级 tools/skills', () => {
+  const pack = buildPack({
+    map: mapWithCapabilities(),
+    stageIds: ['understand', 'deliver'],
+    title: '整阶段',
+    capabilityIds: ['read-code', 'analyze'],
+  })
+  assert.deepEqual(pack.stageIds, ['understand'], '整阶段 understand 保留，deliver 丢弃')
+  assert.deepEqual(pack.tools, ['stage-tool-u', 'read', 'grep'], '整阶段全选：stage.tools 在前，能力点 evidence 在后')
+  assert.deepEqual(pack.skills, ['stage-skill-u', 'brainstorming', 'analysis-skill'])
+  assert.deepEqual(pack.rows.map((row) => row.capabilityId), ['read-code', 'analyze'])
+})
+
+test('buildPack（T13）：capabilityIds 全量列举与省略 capabilityIds 的行为一致（旧行为不变）', () => {
+  const map = mapWithCapabilities()
+  const legacy = buildPack({ map, stageIds: ['understand', 'deliver'], title: 't' })
+  const explicitAll = buildPack({
+    map,
+    stageIds: ['understand', 'deliver'],
+    title: 't',
+    capabilityIds: ['read-code', 'analyze', 'write-doc', 'review'],
+  })
+  const strip = (pack) => ({ ...pack, createdAt: '' })
+  assert.deepEqual(strip(explicitAll), strip(legacy), '全选等价于省略：rows/tools/skills/stageIds/id 全部一致')
+  assert.deepEqual(legacy.rows.map((row) => row.capabilityId), ['read-code', 'analyze', 'write-doc', 'review'])
+  assert.deepEqual(legacy.tools, ['stage-tool-u', 'read', 'grep', 'stage-tool-d', 'write'])
+})
+
+test('buildPack（T13 修复）：零能力点阶段在全选 capabilityIds 下与省略一致（保留阶段级工具 / 技能与 id）', () => {
+  const map = {
+    scenarios: ['dev'],
+    stages: [
+      stage({
+        id: 'understand',
+        title: '理解',
+        tools: ['read'],
+        skills: ['brainstorming'],
+        capabilities: [{ id: 'read-code', title: '读代码', status: 'have', evidence: { source: 'scan', tools: ['read', 'grep'] } }],
+      }),
+      stage({ id: 'deliver', title: '交付', tools: ['edit', 'write'], skills: ['writing'] }),
+    ],
+  }
+  assert.deepEqual(schemas.map.validate(map), { ok: true, errors: [] })
+  const legacy = buildPack({ map, stageIds: ['understand', 'deliver'], title: '零能力点' })
+  const explicitAll = buildPack({ map, stageIds: ['understand', 'deliver'], title: '零能力点', capabilityIds: ['read-code'] })
+  const strip = (pack) => ({ ...pack, createdAt: '' })
+  assert.deepEqual(strip(explicitAll), strip(legacy), '全选等价于省略：零能力点阶段不能被丢')
+  assert.deepEqual(explicitAll.stageIds, ['understand', 'deliver'], '零能力点阶段保留在 stageIds')
+  assert.deepEqual(explicitAll.tools, ['read', 'grep', 'edit', 'write'], '阶段级工具与能力点 evidence 都保留')
+  assert.deepEqual(explicitAll.skills, ['brainstorming', 'writing'])
+  assert.deepEqual(explicitAll.rows.map((row) => row.capabilityId), ['read-code'])
+})
+
+test('buildPack（T13）：capabilityIds 引用未知能力点 / 未选阶段的能力点 → PackBuildError 带可用 id', () => {
+  for (const capabilityIds of [['nope'], ['review']]) {
+    assert.throws(
+      () => buildPack({ map: mapWithCapabilities(), stageIds: ['understand'], title: 't', capabilityIds }),
+      (error) => {
+        assert.equal(error.name, 'PackBuildError')
+        assert.match(error.message, /不存在于所选阶段中/)
+        assert.match(error.message, /read-code/, '错误信息必须列出所选阶段可用的能力点 id')
+        return true
+      },
+      JSON.stringify(capabilityIds),
+    )
+  }
+})
+
+test('buildPack（T13）：capabilityIds 为空数组 / 非数组 / 非法项都拒绝（不静默退化）', () => {
+  const map = mapWithCapabilities()
+  assert.throws(() => buildPack({ map, stageIds: ['understand'], title: 't', capabilityIds: [] }), /空数组/)
+  assert.throws(() => buildPack({ map, stageIds: ['understand'], title: 't', capabilityIds: 'read-code' }), /字符串数组/)
+  for (const bad of [[42], [''], ['   '], [null], [{}]]) {
+    assert.throws(
+      () => buildPack({ map, stageIds: ['understand'], title: 't', capabilityIds: bad }),
+      /非空字符串/,
+      JSON.stringify(bad),
+    )
+  }
+})
+
+test('buildPack（T13）：重复 capabilityIds 不产生重复 rows', () => {
+  const pack = buildPack({
+    map: mapWithCapabilities(),
+    stageIds: ['understand'],
+    title: 't',
+    capabilityIds: ['read-code', 'read-code', 'analyze'],
+  })
+  assert.deepEqual(pack.rows.map((row) => row.capabilityId), ['read-code', 'analyze'])
+})
+
+test('removeExportedPack：已导出的 packs/<packId>.json 被删除，返回 removed:true 与绝对路径', async () => {
+  const home = await makeHome()
+  const pack = buildPack({ map: makeMap(), stageIds: ['understand'], title: '删除包' })
+  const exported = await exportPack({ home, pack })
+  assert.equal(exported.path, join(home, 'packs', pack.id + '.json'))
+  assert.equal((await stat(exported.path)).isFile(), true)
+  const removed = await removeExportedPack({ home, packId: pack.id })
+  assert.deepEqual(removed, { removed: true, path: exported.path })
+  await assert.rejects(stat(exported.path), { code: 'ENOENT' })
+  const again = await removeExportedPack({ home, packId: pack.id })
+  assert.deepEqual(again, { removed: false, path: exported.path }, '文件已不存在时视为正常 no-op')
+})
+
+test('removeExportedPack：文件 / packs 目录不存在时 removed:false 且不抛错', async () => {
+  const home = await makeHome()
+  const pack = buildPack({ map: makeMap(), stageIds: [], title: 't' })
+  const removed = await removeExportedPack({ home, packId: pack.id })
+  assert.equal(removed.removed, false)
+  assert.equal(removed.path, join(home, 'packs', pack.id + '.json'))
+})
+
+test('removeExportedPack：home 非法 / packId 不安全都拒绝', async () => {
+  for (const home of ['', '   ', null, undefined, 42]) {
+    await assert.rejects(removeExportedPack({ home, packId: 'pack-abcd1234' }), /home/, String(home))
+  }
+  const home = await makeHome()
+  for (const packId of ['../escape', 'a/b', '.', '..', '']) {
+    await assert.rejects(removeExportedPack({ home, packId }), /id|文件名/, JSON.stringify(packId))
+  }
+  assert.deepEqual(await tempLeftovers(join(home, 'packs')), [])
+})
+
+test('removeExportedPack：只删目标 JSON，其他包文件与已安装技能文件保留', async () => {
+  const home = await makeHome()
+  const packA = buildPack({ map: makeMap(), stageIds: ['understand'], title: '包A' })
+  const packB = buildPack({ map: makeMap(), stageIds: ['deliver'], title: '包B' })
+  const exportedA = await exportPack({ home, pack: packA })
+  const exportedB = await exportPack({ home, pack: packB })
+  const packIdA = Array.isArray(packA.id) ? '' : packA.id
+  const skillPath = join(home, 'skills', 'stow-' + packIdA, 'SKILL.md')
+  await mkdir(join(home, 'skills', 'stow-' + packIdA), { recursive: true })
+  await writeFile(skillPath, '# kept\n', 'utf8')
+  const removed = await removeExportedPack({ home, packId: packIdA })
+  assert.equal(removed.removed, true)
+  await assert.rejects(stat(exportedA.path), { code: 'ENOENT' })
+  assert.equal((await stat(exportedB.path)).isFile(), true, '其他已导出包不受影响')
+  assert.equal(await readFile(skillPath, 'utf8'), '# kept\n', '已安装技能文件不删除（回滚是撤销方式）')
 })

@@ -418,3 +418,134 @@ test('selections：合法选择通过；严格封闭对象，selected/custom 必
     ),
   )
 })
+
+/* ---------------------------------------------------------------------------
+ * 2026-11-28：settings / packUsage（设计 §5.1）
+ * ------------------------------------------------------------------------- */
+
+/** @returns {object} a settings document that satisfies design §5.1. */
+function validSettings() {
+  return { delegate: { mode: 'off' } }
+}
+
+/** @returns {object} a usage document covering both lastUsedAt states. */
+function validPackUsage() {
+  return {
+    items: [
+      { id: 'pack-a', built: 1, previewed: 2, applied: 0, drafted: 1, dispatched: 0, lastUsedAt: ISO },
+      { id: 'pack-b', built: 0, previewed: 0, applied: 0, drafted: 0, dispatched: 0, lastUsedAt: null },
+    ],
+  }
+}
+
+test('schemas 导出 settings / packUsage 两个新校验器（八个状态文档）', () => {
+  for (const name of ['scan', 'map', 'pack', 'proposals', 'selections', 'packs', 'settings', 'packUsage']) {
+    assert.equal(typeof schemas[name]?.validate, 'function', name + '.validate 必须是函数')
+  }
+  assert.equal(typeof schemas.settings.validate, 'function')
+  assert.equal(typeof schemas.packUsage.validate, 'function')
+})
+
+test('settings：off 与 force 都通过，校验不修改输入', () => {
+  for (const mode of ['off', 'force']) {
+    const settings = { delegate: { mode } }
+    assert.deepEqual(schemas.settings.validate(settings), { ok: true, errors: [] }, mode)
+    assert.deepEqual(settings, { delegate: { mode } })
+  }
+})
+
+test('settings：缺字段、非法 mode、未知字段一律判错（闭合契约）', () => {
+  assert.ok(failing(schemas.settings.validate({})).some((message) => message.includes('delegate') && message.includes('缺少')))
+  assert.ok(failing(schemas.settings.validate({ delegate: {} })).some((message) => message.includes('delegate.mode') && message.includes('缺少')))
+  for (const mode of ['prompt', 'OFF', 'Force', 42, null, true]) {
+    const bad = { delegate: { mode } }
+    const errors = failing(schemas.settings.validate(bad))
+    assert.ok(
+      errors.some((message) => message.includes('delegate.mode') && message.includes('off|force')),
+      JSON.stringify(mode) + ' 的错误必须指到 delegate.mode：' + JSON.stringify(errors),
+    )
+  }
+  assert.ok(failing(schemas.settings.validate({ delegate: 'off' })).some((message) => message.includes('delegate')))
+  const topUnknown = { delegate: { mode: 'off' }, extra: true }
+  assert.ok(
+    failing(schemas.settings.validate(topUnknown)).some(
+      (message) => message.includes('未知字段') && message.includes('extra'),
+    ),
+  )
+  const nestedUnknown = { delegate: { mode: 'off', prompt: 'never' } }
+  assert.ok(
+    failing(schemas.settings.validate(nestedUnknown)).some(
+      (message) => message.includes('未知字段') && message.includes('delegate.prompt'),
+    ),
+  )
+})
+
+test('packUsage：合法文档通过（计数非负整数、lastUsedAt null|字符串），不修改输入', () => {
+  const usage = validPackUsage()
+  const before = JSON.stringify(usage)
+  assert.deepEqual(schemas.packUsage.validate(usage), { ok: true, errors: [] })
+  assert.equal(JSON.stringify(usage), before)
+  assert.deepEqual(schemas.packUsage.validate({ items: [] }), { ok: true, errors: [] })
+})
+
+test('packUsage：缺字段 / 负值 / 小数 / 字符串计数 / 坏 lastUsedAt 都判错', () => {
+  const missingItems = {}
+  assert.ok(failing(schemas.packUsage.validate(missingItems)).some((message) => message.includes('items')))
+
+  for (const field of ['id', 'built', 'previewed', 'applied', 'drafted', 'dispatched', 'lastUsedAt']) {
+    const usage = validPackUsage()
+    delete usage.items[0][field]
+    assert.ok(
+      failing(schemas.packUsage.validate(usage)).some((message) => message.includes('items[0].' + field)),
+      '缺少 ' + field + ' 必须报 items[0].' + field,
+    )
+  }
+
+  for (const bad of [-1, 1.5, '3', null, Number.NaN]) {
+    const usage = validPackUsage()
+    usage.items[0].built = bad
+    assert.ok(
+      failing(schemas.packUsage.validate(usage)).some(
+        (message) => message.includes('items[0].built') && message.includes('非负整数'),
+      ),
+      'built=' + String(bad),
+    )
+  }
+
+  const badLastUsed = validPackUsage()
+  badLastUsed.items[0].lastUsedAt = 123
+  assert.ok(failing(schemas.packUsage.validate(badLastUsed)).some((message) => message.includes('items[0].lastUsedAt')))
+
+  const badId = validPackUsage()
+  badId.items[1].id = 7
+  assert.ok(failing(schemas.packUsage.validate(badId)).some((message) => message.includes('items[1].id')))
+
+  const notArray = { items: {} }
+  assert.ok(failing(schemas.packUsage.validate(notArray)).some((message) => message.includes('items')))
+})
+
+test('packUsage：闭合对象——行内与顶层未知字段都判错', () => {
+  const rowUnknown = validPackUsage()
+  rowUnknown.items[0].uses = 2
+  assert.ok(
+    failing(schemas.packUsage.validate(rowUnknown)).some(
+      (message) => message.includes('items[0].uses') && message.includes('未知字段'),
+    ),
+  )
+  const topUnknown = { items: [], generatedAt: ISO }
+  assert.ok(
+    failing(schemas.packUsage.validate(topUnknown)).some(
+      (message) => message.includes('generatedAt') && message.includes('未知字段'),
+    ),
+  )
+})
+
+test('settings / packUsage：非对象输入一律返回失败而不是抛错', () => {
+  for (const name of ['settings', 'packUsage']) {
+    for (const value of [null, undefined, 'text', 42, [], true]) {
+      const result = schemas[name].validate(value)
+      assert.equal(result.ok, false, name + ' 应拒绝 ' + JSON.stringify(value))
+      assert.ok(Array.isArray(result.errors) && result.errors.length > 0, name + ' 失败必须带 errors')
+    }
+  }
+})

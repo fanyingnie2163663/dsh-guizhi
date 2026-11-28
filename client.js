@@ -1,5 +1,5 @@
 /**
- * Guizhi · browser half: the three-screen panel (整理 / 场景 / 工作流).
+ * Guizhi · browser half: the four-screen panel (整理 / 场景 / 工作流 / 清单).
  *
  * Loaded as a plain script through window.__ModuleLoader__.load; the factory
  * receives require and returns a cordis descriptor ({ name, inject, apply }).
@@ -21,7 +21,7 @@
  * - the page for that row (main, keyed by the same id), visible only while the
  *   row is selected.
  *
- * Three screens, all fed by GET api/guizhi/state polled every 3 seconds:
+ * Four screens, all fed by GET api/guizhi/state polled every 3 seconds:
  * 1. 整理：totals cards (插件/工具/技能/近30天未用) + the tool table (name,
  *    owners, 30-day usage; used30d === null renders 未知, NEVER 0) + rescan.
  * 2. 场景：six built-in chips + one-sentence custom text + save (POST scenarios).
@@ -30,6 +30,10 @@
  *    derived one) and evidence; bottom buttons call 查缺补漏/生成装配清单/预览/
  *    应用/回滚 and 派单草稿, results shown in place. 一键整理 only reaches the
  *    preview: it writes no packs/<id>.json and never applies on its own.
+ * 4. 清单：装配清单摘要（packs.items：标题/id/阶段数/工具数/技能数/JSON 体积/
+ *    使用次数/最近使用，按 createdAt 倒序最多 10 条，空清单标「空清单」）
+ *    + 派单模式档位（关闭/强制，POST settings）+ 边界说明与口径注。只读
+ *    GET state；档位以服务端返回为准，保存失败保留原显示并给出可读错误。
  *
  * Transport: every request is document-relative (api/guizhi/...), never
  * root-absolute, because the host deploys the GUI under a base path and serves
@@ -40,7 +44,7 @@
  * 装进测试 profile、没有重启 DSH、没有在真实 Web GUI 里渲染过。docs/ui-preview.html
  * 是静态视觉预览（假数据、非真实面板），不能当作真机验证。手动验证步骤：
  *   1) 按 docs/host-notes.md §8 建 guizhi-test profile 并安装本仓库；
- *   2) 打开侧栏「归置」，确认三屏可切换；
+ *   2) 打开侧栏「归置」，确认四屏可切换；
  *   3) 点「重新扫描」，整理页数字应变化；用量未知时用量列显示「未知」；
  *   4) 浏览器 Network 面板确认 api/guizhi/state 每 3 秒返回 200。
  *
@@ -66,7 +70,7 @@
    */
   var PANEL_ORDER = 20
   /** The only version constant in the browser half. */
-  var PLUGIN_VERSION = '0.2.0'
+  var PLUGIN_VERSION = '0.3.0'
   var STYLE_MARKER = 'data-guizhi-style'
   /** Document-relative API prefix (never root-absolute; see module header). */
   var API_BASE = 'api/guizhi/'
@@ -96,6 +100,7 @@
     { id: 'clean', title: '整理' },
     { id: 'scenarios', title: '场景' },
     { id: 'map', title: '工作流' },
+    { id: 'packs', title: '清单' },
   ]
 
   /** One inline icon per scenario chip (stroke SVGs, no external assets). */
@@ -156,6 +161,15 @@
 
   /** Proposal kind chips in the unified result card. */
   var KIND_LABELS = { pack: '装配清单', install: '安装', skill: '技能', plugin: '插件' }
+
+  /** 清单页的派单模式档位（设计 §5.3：只做「关闭 / 强制」）。 */
+  var DELEGATE_MODES = [
+    { id: 'off', label: '关闭' },
+    { id: 'force', label: '强制' },
+  ]
+
+  /** 清单页最多展示的行数（按 createdAt 倒序）。 */
+  var PACK_LIST_LIMIT = 10
 
   /** Inline stroke-icon shapes, [tag, props] tuples shared by every icon() call. */
   var ICON_SHAPES = {
@@ -268,11 +282,11 @@
       '.gz-sub-note{color:var(--gz-text-3)}',
       '.gz-navrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;flex-wrap:wrap}',
       '.gz-tabs{position:relative;display:flex;align-items:stretch;gap:2px;padding:3px;border:1px solid var(--gz-border-soft);border-radius:12px;background:var(--gz-card-bg);flex:0 1 auto;min-width:0}',
-      '.gz-tab{position:relative;z-index:1;flex:1 1 auto;min-width:58px;border:0;background:transparent;color:var(--gz-text-2);font:inherit;font-size:12.5px;font-weight:500;line-height:1.4;padding:6px 15px;border-radius:9px;cursor:pointer;transition:color 140ms var(--gz-ease)}',
+      '.gz-tab{position:relative;z-index:1;flex:1 1 0;min-width:46px;border:0;background:transparent;color:var(--gz-text-2);font:inherit;font-size:12.5px;font-weight:500;line-height:1.4;padding:6px 10px;border-radius:9px;white-space:nowrap;cursor:pointer;transition:color 140ms var(--gz-ease)}',
       '.gz-tab:hover{color:var(--gz-text)}',
       '.gz-tab:focus-visible{outline:var(--gz-focus-w) solid var(--gz-focus);outline-offset:2px}',
       '.gz-tab-on{color:var(--gz-text);font-weight:650}',
-      '.gz-tab-ind{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:9px;background:var(--gz-bg);border:1px solid var(--gz-border-soft);box-shadow:0 1px 2px rgba(0,0,0,.08);transition:transform 160ms var(--gz-ease)}',
+      '.gz-tab-ind{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/4);border-radius:9px;background:var(--gz-bg);border:1px solid var(--gz-border-soft);box-shadow:0 1px 2px rgba(0,0,0,.08);transition:transform 160ms var(--gz-ease)}',
       '.gz-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
       '.gz-badge{display:inline-flex;align-items:baseline;gap:5px;font-size:10.5px;line-height:1.7;color:var(--gz-text-2);background:var(--gz-card-bg);border:1px solid var(--gz-border-soft);border-radius:999px;padding:0 9px;white-space:nowrap}',
       '.gz-badge-num{font-size:12px;font-weight:650;color:var(--gz-text);font-variant-numeric:tabular-nums}',
@@ -470,6 +484,82 @@
       '@container gz (max-width:340px){.gz-card-hint{display:none}.gz-badge{padding:0 7px}.gz-btn{padding:6px 10px}.gz-actionbar{padding:9px 10px}.gz-snap-label{display:none}.gz-input-inline{max-width:none}.gz-cap{gap:6px;padding:5px 9px 5px 6px}.gz-cap-status{font-size:9.5px;padding:0 6px}.gz-stage-body{padding:10px 11px}.gz-stage-head{gap:6px}.gz-stage-count{display:none}.gz-evidence{margin-left:14px;padding-left:10px}}',
       '@container gz (max-width:440px){.gz-table th,.gz-table td{padding:8px 9px}.gz-card{padding:11px 11px 10px}.gz-title{font-size:19px}.gz-evidence-grid{gap:4px 12px}.gz-owner-chip{max-width:104px}.gz-usage{min-width:84px}.gz-table{font-size:12px}.gz-tool-name{font-size:11.5px}}',
       '@container gz (max-width:330px){.gz-table thead{display:none}.gz-table,.gz-table tbody{display:block}.gz-table tr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:8px 10px;border-bottom:1px solid var(--gz-border-soft)}.gz-table tbody tr:last-child{border-bottom:none}.gz-table tbody tr:hover{background:var(--gz-hover)}.gz-table td{display:block;border:0;padding:0}.gz-table td:nth-child(1){flex:1 1 auto;min-width:0}.gz-table td:nth-child(2){order:3;flex:1 1 100%}.gz-table td:nth-child(3){flex:0 0 auto}.gz-usage-bar{min-width:26px}}',
+      '.gz-packs-mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-md);background:var(--gz-card-bg);padding:10px 12px}',
+      '.gz-packs-mode-label{font-size:11.5px;font-weight:650;color:var(--gz-text-2);white-space:nowrap}',
+      '.gz-seg{display:inline-flex;align-items:stretch;gap:2px;padding:2px;border:1px solid var(--gz-border-soft);border-radius:10px;background:var(--gz-bg)}',
+      '.gz-seg-btn{position:relative;border:0;background:transparent;color:var(--gz-text-2);font:inherit;font-size:12px;line-height:1.4;padding:4px 14px;border-radius:8px;cursor:pointer;transition:background-color 140ms var(--gz-ease),color 140ms}',
+      '.gz-seg-btn:hover:not(:disabled){background:var(--gz-hover);color:var(--gz-text)}',
+      '.gz-seg-btn:focus-visible{outline:var(--gz-focus-w) solid var(--gz-focus);outline-offset:2px}',
+      '.gz-seg-btn[aria-pressed=true]{background:var(--gz-bg);color:var(--gz-text);font-weight:650;box-shadow:inset 0 0 0 1px var(--gz-border),0 1px 2px rgba(0,0,0,.08)}',
+      '.gz-seg-btn:disabled{opacity:.45;cursor:not-allowed}',
+      '.gz-packs-save{font-size:11px;line-height:1.5;color:var(--gz-text-3);word-break:break-word}',
+      '.gz-packs-save[data-tone=ok]{color:var(--gz-ok);font-weight:600}',
+      '.gz-packs-save[data-tone=err]{color:var(--gz-danger);font-weight:600}',
+      '.gz-packs-boundary{margin:0;font-size:11px;line-height:1.55;color:var(--gz-text-3)}',
+      '.gz-pack-list{display:flex;flex-direction:column;gap:8px}',
+      '.gz-pack-row{display:flex;flex-direction:column;gap:7px;border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-md);background:var(--gz-card-bg);padding:10px 12px;transition:border-color 140ms var(--gz-ease)}',
+      '.gz-pack-row:hover{border-color:var(--gz-border)}',
+      '.gz-pack-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 9px;min-width:0}',
+      '.gz-pack-title{margin:0;font-size:13px;font-weight:650;line-height:1.45;color:var(--gz-text);word-break:break-word}',
+      '.gz-pack-id{font-family:var(--gz-mono);font-size:10px;line-height:1.8;color:var(--gz-text-3);background:var(--gz-tint);border-radius:999px;padding:0 7px;white-space:nowrap}',
+      '.gz-pack-badge{flex:0 0 auto;font-size:10px;font-weight:600;line-height:1.8;color:var(--gz-text-2);background:var(--gz-tint);border:1px solid var(--gz-border-soft);border-radius:999px;padding:0 7px;white-space:nowrap}',
+      '.gz-pack-badge[data-tone=warn]{color:var(--gz-warn);border-color:rgba(217,119,6,.32);background:rgba(217,119,6,.1)}',
+      '.gz-pack-meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;font-size:11px;line-height:1.55;color:var(--gz-text-3)}',
+      '.gz-pack-meta > span{white-space:nowrap}',
+      '.gz-pack-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+      '.gz-pack-actions .gz-btn{padding:5px 10px;font-size:11.5px}',
+      '.gz-pack-brief{margin:0;max-height:320px;overflow:auto;padding:8px 10px;border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-sm);background:var(--gz-tint);color:var(--gz-text-2);font-family:var(--gz-mono);font-size:11px;line-height:1.55;white-space:pre-wrap;word-break:break-word}',
+      '.gz-pack-brief-error{margin:0;font-size:11px;line-height:1.55;color:var(--gz-danger);word-break:break-word}',
+      '.gz-brief{display:flex;flex-direction:column;gap:10px;margin-top:2px;padding:12px 14px;border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-md);background:var(--gz-card-bg);max-height:470px;overflow:auto}',
+      '.gz-brief-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}',
+      '.gz-brief-heading{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}',
+      '.gz-brief-title{margin:0;font-size:13.5px;font-weight:650;line-height:1.4;color:var(--gz-text);word-break:break-word}',
+      '.gz-brief-id{font-family:var(--gz-mono);font-size:10px;line-height:1.8;color:var(--gz-text-3);background:var(--gz-tint);border-radius:999px;padding:0 7px;white-space:nowrap}',
+      '.gz-brief-badges{display:flex;gap:5px;flex-wrap:wrap}',
+      '.gz-brief-badge{font-size:10px;font-weight:600;line-height:1.8;color:var(--gz-text-2);background:var(--gz-tint);border:1px solid var(--gz-border-soft);border-radius:999px;padding:0 7px;white-space:nowrap}',
+      '.gz-brief-badge[data-tone=muted]{color:var(--gz-text-3)}',
+      '.gz-brief-sub{margin:0;font-size:11px;line-height:1.5;color:var(--gz-text-3)}',
+      '.gz-brief-stages{display:flex;flex-direction:column;gap:8px}',
+      '.gz-brief-stage{border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-sm);background:var(--gz-tint);padding:8px 10px}',
+      '.gz-brief-stage-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}',
+      '.gz-brief-stage-title{margin:0;font-size:12px;font-weight:650;line-height:1.45;color:var(--gz-text)}',
+      '.gz-brief-stage-count{font-size:10px;color:var(--gz-text-3)}',
+      '.gz-brief-caps{list-style:none;margin:7px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}',
+      '.gz-brief-cap{display:flex;flex-direction:column;gap:4px}',
+      '.gz-brief-cap-main{display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
+      '.gz-brief-status{flex:0 0 auto;font-size:10px;font-weight:650;line-height:1.7;border-radius:999px;padding:0 6px;border:1px solid var(--gz-border-soft);color:var(--gz-text-2);background:var(--gz-card-bg)}',
+      '.gz-brief-status[data-tone=ok]{color:var(--gz-ok);border-color:rgba(22,163,74,.3);background:rgba(22,163,74,.08)}',
+      '.gz-brief-status[data-tone=warn]{color:var(--gz-warn);border-color:rgba(217,119,6,.3);background:rgba(217,119,6,.08)}',
+      '.gz-brief-status[data-tone=muted]{color:var(--gz-text-3);background:var(--gz-tint)}',
+      '.gz-brief-cap-title{font-size:12px;font-weight:550;line-height:1.5;color:var(--gz-text);word-break:break-word}',
+      '.gz-brief-pills{display:flex;flex-wrap:wrap;gap:4px}',
+      '.gz-brief-pill{font-family:var(--gz-mono);font-size:10px;line-height:1.7;border-radius:6px;padding:0 6px;background:var(--gz-card-bg);border:1px solid var(--gz-border-soft);color:var(--gz-text-2)}',
+      '.gz-brief-pill.is-skill{color:var(--gz-accent);border-color:rgba(52,120,246,.28);background:rgba(52,120,246,.06)}',
+      '.gz-brief-none{font-size:10.5px;color:var(--gz-text-3)}',
+      '.gz-brief-block{display:flex;flex-direction:column;gap:5px}',
+      '.gz-brief-label{margin:0;font-size:11px;font-weight:650;letter-spacing:.02em;color:var(--gz-text-2)}',
+      '.gz-brief-steps{margin:0;padding-left:18px;font-size:11.5px;line-height:1.65;color:var(--gz-text-2)}',
+      '.gz-brief-checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:11.5px;line-height:1.6;color:var(--gz-text-2)}',
+      '.gz-brief-checks li{display:flex;align-items:flex-start;gap:6px}',
+      '.gz-brief-box{flex:0 0 auto;width:12px;height:12px;margin-top:3px;border:1px solid var(--gz-border);border-radius:3px;background:var(--gz-card-bg)}',
+      '.gz-brief-soft{margin:0;font-size:11px;line-height:1.6;color:var(--gz-text-3)}',
+      '.gz-btn-danger{border-color:rgba(220,38,38,.45);color:var(--gz-danger)}',
+      '.gz-btn-danger:hover:not(:disabled){background:rgba(220,38,38,.08)}',
+      '.gz-scope{display:flex;flex-direction:column;gap:8px;padding-top:8px}',
+      '.gz-scope-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+      '.gz-scope-stage{display:flex;flex-direction:column;gap:4px;border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-sm);background:var(--gz-bg);padding:7px 9px}',
+      '.gz-scope-stage-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+      '.gz-scope-stage-title{font-size:12px;font-weight:650;color:var(--gz-text)}',
+      '.gz-scope-caps{display:flex;flex-wrap:wrap;gap:4px 14px}',
+      '.gz-scope-cap{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;line-height:1.5;color:var(--gz-text-2);cursor:pointer;user-select:none}',
+      '.gz-scope-cap input{margin:0;accent-color:var(--gz-accent)}',
+      '.gz-scope-stage-head .gz-btn{padding:3px 8px;font-size:10.5px}',
+      '.gz-pack-row-recent{border-color:var(--gz-accent);box-shadow:inset 3px 0 0 var(--gz-accent)}',
+      '.gz-pack-badge[data-tone=recent]{color:var(--gz-accent);border-color:rgba(52,120,246,.32);background:rgba(52,120,246,.1)}',
+      '.gz-actionbar-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+      '.gz-actionbar-title .gz-input{max-width:240px}',
+      '.gz-pack-unknown{color:var(--gz-text-3);background:var(--gz-tint);border:1px solid var(--gz-border-soft);border-radius:999px;padding:0 6px;cursor:help}',
+      '.gz-packs-note{margin:0;font-size:10.5px;line-height:1.5;color:var(--gz-text-3);border-top:1px dashed var(--gz-border-soft);padding-top:8px}',
       '@media (prefers-reduced-motion:reduce){.gz-root,.gz-root *,.gz-root *::before,.gz-root *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}',
     ].join('\n')
     document.head.appendChild(style)
@@ -662,7 +752,7 @@
   }
 
   /**
-   * The panel page: three tabs over one polled state document. Hooks are the
+   * The panel page: four tabs over one polled state document. Hooks are the
    * shell's React (React.createElement + useState/useEffect/useCallback); no
    * JSX and no build step.
    * @param {*} React
@@ -720,6 +810,16 @@
       var installSkill = installSkillHook[0]
       var setInstallSkill = installSkillHook[1]
 
+      /** 清单标题：同一标题 + 同一组阶段会生成同一个确定性 pack id（更新同一份）。 */
+      var packTitleHook = useState('归置装配清单')
+      var packTitle = packTitleHook[0]
+      var setPackTitle = packTitleHook[1]
+
+      /** 最近一次生成 / 更新的清单 id：清单页据此高亮该行。 */
+      var recentPackHook = useState('')
+      var recentPackId = recentPackHook[0]
+      var setRecentPackId = recentPackHook[1]
+
       /** The most recently generated pack id; pack-aware drafts reuse it. */
       var lastPackIdHook = useState('')
       var lastPackId = lastPackIdHook[0]
@@ -732,6 +832,35 @@
       var copyHook = useState('')
       var copyHint = copyHook[0]
       var setCopyHint = copyHook[1]
+
+      /** 清单页派单模式的保存状态：保存中 / 已保存 / 保存失败。 */
+      var delegateSaveHook = useState({ busy: false, tone: '', message: '' })
+      var delegateSave = delegateSaveHook[0]
+      var setDelegateSave = delegateSaveHook[1]
+      /** 服务端保存成功后回传的归一化档位；GET state 尚未刷新时以它为准。 */
+      var delegateSavedModeHook = useState('')
+      var delegateSavedMode = delegateSavedModeHook[0]
+      var setDelegateSavedMode = delegateSavedModeHook[1]
+
+      /** 清单行「复制执行简报」状态：正在生成的清单 id / 成功提示 / 错误提示。 */
+      var briefCopyHook = useState({ busyId: '', message: '', error: '' })
+      var briefCopy = briefCopyHook[0]
+      var setBriefCopy = briefCopyHook[1]
+
+      /** 生成范围：capabilityId -> true 表示未选；默认 {} 即全选。 */
+      var packScopeExcludedHook = useState({})
+      var packScopeExcluded = packScopeExcludedHook[0]
+      var setPackScopeExcluded = packScopeExcludedHook[1]
+
+      /** 清单行「查看分项」状态：加载中的 pack id / 展开的 pack id / 文本 / 行内错误。 */
+      var packViewHook = useState({ busyId: '', packId: '', text: '', error: '' })
+      var packView = packViewHook[0]
+      var setPackView = packViewHook[1]
+
+      /** 清单行「删除」二次确认状态：确认态 pack id / 请求中。 */
+      var deleteArmHook = useState({ id: '', busy: false })
+      var deleteArm = deleteArmHook[0]
+      var setDeleteArm = deleteArmHook[1]
 
       /** Build one inline stroke icon from ICON_SHAPES. */
       function icon(name, size) {
@@ -768,6 +897,18 @@
       var loadState = useCallback(function () {
         return apiRequest('state')
           .then(function (payload) {
+            // 档位保存回执一旦被服务端 state 确认，就清掉回执、回到以服务端为准；
+            // 未被确认期间（in-flight 旧响应 / 失败）回执继续生效。
+            var confirmedDelegate = null
+            if (payload !== null && typeof payload === 'object' && payload.settings !== null && typeof payload.settings === 'object') {
+              var confirmedDoc = payload.settings.delegate
+              if (confirmedDoc !== null && typeof confirmedDoc === 'object' && (confirmedDoc.mode === 'off' || confirmedDoc.mode === 'force')) confirmedDelegate = confirmedDoc.mode
+            }
+            if (confirmedDelegate !== null) {
+              setDelegateSavedMode(function (previous) {
+                return previous === confirmedDelegate ? '' : previous
+              })
+            }
             setView({ loading: false, error: null, data: payload, updatedAt: Date.now() })
             return payload
           })
@@ -796,6 +937,25 @@
 
       var sourcesDoc = data !== null && data !== undefined && data.sources !== null && typeof data.sources === 'object' ? data.sources : null
       var sourcesKey = sourcesDoc === null ? '' : JSON.stringify(sourcesDoc)
+
+      /**
+       * 第四屏数据：settings.delegate.mode 与 packs 摘要视图（设计 §5.5）。
+       * 缺失 / 形状不符一律按「未知」处理，不猜默认值、不把未知当 0。
+       */
+      var settingsDoc = data !== null && data !== undefined && data.settings !== null && typeof data.settings === 'object' ? data.settings : null
+      var delegateDoc = settingsDoc !== null && settingsDoc.delegate !== null && typeof settingsDoc.delegate === 'object' ? settingsDoc.delegate : null
+      var serverDelegateMode = delegateDoc !== null && (delegateDoc.mode === 'off' || delegateDoc.mode === 'force') ? delegateDoc.mode : null
+      /**
+       * 保存回执优先：POST /settings 成功到下一次 GET state 确认之间，服务端
+       * state 还是旧档位；这时必须按刚保存的档位渲染（高亮 + 派发闸门），
+       * 否则「已保存」提示与按钮状态会矛盾。loadState 看到服务端值等于回执后
+       * 会清空回执，回到以服务端为准。
+       */
+      var effectiveDelegateMode = delegateSavedMode === 'off' || delegateSavedMode === 'force' ? delegateSavedMode : serverDelegateMode
+      var packsDoc = data !== null && data !== undefined && data.packs !== null && typeof data.packs === 'object' ? data.packs : null
+      var packItems = packsDoc !== null && Array.isArray(packsDoc.items) ? packsDoc.items : null
+      /** state.packs.total：截断前的清单总数（服务端契约）；缺失时显示「未知」，不按 0。 */
+      var packTotal = packsDoc !== null && typeof packsDoc.total === 'number' && Number.isFinite(packsDoc.total) && packsDoc.total >= 0 ? packsDoc.total : null
 
       useEffect(function () {
         if (sourcesDoc === null) return
@@ -919,6 +1079,37 @@
         setInstallSkill(checked)
       }
 
+      /**
+       * 切换派单模式（关闭 / 强制）：不做乐观更新，只有服务端 200 后才按返回的
+       * 归一化 settings 更新显示；失败保留原显示并给出可读错误。
+       */
+      function onDelegateModeChange(mode) {
+        if (delegateSave.busy) return
+        if (mode !== 'off' && mode !== 'force') return
+        setDelegateSave({ busy: true, tone: '', message: '保存中…' })
+        apiRequest('settings', { method: 'POST', body: { delegate: { mode: mode } } })
+          .then(function (payload) {
+            var next = ''
+            if (payload !== null && typeof payload === 'object') {
+              var delegate = payload.delegate !== null && typeof payload.delegate === 'object' ? payload.delegate : null
+              if (delegate !== null && (delegate.mode === 'off' || delegate.mode === 'force')) next = delegate.mode
+              var nestedDoc = payload.settings !== null && typeof payload.settings === 'object' ? payload.settings : null
+              var nestedDelegate = nestedDoc !== null && nestedDoc.delegate !== null && typeof nestedDoc.delegate === 'object' ? nestedDoc.delegate : null
+              if (next === '' && nestedDelegate !== null && (nestedDelegate.mode === 'off' || nestedDelegate.mode === 'force')) next = nestedDelegate.mode
+            }
+            if (next !== '') setDelegateSavedMode(next)
+            setDelegateSave({
+              busy: false,
+              tone: 'ok',
+              message: '已保存' + (next === '' ? '（等待状态刷新）' : '（服务端返回：' + (next === 'force' ? '强制' : '关闭') + '）'),
+            })
+            loadState()
+          })
+          .catch(function (error) {
+            setDelegateSave({ busy: false, tone: 'err', message: '保存失败：' + errorText(error) })
+          })
+      }
+
       function onScan() {
         runAction('扫描', function () {
           return apiRequest('scan', { method: 'POST', body: {} })
@@ -990,6 +1181,11 @@
         })
       }
 
+      /** 清单标题输入：标题 + 阶段决定 pack id；空标题由 onPack 拦截。 */
+      function onPackTitleChange(event) {
+        setPackTitle(event !== null && event !== undefined && event.target ? String(event.target.value) : '')
+      }
+
       function onPack() {
         var map = data !== null && typeof data === 'object' && data.map !== null && typeof data.map === 'object' ? data.map : null
         var stages = map !== null && Array.isArray(map.stages) ? map.stages : []
@@ -997,15 +1193,56 @@
           setAction({ busy: '', message: '', error: '还没有工作流阶段：先保存工作流（或让会话里的 agent 调 stow_map_save）', warnings: [] })
           return
         }
+        var title = packTitle.trim()
+        if (title === '') {
+          setAction({ busy: '', message: '', error: '清单标题不能为空：标题 + 阶段决定清单 id', warnings: [] })
+          return
+        }
+        var scopeGroups = mapScopeStages()
         var stageIds = []
-        for (var index = 0; index < stages.length; index += 1) stageIds.push(stages[index].id)
+        var capabilityIds = []
+        for (var scopeIndex = 0; scopeIndex < scopeGroups.length; scopeIndex += 1) {
+          var scopeGroup = scopeGroups[scopeIndex]
+          // 零能力点的阶段没有可勾选分项：保持旧行为（默认纳入），否则「全选」
+          // 与省略 capabilityIds 的产物不一致（服务端会保留它的阶段级工具/技能）。
+          if (scopeGroup.capabilities.length === 0) {
+            stageIds.push(scopeGroup.id)
+            continue
+          }
+          var selectedKeys = []
+          for (var scopeCapIndex = 0; scopeCapIndex < scopeGroup.capabilities.length; scopeCapIndex += 1) {
+            var scopeKey = scopeGroup.capabilities[scopeCapIndex].key
+            // 没有真实 capabilityId 的兜底 key（含 ::）不提交，避免服务端把它们当未知 id。
+            if (packScopeExcluded[scopeKey] !== true && scopeKey.indexOf('::') < 0) selectedKeys.push(scopeKey)
+          }
+          if (selectedKeys.length > 0) {
+            stageIds.push(scopeGroup.id)
+            for (var selectedIndex = 0; selectedIndex < selectedKeys.length; selectedIndex += 1) capabilityIds.push(selectedKeys[selectedIndex])
+          }
+        }
+        if (capabilityIds.length === 0) {
+          setAction({ busy: '', message: '', error: '至少选择一个能力点：生成范围里当前没有勾选任何能力点', warnings: [] })
+          return
+        }
         runAction('生成装配清单', function () {
-          return apiRequest('pack', { method: 'POST', body: { stageIds: stageIds, title: '归置装配清单' } })
+          return apiRequest('pack', { method: 'POST', body: { stageIds: stageIds, capabilityIds: capabilityIds, title: title } })
         }, function (payload) {
           var generatedPack =
             payload !== null && typeof payload === 'object' && payload.pack !== null && typeof payload.pack === 'object' ? payload.pack : null
-          if (generatedPack !== null && typeof generatedPack.id === 'string' && generatedPack.id !== '') setLastPackId(generatedPack.id)
-          setResult({ kind: 'pack', payload: payload })
+          var existed = false
+          if (generatedPack !== null && typeof generatedPack.id === 'string' && generatedPack.id !== '') {
+            setLastPackId(generatedPack.id)
+            setRecentPackId(generatedPack.id)
+            if (packItems !== null) {
+              for (var packIndex = 0; packIndex < packItems.length; packIndex += 1) {
+                if (packItems[packIndex] !== null && typeof packItems[packIndex] === 'object' && packItems[packIndex].id === generatedPack.id) {
+                  existed = true
+                  break
+                }
+              }
+            }
+          }
+          setResult({ kind: 'pack', payload: payload, existed: existed, title: title })
         })
       }
 
@@ -1086,6 +1323,48 @@
         setCopyHint('当前环境不支持剪贴板：请手动全选下方文本复制。')
       }
 
+      /**
+       * 清单行「复制执行简报」：POST api/guizhi/brief 取文本后写入剪贴板。
+       * 剪贴板不可用 / 写入失败时沿用 onCopyDraft 的降级提示，错误留在列表下方。
+       */
+      function onCopyBrief(pack) {
+        if (briefCopy.busyId !== '') return
+        var packId = pack !== null && typeof pack === 'object' && typeof pack.id === 'string' ? pack.id : ''
+        var displayTitle = pack !== null && typeof pack === 'object' && typeof pack.title === 'string' && pack.title !== '' ? pack.title : '未知'
+        if (packId === '') {
+          setBriefCopy({ busyId: '', message: '', error: '这份清单缺少 id，无法生成执行简报。' })
+          return
+        }
+        setBriefCopy({ busyId: packId, message: '', error: '' })
+        apiRequest('brief', { method: 'POST', body: { packId: packId } })
+          .then(function (payload) {
+            var text = payload !== null && typeof payload === 'object' && typeof payload.text === 'string' ? payload.text : ''
+            if (text === '') {
+              setBriefCopy({ busyId: '', message: '', error: '执行简报为空：服务端没有返回 text。' })
+              return
+            }
+            try {
+              if (typeof navigator !== 'undefined' && navigator.clipboard !== undefined && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(payload.text).then(
+                  function () {
+                    setBriefCopy({ busyId: '', message: '已复制「' + displayTitle + '」执行简报。', error: '' })
+                  },
+                  function () {
+                    setBriefCopy({ busyId: '', message: '', error: '复制失败：浏览器未授权剪贴板，请打开执行简报文本手动复制。' })
+                  },
+                )
+                return
+              }
+            } catch (error) {
+              // Fall through to the unsupported hint.
+            }
+            setBriefCopy({ busyId: '', message: '', error: '当前环境不支持剪贴板：执行简报未能复制。' })
+          })
+          .catch(function (error) {
+            setBriefCopy({ busyId: '', message: '', error: '生成执行简报失败：' + errorText(error) })
+          })
+      }
+
       /** The polled dispatch view; null when no background dispatch has ever run. */
       function dispatchView() {
         var value = data !== null && data !== undefined ? data.dispatch : null
@@ -1117,6 +1396,10 @@
       }
 
       function onDispatch() {
+        if (effectiveDelegateMode === 'force') {
+          setAction({ busy: '', message: '', error: '「强制」档只接受按清单派发；可先切回关闭再拆地图。', warnings: [] })
+          return
+        }
         runAction('后台派单', function () {
           return apiRequest('dispatch', { method: 'POST', body: { kind: 'map' } })
         }, function (payload) {
@@ -1131,12 +1414,18 @@
        * restrict was called, and the real-machine reading stayed 67/67.
        */
       function onDispatchPack() {
-        if (lastPackId === '') {
+        var forceMode = effectiveDelegateMode === 'force'
+        // off 档保持旧行为：必须有最近一次 pack id；force 档允许省略，
+        // 由服务端解析最近一份装配清单（响应 400 PACK_REQUIRED 时照常展示可读错误）。
+        if (!forceMode && lastPackId === '') {
           setAction({ busy: '', message: '', error: '先生成装配清单：派发 worker 需要最近一次装配清单 id', warnings: [] })
           return
         }
         var packId = lastPackId
         runAction('派发 worker（实验性）', function () {
+          if (forceMode && packId === '') {
+            return apiRequest('dispatch', { method: 'POST', body: { kind: 'pack' } })
+          }
           return apiRequest('dispatch', { method: 'POST', body: { kind: 'pack', packId: packId } })
         }, function (payload) {
           setResult({ kind: 'dispatchPack', payload: payload, packId: packId })
@@ -1271,6 +1560,109 @@
         return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes())
       }
 
+      /** 数组取长度、非负数字取值；其它一律返回 null（未知，不按 0 处理）。 */
+      function countOfValue(value) {
+        if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return value
+        if (Array.isArray(value)) return value.length
+        return null
+      }
+
+      /** JSON 体积：字节 → 人类可读（B / KB / MB）；缺失或非法返回 null（未知）。 */
+      function bytesText(value) {
+        if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null
+        if (value < 1024) return String(value) + ' B'
+        if (value < 1024 * 1024) return (value / 1024).toFixed(1) + ' KB'
+        return (value / (1024 * 1024)).toFixed(1) + ' MB'
+      }
+
+      /** 使用次数五项明细中的一项；usage=null 表示还没有用量记录（已知为 0）。 */
+      function packUsagePart(usage, key) {
+        if (usage === null) return '0'
+        var value = usage !== undefined && usage !== null && typeof usage === 'object' ? countOfValue(usage[key]) : null
+        return value === null ? '未知' : String(value)
+      }
+
+      /**
+       * 使用次数 tooltip：生成/预览/应用/草稿/派发五项明细（设计 §5.4）。
+       * 服务端契约（lib/routes.js summarizePack）：usage=null = 还没有用量记录（已知 0）；
+       * usage 字段缺失 = 未知，绝不当成 0。
+       */
+      function packUsageDetail(usage) {
+        if (usage === null) return '还没有用量记录：生成 0 · 预览 0 · 应用 0 · 草稿 0 · 派发 0'
+        if (usage === undefined || typeof usage !== 'object') return '使用明细未知：服务端未返回 usage'
+        return '生成 ' + packUsagePart(usage, 'built') +
+          ' · 预览 ' + packUsagePart(usage, 'previewed') +
+          ' · 应用 ' + packUsagePart(usage, 'applied') +
+          ' · 草稿 ' + packUsagePart(usage, 'drafted') +
+          ' · 派发 ' + packUsagePart(usage, 'dispatched') +
+          '；使用次数 = 应用 + 草稿 + 派发'
+      }
+
+      /** 使用次数 = applied + drafted + dispatched；usage=null 是已知 0，字段缺失才未知。 */
+      function packUsageCount(usage) {
+        if (usage === null) return 0
+        if (usage === undefined || typeof usage !== 'object') return null
+        var appliedCount = countOfValue(usage.applied)
+        var draftedCount = countOfValue(usage.drafted)
+        var dispatchedCount = countOfValue(usage.dispatched)
+        if (appliedCount === null || draftedCount === null || dispatchedCount === null) return null
+        return appliedCount + draftedCount + dispatchedCount
+      }
+
+      /** 最近使用：还没有用量记录显示「—」；usage 缺失返回 null（未知），不猜时间。 */
+      function packLastUsed(usage) {
+        if (usage === null) return '—'
+        if (usage === undefined || typeof usage !== 'object') return null
+        if (usage.lastUsedAt === null || usage.lastUsedAt === undefined || usage.lastUsedAt === '') return '—'
+        var text = formatTimestamp(usage.lastUsedAt)
+        return text === '' ? '未知' : text
+      }
+
+      function packCreatedAtMs(pack) {
+        if (pack === null || typeof pack !== 'object') return null
+        if (typeof pack.createdAt !== 'string' || pack.createdAt === '') return null
+        var time = Date.parse(pack.createdAt)
+        return Number.isNaN(time) ? null : time
+      }
+
+      /** 按 createdAt 倒序（缺失的排最后）取最近 PACK_LIST_LIMIT 条。 */
+      function sortedPackItems(items) {
+        if (!Array.isArray(items)) return []
+        var rows = []
+        for (var index = 0; index < items.length; index += 1) {
+          var item = items[index]
+          if (item !== null && typeof item === 'object' && !Array.isArray(item)) rows.push(item)
+        }
+        rows.sort(function (left, right) {
+          var leftAt = packCreatedAtMs(left)
+          var rightAt = packCreatedAtMs(right)
+          if (leftAt === null && rightAt === null) return 0
+          if (leftAt === null) return 1
+          if (rightAt === null) return -1
+          return rightAt - leftAt
+        })
+        return rows.slice(0, PACK_LIST_LIMIT)
+      }
+
+      /** 清单行的一项元数据：缺失显示「未知」，绝不显示 0；空值由调用方传 '—'。 */
+      function packMetaItem(key, label, value, title) {
+        var known = value !== null && value !== undefined && value !== ''
+        var tooltip = known
+          ? (typeof title === 'string' && title !== '' ? title : undefined)
+          : '服务端未返回该字段；未知不按 0 处理'
+        return h('span', { key: key, title: tooltip },
+          label + '：',
+          known ? String(value) : h('span', { className: 'gz-pack-unknown' }, '未知'),
+        )
+      }
+
+      /** 当前派单档位的中文名；缺失或形状不符时显示「未知」，不猜默认值。 */
+      function delegateModeText() {
+        if (effectiveDelegateMode === 'off') return '关闭'
+        if (effectiveDelegateMode === 'force') return '强制'
+        return '未知'
+      }
+
       /** State-level read warnings (e.g. a corrupt scan.json) are never hidden. */
       function renderStateWarnings() {
         if (data === null || !Array.isArray(data.warnings) || data.warnings.length === 0) return null
@@ -1371,8 +1763,15 @@
           { key: 'skills', label: '技能' },
         ]
         return h('div', { className: 'gz-navrow' },
-          h('nav', { className: 'gz-tabs', role: 'tablist', 'aria-label': '归置三屏' },
-            h('span', { className: 'gz-tab-ind', 'aria-hidden': 'true', style: { transform: 'translateX(' + String(activeIndex * 100) + '%)' } }),
+          h('nav', { className: 'gz-tabs', role: 'tablist', 'aria-label': '归置四屏' },
+            h('span', {
+              className: 'gz-tab-ind',
+              'aria-hidden': 'true',
+              style: {
+                width: 'calc((100% - 6px) / ' + String(TABS.length) + ')',
+                transform: 'translateX(' + String(activeIndex * 100) + '%)',
+              },
+            }),
             TABS.map(function (item) {
               var on = tab === item.id
               return h('button', {
@@ -1634,12 +2033,25 @@
         if (result.kind === 'pack') {
           var pack = payload.pack !== null && typeof payload.pack === 'object' ? payload.pack : {}
           var packWarnCount = Array.isArray(payload.warnings) ? payload.warnings.length : 0
-          return resultCard(packWarnCount > 0 ? 'warn' : 'info', '已生成装配清单提案（等待预览/应用）', [
+          var packExisted = result.existed === true
+          var generatedTitle = typeof result.title === 'string' && result.title !== '' ? result.title : '装配清单'
+          var generatedRows = payload !== null && payload.pack !== null && typeof payload.pack === 'object' && Array.isArray(payload.pack.rows) ? payload.pack.rows : []
+          var generatedStages = Array.isArray(pack.stageIds) ? pack.stageIds.length : 0
+          return resultCard(packWarnCount > 0 ? 'warn' : 'info', (packExisted ? '已更新装配清单' : '已生成装配清单') + '（等待预览/应用）', [
             h('p', { className: 'gz-result-meta' },
               'id ' + String(pack.id || '') +
               '；工具 ' + String(Array.isArray(pack.tools) ? pack.tools.length : 0) + ' 个' +
               '；技能 ' + String(Array.isArray(pack.skills) ? pack.skills.length : 0) + ' 个' +
-              '；阶段 ' + String(Array.isArray(pack.stageIds) ? pack.stageIds.length : 0) + ' 个'),
+              '；阶段 ' + String(generatedStages) + ' 个' +
+              '；分项 ' + String(generatedRows.length) + ' 个'),
+            h('p', { className: 'gz-result-meta' }, '本次分项 ' + String(generatedRows.length) + ' 个 · 阶段 ' + String(generatedStages) + ' 个'),
+            h('p', { className: 'gz-hint' }, '去「清单」页点「查看分项」可查看每个能力点的执行简报（只读，不派发）。'),
+            h('p', { className: 'gz-result-meta' }, packExisted
+              ? '「' + generatedTitle + '」已存在（同一标题 + 同一组阶段 = 同一个 pack id），本次是更新，不是新增；要新增一份请改标题。'
+              : '已新增「' + generatedTitle + '」；之后同标题 + 同阶段会继续更新这一份。'),
+            h('div', { className: 'gz-actions gz-actions-flush' },
+              h('button', { type: 'button', className: 'gz-btn', onClick: function () { setTab('packs') } }, '在清单页查看（已高亮）'),
+            ),
             h('p', { className: 'gz-hint' }, '应用时默认只导出 packs/<id>.json；勾选「应用时安装工作流技能」时会写入 $DSH_HOME/skills/stow-<id>/SKILL.md（frontmatter 默认 disable-model-invocation: true，不进模型技能目录；可回滚）。真机探针：写入 SKILL.md 后当前会话的技能列表没有刷新（skills 总数不变），预计需要新会话 / 重启后才可能可见（未完全验证）。不安装插件、不改 profile，也不限制工具面。'),
             renderWarningDetails(payload.warnings, '警告'),
           ])
@@ -1720,6 +2132,7 @@
           var dispatchPayload = payload.dispatch !== null && typeof payload.dispatch === 'object' ? payload.dispatch : {}
           var startedText = typeof dispatchPayload.startedAt === 'string' ? dispatchClock(dispatchPayload.startedAt) : ''
           return resultCard('info', '已提交后台派单', [
+            h('p', { className: 'gz-result-meta' }, '当前档位：' + delegateModeText()),
             h('p', { className: 'gz-result-meta' }, '后台会话：' + String(dispatchPayload.sessionId || '') + (startedText === '' ? '' : '；开始于 ' + startedText)),
             h('p', { className: 'gz-hint' }, 'agent 会在后台会话里拆解并调用 stow_map_save；面板每 3 秒轮询，完成后工作流会自动出现。'),
           ])
@@ -1732,6 +2145,7 @@
           var workerStarted = typeof workerDispatch.startedAt === 'string' ? dispatchClock(workerDispatch.startedAt) : ''
           var dispatchedPackId = typeof result.packId === 'string' && result.packId !== '' ? result.packId : ''
           var dispatchChildren = [
+            h('p', { className: 'gz-result-meta' }, '当前档位：' + delegateModeText()),
             h('p', { className: 'gz-result-meta' }, 'worker 会话：' + String(workerDispatch.sessionId || '') + (workerStarted === '' ? '' : '；开始于 ' + workerStarted) + (dispatchedPackId === '' ? '' : '；装配清单：' + dispatchedPackId)),
             h('p', { className: 'gz-result-meta' }, '工具面诊断（toolFaceApplied）：' + (payload.toolFaceApplied === true ? 'true' : 'false') + '；请求限制工具 ' + String(requestedTools.length) + ' 个 —— toolFaceApplied 只说明 restrict 被调用过，不代表工具可见性改变；实际可见工具以 report.visible 为准。'),
           ]
@@ -1781,8 +2195,329 @@
         )
       }
 
+      /** 生成范围：capabilityId 作为勾选 key（缺 id 时用 阶段 id::序号 兜底且不提交）。 */
+      function scopeCapabilityKey(stageId, capability, index) {
+        if (capability !== null && typeof capability === 'object' && typeof capability.id === 'string' && capability.id !== '') return capability.id
+        return String(stageId) + '::' + String(index)
+      }
+
+      /** 当前地图的能力点分组（保持地图顺序）。 */
+      function mapScopeStages() {
+        var map = data !== null && typeof data === 'object' && data.map !== null && typeof data.map === 'object' ? data.map : null
+        var stages = map !== null && Array.isArray(map.stages) ? map.stages : []
+        var groups = []
+        for (var stageIndex = 0; stageIndex < stages.length; stageIndex += 1) {
+          var stage = stages[stageIndex]
+          if (stage === null || typeof stage !== 'object') continue
+          var capabilities = Array.isArray(stage.capabilities) ? stage.capabilities : []
+          var items = []
+          for (var capabilityIndex = 0; capabilityIndex < capabilities.length; capabilityIndex += 1) {
+            var capability = capabilities[capabilityIndex]
+            if (capability === null || typeof capability !== 'object') continue
+            items.push({
+              key: scopeCapabilityKey(stage.id, capability, capabilityIndex),
+              title: typeof capability.title === 'string' && capability.title !== '' ? capability.title : String(capability.id || capabilityIndex),
+            })
+          }
+          groups.push({
+            id: typeof stage.id === 'string' ? stage.id : String(stageIndex),
+            title: typeof stage.title === 'string' && stage.title !== '' ? stage.title : String(stage.id || stageIndex),
+            capabilities: items,
+          })
+        }
+        return groups
+      }
+
+      /** 把一组能力点设为选中 / 未选（只改排除表，不改地图）。 */
+      function updateScopeExcluded(keys, selected) {
+        setPackScopeExcluded(function (previous) {
+          var next = {}
+          if (previous !== null && typeof previous === 'object') {
+            for (var key in previous) {
+              if (Object.prototype.hasOwnProperty.call(previous, key)) next[key] = previous[key]
+            }
+          }
+          for (var index = 0; index < keys.length; index += 1) {
+            if (selected) delete next[keys[index]]
+            else next[keys[index]] = true
+          }
+          return next
+        })
+      }
+
+      function toggleScopeCapability(key) {
+        updateScopeExcluded([key], packScopeExcluded[key] === true)
+      }
+
+      function setAllScopeSelected(selected) {
+        var groups = mapScopeStages()
+        var keys = []
+        for (var groupIndex = 0; groupIndex < groups.length; groupIndex += 1) {
+          for (var capabilityIndex = 0; capabilityIndex < groups[groupIndex].capabilities.length; capabilityIndex += 1) {
+            keys.push(groups[groupIndex].capabilities[capabilityIndex].key)
+          }
+        }
+        updateScopeExcluded(keys, selected)
+      }
+
+      /** 清单行「查看分项」：POST brief 取文本，解析成阶段→能力点卡片后行内展开 / 收起（≤3000 码点，滚动区由 CSS 限制）。 */
+      function onLoadBrief(pack) {
+        var packId = pack !== null && typeof pack === 'object' && typeof pack.id === 'string' ? pack.id : ''
+        if (packId === '') {
+          setPackView({ busyId: '', packId: '', text: '', error: '这份清单缺少 id，无法查看分项。' })
+          return
+        }
+        if (packView.busyId !== '') return
+        if (packView.packId === packId && packView.text !== '') {
+          setPackView({ busyId: '', packId: '', text: '', error: '' })
+          return
+        }
+        setPackView({ busyId: packId, packId: packId, text: '', error: '' })
+        apiRequest('brief', { method: 'POST', body: { packId: packId } })
+          .then(function (payload) {
+            var text = payload !== null && typeof payload === 'object' && typeof payload.text === 'string' ? payload.text : ''
+            if (text === '') {
+              setPackView({ busyId: '', packId: packId, text: '', error: '分项为空：服务端没有返回 text。' })
+              return
+            }
+            var chars = Array.from(text)
+            var shown = chars.length > 3000 ? chars.slice(0, 3000).join('') + '…（已截断）' : text
+            setPackView({ busyId: '', packId: packId, text: shown, error: '' })
+          })
+          .catch(function (error) {
+            setPackView({ busyId: '', packId: packId, text: '', error: '加载分项失败：' + errorText(error) })
+          })
+      }
+
+      /** 「a、b、无」→ 名称数组；只用于展示，不改 brief 文本。 */
+      function briefNames(value) {
+        if (typeof value !== 'string') return []
+        // 服务端 suggestionText 的溢出标记是「…等共 N 个」，不是名字：先剥掉，
+        // 否则它会被当成最后一个工具/技能名渲染成 pill。
+        var text = value.trim().replace(/…等共 \d+ 个$/, '').trim()
+        if (text === '' || text === '无') return []
+        var parts = text.split('、')
+        var names = []
+        for (var partIndex = 0; partIndex < parts.length; partIndex += 1) {
+          var name = parts[partIndex].trim()
+          if (name !== '') names.push(name)
+        }
+        return names
+      }
+
+      function briefStatusTone(status) {
+        if (status === 'have') return 'ok'
+        if (status === 'missing' || status === 'gap') return 'warn'
+        if (status === 'redundant') return 'muted'
+        return ''
+      }
+
+      function briefStatusLabel(status) {
+        if (status === 'have') return '已有'
+        if (status === 'missing' || status === 'gap') return '缺失'
+        if (status === 'redundant') return '冗余'
+        return typeof status === 'string' && status !== '' ? status : '分项'
+      }
+
+      /**
+       * 把 stow_brief 的纯文本解析成结构化分项：阶段 → 能力点 → 工具/技能，
+       * 以及建议工具、执行步骤、验收清单与软约束。格式不认识时返回 null，
+       * 调用方回退到 pre.gz-pack-brief（不丢信息、不假装解析成功）。
+       */
+      function parseBriefDetail(text) {
+        var lines = (typeof text === 'string' ? text : '').split('\n')
+        var detail = { title: '', id: '', mode: '', stages: [], tools: [], skills: [], steps: [], checks: [], notes: [], truncated: false }
+        var section = ''
+        var stage = null
+        var sawCapability = false
+        for (var lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+          var line = lines[lineIndex].trim()
+          if (line === '') continue
+          if (line.indexOf('归置执行简报：') === 0) {
+            detail.title = line.slice('归置执行简报：'.length).trim()
+            continue
+          }
+          if (line.indexOf('- id：') === 0) {
+            detail.id = line.slice(5).trim()
+            continue
+          }
+          if (line.indexOf('- 当前档位：') === 0) {
+            detail.mode = line.slice(7).trim()
+            continue
+          }
+          if (line === '## 阶段与能力点') { section = 'stages'; stage = null; continue }
+          if (line === '## 建议工具') { section = 'tools'; continue }
+          if (line === '## 建议技能') { section = 'skills'; continue }
+          if (line === '## 执行步骤') { section = 'steps'; continue }
+          if (line === '## 验收清单') { section = 'checks'; continue }
+          if (line === '## 软约束') { section = 'notes'; continue }
+          if (line.indexOf('…（') === 0) { detail.truncated = true; continue }
+          if (section === 'stages') {
+            if (line.indexOf('### ') === 0) {
+              stage = { title: line.slice(4).trim(), caps: [] }
+              detail.stages.push(stage)
+              continue
+            }
+            if (line.indexOf('- ') === 0 && stage !== null) {
+              var body = line.slice(2)
+              var match = body.match(/^(.*?)（([^）]+)）：工具 (.*?)；技能 (.*)$/)
+              if (match !== null) {
+                sawCapability = true
+                stage.caps.push({
+                  title: match[1].trim(),
+                  status: match[2].trim(),
+                  tools: briefNames(match[3]),
+                  skills: briefNames(match[4]),
+                })
+              } else {
+                stage.caps.push({ title: body, status: '', tools: [], skills: [] })
+              }
+              continue
+            }
+            if (line.indexOf('- ') === 0) { detail.notes.push(line.slice(2)); continue }
+            continue
+          }
+          if (section === 'tools' || section === 'skills') {
+            if (line.indexOf('（本装配清单没有') === 0) continue
+            var names = briefNames(line)
+            for (var nameIndex = 0; nameIndex < names.length; nameIndex += 1) {
+              if (section === 'tools') detail.tools.push(names[nameIndex])
+              else detail.skills.push(names[nameIndex])
+            }
+            continue
+          }
+          if (section === 'steps') {
+            var stepMatch = line.match(/^\d+\.\s*(.*)$/)
+            if (stepMatch !== null) detail.steps.push(stepMatch[1])
+            else detail.notes.push(line)
+            continue
+          }
+          if (section === 'checks') {
+            if (line.indexOf('- [ ] ') === 0) detail.checks.push(line.slice(6))
+            else detail.notes.push(line)
+            continue
+          }
+          if (section === 'notes') detail.notes.push(line)
+        }
+        if (!sawCapability && detail.stages.length === 0 && detail.tools.length === 0 && detail.skills.length === 0 && detail.steps.length === 0 && detail.checks.length === 0) return null
+        return detail
+      }
+
+      /** 结构化分项卡片；解析失败时回退为 pre.gz-pack-brief。 */
+      function renderBriefDetail(text) {
+        var detail = parseBriefDetail(text)
+        if (detail === null) return h('pre', { className: 'gz-pack-brief' }, text)
+        var capabilityCount = 0
+        for (var countStageIndex = 0; countStageIndex < detail.stages.length; countStageIndex += 1) {
+          capabilityCount += detail.stages[countStageIndex].caps.length
+        }
+        var modeText = detail.mode.indexOf('强制') === 0 ? '强制' : (detail.mode.indexOf('关闭') === 0 ? '关闭' : '')
+        var children = [
+          h('div', { className: 'gz-brief-head' },
+            h('div', { className: 'gz-brief-heading' },
+              h('h4', { className: 'gz-brief-title' }, detail.title !== '' ? detail.title : '执行分项'),
+              detail.id !== '' ? h('span', { className: 'gz-brief-id' }, detail.id) : null),
+            h('div', { className: 'gz-brief-badges' },
+              modeText !== '' ? h('span', { className: 'gz-brief-badge', 'data-tone': 'muted', title: detail.mode }, '档位：' + modeText) : null,
+              h('span', { className: 'gz-brief-badge', 'data-tone': 'muted' }, '只读'))),
+          h('p', { className: 'gz-brief-sub' }, '阶段 ' + String(detail.stages.length) + ' 个 · 能力点 ' + String(capabilityCount) + ' 个' + (detail.truncated ? ' · 文本已截断' : '')),
+        ]
+        if (detail.stages.length > 0) {
+          children.push(h('div', { className: 'gz-brief-stages' }, detail.stages.map(function (group, groupIndex) {
+            return h('section', { className: 'gz-brief-stage', key: 'brief-stage-' + groupIndex },
+              h('div', { className: 'gz-brief-stage-head' },
+                h('h5', { className: 'gz-brief-stage-title' }, group.title),
+                h('span', { className: 'gz-brief-stage-count' }, String(group.caps.length) + ' 个能力点')),
+              h('ul', { className: 'gz-brief-caps' }, group.caps.map(function (cap, capIndex) {
+                var pills = []
+                for (var toolIndex = 0; toolIndex < cap.tools.length; toolIndex += 1) {
+                  pills.push(h('span', { className: 'gz-brief-pill', key: 'tool-' + toolIndex, title: '建议工具' }, cap.tools[toolIndex]))
+                }
+                for (var skillIndex = 0; skillIndex < cap.skills.length; skillIndex += 1) {
+                  pills.push(h('span', { className: 'gz-brief-pill is-skill', key: 'skill-' + skillIndex, title: '建议技能' }, cap.skills[skillIndex]))
+                }
+                return h('li', { className: 'gz-brief-cap', key: 'brief-cap-' + groupIndex + '-' + capIndex },
+                  h('div', { className: 'gz-brief-cap-main' },
+                    h('span', { className: 'gz-brief-status', 'data-tone': briefStatusTone(cap.status) }, briefStatusLabel(cap.status)),
+                    h('span', { className: 'gz-brief-cap-title' }, cap.title)),
+                  pills.length > 0
+                    ? h('div', { className: 'gz-brief-pills' }, pills)
+                    : h('span', { className: 'gz-brief-none' }, '无建议工具 / 技能'))
+              })))
+          })))
+        }
+        if (detail.tools.length > 0) {
+          children.push(h('div', { className: 'gz-brief-block' },
+            h('h5', { className: 'gz-brief-label' }, '建议工具'),
+            h('div', { className: 'gz-brief-pills' }, detail.tools.map(function (name, nameIndex) {
+              return h('span', { className: 'gz-brief-pill', key: 'all-tool-' + nameIndex }, name)
+            }))))
+        }
+        if (detail.skills.length > 0) {
+          children.push(h('div', { className: 'gz-brief-block' },
+            h('h5', { className: 'gz-brief-label' }, '建议技能'),
+            h('div', { className: 'gz-brief-pills' }, detail.skills.map(function (name, nameIndex) {
+              return h('span', { className: 'gz-brief-pill is-skill', key: 'all-skill-' + nameIndex }, name)
+            }))))
+        }
+        if (detail.steps.length > 0) {
+          children.push(h('div', { className: 'gz-brief-block' },
+            h('h5', { className: 'gz-brief-label' }, '执行步骤'),
+            h('ol', { className: 'gz-brief-steps' }, detail.steps.map(function (step, stepIndex) {
+              return h('li', { key: 'brief-step-' + stepIndex }, step)
+            }))))
+        }
+        if (detail.checks.length > 0) {
+          children.push(h('div', { className: 'gz-brief-block' },
+            h('h5', { className: 'gz-brief-label' }, '验收清单'),
+            h('ul', { className: 'gz-brief-checks' }, detail.checks.map(function (check, checkIndex) {
+              return h('li', { key: 'brief-check-' + checkIndex }, h('span', { className: 'gz-brief-box' }), h('span', {}, check))
+            }))))
+        }
+        if (detail.notes.length > 0) children.push(h('p', { className: 'gz-brief-soft' }, detail.notes.join(' ')))
+        return h('div', { className: 'gz-brief' }, children)
+      }
+
+      /** 清单行「删除」：二次确认后 POST pack-delete（服务端先建快照，可回滚）。 */
+      function onDeletePack(pack) {
+        var packId = pack !== null && typeof pack === 'object' && typeof pack.id === 'string' ? pack.id : ''
+        if (packId === '' || deleteArm.id !== packId || deleteArm.busy) return
+        setDeleteArm({ id: packId, busy: true })
+        setBriefCopy({ busyId: '', message: '', error: '' })
+        apiRequest('pack-delete', { method: 'POST', body: { packId: packId } })
+          .then(function (payload) {
+            var deleteSnapshot = payload !== null && typeof payload === 'object' && typeof payload.snapshotId === 'string' && payload.snapshotId !== '' ? payload.snapshotId : '未知'
+            var deleteWarnings = payload !== null && typeof payload === 'object' && Array.isArray(payload.warnings) ? payload.warnings : []
+            var exportedDeleted = payload !== null && typeof payload === 'object' && payload.exportedFileDeleted === true
+            var deleteMessage = '已删除清单 ' + packId + '（快照 ' + deleteSnapshot + ' 可回滚）'
+            if (!exportedDeleted) deleteMessage += '；导出的 packs/' + packId + '.json 未删除或状态未知（见警告）'
+            if (deleteWarnings.length > 0) deleteMessage += '；警告：' + deleteWarnings.join('；')
+            setDeleteArm({ id: '', busy: false })
+            if (recentPackId === packId) setRecentPackId('')
+            if (lastPackId === packId) setLastPackId('')
+            if (packView.packId === packId) setPackView({ busyId: '', packId: '', text: '', error: '' })
+            setBriefCopy({ busyId: '', message: deleteMessage, error: '' })
+            loadState()
+          })
+          .catch(function (error) {
+            setDeleteArm({ id: '', busy: false })
+            setBriefCopy({ busyId: '', message: '', error: '删除清单失败：' + errorText(error) })
+          })
+      }
+
       function renderMapActions() {
         var busy = action.busy !== ''
+        var forceMode = effectiveDelegateMode === 'force'
+        var scopeGroups = mapScopeStages()
+        var scopeTotal = 0
+        var scopeSelected = 0
+        for (var scopeGroupIndex = 0; scopeGroupIndex < scopeGroups.length; scopeGroupIndex += 1) {
+          var scopeGroupCapabilities = scopeGroups[scopeGroupIndex].capabilities
+          scopeTotal += scopeGroupCapabilities.length
+          for (var scopeCapabilityIndex = 0; scopeCapabilityIndex < scopeGroupCapabilities.length; scopeCapabilityIndex += 1) {
+            if (packScopeExcluded[scopeGroupCapabilities[scopeCapabilityIndex].key] !== true) scopeSelected += 1
+          }
+        }
         return h('div', { className: 'gz-actionbar', role: 'group', 'aria-label': '工作流操作' },
           h('div', { className: 'gz-actionbar-main' },
             h('button', { type: 'button', className: 'gz-btn gz-btn-primary', disabled: busy, onClick: onPipeline }, '一键整理'),
@@ -1794,24 +2529,88 @@
             h('button', {
               type: 'button',
               className: 'gz-btn',
-              disabled: busy || lastPackId === '',
+              disabled: busy || (!forceMode && lastPackId === ''),
               onClick: onDispatchPack,
-              title: lastPackId === '' ? '先生成装配清单后才能派发 worker（实验性）' : '按最近一次装配清单派发 worker（实验性，回传工具面诊断）',
+              title: forceMode
+                ? (lastPackId === ''
+                  ? '「强制」档：不指定装配清单，按最近一份派发 worker（实验性）'
+                  : '按最近一次装配清单派发 worker（实验性，回传工具面诊断）')
+                : (lastPackId === '' ? '先生成装配清单后才能派发 worker（实验性）' : '按最近一次装配清单派发 worker（实验性，回传工具面诊断）'),
             }, '派发 worker（实验性）'),
           ),
-          h('div', { className: 'gz-actionbar-skill' },
-            h('label', { className: 'gz-skill-optin', htmlFor: 'gz-install-skill' },
-              h('input', {
-                id: 'gz-install-skill',
-                type: 'checkbox',
-                checked: installSkill,
-                onChange: onInstallSkillChange,
-              }),
-              h('span', {}, '应用时安装工作流技能（写入 $DSH_HOME/skills，默认不装，可回滚）'),
+          h('div', { className: 'gz-actionbar-title' },
+            h('label', { className: 'gz-snap-label', htmlFor: 'gz-pack-title' }, '清单标题'),
+            h('input', {
+              id: 'gz-pack-title',
+              className: 'gz-input gz-input-inline',
+              value: packTitle,
+              maxLength: 60,
+              placeholder: '归置装配清单',
+              disabled: busy,
+              onChange: onPackTitleChange,
+              'aria-label': '装配清单标题',
+            }),
+            h('span', { className: 'gz-hint' }, '同一标题 + 同一组阶段会复用同一份清单（确定性 id）；改标题可生成新的一份。'),
+          ),
+          h('details', { className: 'gz-details', id: 'gz-pack-scope' },
+            h('summary', {}, '生成范围：已选 ' + String(scopeSelected) + ' / ' + String(scopeTotal) + ' 个能力点'),
+            scopeTotal === 0
+              ? h('p', { className: 'gz-hint' }, '当前地图还没有能力点：先在「工作流」页保存工作流并补充能力点，再生成装配清单。')
+              : h('div', { className: 'gz-scope' },
+                  h('div', { className: 'gz-scope-head' },
+                    h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: function () { setAllScopeSelected(true) } }, '全选'),
+                    h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: function () { setAllScopeSelected(false) } }, '全不选'),
+                    h('span', { className: 'gz-hint' }, '默认全选；只把勾选的能力点写进本次装配清单。'),
+                  ),
+                  scopeGroups.map(function (group) {
+                    var groupSelected = 0
+                    for (var groupCapabilityIndex = 0; groupCapabilityIndex < group.capabilities.length; groupCapabilityIndex += 1) {
+                      if (packScopeExcluded[group.capabilities[groupCapabilityIndex].key] !== true) groupSelected += 1
+                    }
+                    var groupAll = group.capabilities.length > 0 && groupSelected === group.capabilities.length
+                    return h('div', { className: 'gz-scope-stage', key: 'scope-stage-' + String(group.id) },
+                      h('div', { className: 'gz-scope-stage-head' },
+                        h('span', { className: 'gz-scope-stage-title' }, String(group.title)),
+                        h('span', { className: 'gz-hint' }, String(groupSelected) + ' / ' + String(group.capabilities.length)),
+                        h('button', { type: 'button', className: 'gz-btn', disabled: busy || group.capabilities.length === 0, onClick: function () { updateScopeExcluded(group.capabilities.map(function (capability) { return capability.key }), !groupAll) } }, groupAll ? '本阶段全不选' : '本阶段全选'),
+                      ),
+                      group.capabilities.length === 0
+                        ? h('p', { className: 'gz-hint' }, '这个阶段还没有能力点。')
+                        : h('div', { className: 'gz-scope-caps' }, group.capabilities.map(function (capability) {
+                            var checked = packScopeExcluded[capability.key] !== true
+                            return h('label', { className: 'gz-scope-cap', key: 'scope-cap-' + String(capability.key) },
+                              h('input', {
+                                type: 'checkbox',
+                                checked: checked,
+                                disabled: busy,
+                                onChange: function () { toggleScopeCapability(capability.key) },
+                                'aria-label': '能力点 ' + String(capability.title),
+                              }),
+                              h('span', {}, String(capability.title)),
+                            )
+                          })),
+                    )
+                  }),
+                ),
+          ),
+          h('details', { className: 'gz-details', id: 'gz-skill-advanced' },
+            h('summary', {}, '高级（可选）：把清单编译成工作流技能（默认不会自动让模型加载）'),
+            h('div', { className: 'gz-actionbar-skill' },
+              h('label', { className: 'gz-skill-optin', htmlFor: 'gz-install-skill' },
+                h('input', {
+                  id: 'gz-install-skill',
+                  type: 'checkbox',
+                  checked: installSkill,
+                  onChange: onInstallSkillChange,
+                }),
+                h('span', {}, '应用时安装工作流技能（写入 $DSH_HOME/skills，默认不装，可回滚）'),
+              ),
+              h('span', { className: 'gz-hint' }, installSkill
+                ? '已勾选：应用时会把非空清单安装为 $DSH_HOME/skills/stow-<id>/SKILL.md（可回滚）；真机探针：当前会话未刷新，需要新会话 / 重启后才可能可见（未完全验证）'
+                : '未勾选：应用时只导出 packs/<id>.json，不安装技能'),
             ),
-            h('span', { className: 'gz-hint' }, installSkill
-              ? '已勾选：应用时会把非空清单安装为 $DSH_HOME/skills/stow-<id>/SKILL.md（可回滚）；真机探针：当前会话未刷新，需要新会话 / 重启后才可能可见（未完全验证）'
-              : '未勾选：应用时只导出 packs/<id>.json，不安装技能'),
+            h('p', { className: 'gz-hint' },
+              '只生成 SKILL.md 草稿：frontmatter 默认 disable-model-invocation: true，不会被模型自动加载；要启用请手改这一行并新会话/重启。写入 $DSH_HOME/skills/stow-<id>/SKILL.md，可回滚。'),
           ),
           h('div', { className: 'gz-actionbar-snap' },
             h('label', { className: 'gz-snap-label', htmlFor: 'gz-snapshot' }, '快照 id'),
@@ -1825,9 +2624,13 @@
             }),
             h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onRollback }, '回滚'),
           ),
-          h('p', { className: 'gz-hint' }, lastPackId === ''
-            ? '「派发 worker（实验性）」需要最近一次装配清单：先点「生成装配清单」，再按该清单派发（与 stow_dispatch 同一实现，共 10 个 stow_* 工具）。'
-            : '「派发 worker（实验性）」按最近一次装配清单 ' + lastPackId + ' 派发：实验性，结果卡回传工具面诊断（restrict 是否被调用、实际可见工具与 leaked）；真机实测 restrict 未改变可见工具，验收以 report.visible 为准。'),
+          h('p', { className: 'gz-hint' }, forceMode
+            ? (lastPackId === ''
+              ? '「强制」档：派发必带装配清单，未指定时由服务端取最近一份；最近一份也没有时会返回可读错误（400 PACK_REQUIRED）。与 stow_dispatch 同一实现，共 12 个 stow_* 工具。'
+              : '「强制」档：按最近一次装配清单 ' + lastPackId + ' 派发；实验性，结果卡回传工具面诊断，真机实测 restrict 未改变可见工具，验收以 report.visible 为准。')
+            : (lastPackId === ''
+              ? '「派发 worker（实验性）」需要最近一次装配清单：先点「生成装配清单」，再按该清单派发（与 stow_dispatch 同一实现，共 12 个 stow_* 工具）。'
+              : '「派发 worker（实验性）」按最近一次装配清单 ' + lastPackId + ' 派发：实验性，结果卡回传工具面诊断（restrict 是否被调用、实际可见工具与 leaked）；真机实测 restrict 未改变可见工具，验收以 report.visible 为准。')),
         )
       }
 
@@ -1848,9 +2651,11 @@
           var dispatchRunning = dispatch !== null && dispatch.state === 'running'
           var dispatchSupported = !(data !== null && data !== undefined && data.dispatchSupported === false)
           var hasScenarios = selectedIds.length > 0 || (selections !== null && typeof selections.custom === 'string' && selections.custom.trim() !== '')
-          var dispatchDisabled = action.busy !== '' || !dispatchSupported || !hasScenarios || dispatchRunning
+          var forceMapDispatch = effectiveDelegateMode === 'force'
+          var dispatchDisabled = action.busy !== '' || !dispatchSupported || !hasScenarios || dispatchRunning || forceMapDispatch
           var dispatchHint = ''
-          if (!dispatchSupported) dispatchHint = '当前宿主不支持后台派单（缺少后台会话服务）。'
+          if (forceMapDispatch) dispatchHint = '「强制」档只接受按清单派发；可先切回关闭再拆地图。'
+          else if (!dispatchSupported) dispatchHint = '当前宿主不支持后台派单（缺少后台会话服务）。'
           else if (!hasScenarios) dispatchHint = '先在「场景」页选择场景或填写自定义场景，并保存。'
           else if (dispatchRunning) dispatchHint = '后台执行中…'
           else if (dispatch !== null && (dispatch.state === 'failed' || dispatch.state === 'timeout' || dispatch.state === 'lost')) dispatchHint = '上次没有成功，可以重试。'
@@ -1859,7 +2664,13 @@
             h('p', {}, h('strong', {}, '还没有工作流。')),
             h('p', {}, '点下面按钮让后台 agent 拆解并保存；不需要你新开会话，也不会打断当前对话。'),
             h('div', { className: 'gz-actions' },
-              h('button', { type: 'button', className: 'gz-btn gz-btn-primary', disabled: dispatchDisabled, onClick: onDispatch }, dispatchRunning ? '后台执行中…' : (dispatch === null ? '让 Agent 后台拆解' : '重新让 Agent 后台拆解')),
+              h('button', {
+                type: 'button',
+                className: 'gz-btn gz-btn-primary',
+                disabled: dispatchDisabled,
+                onClick: onDispatch,
+                title: forceMapDispatch ? '「强制」档只接受按清单派发；可先切回关闭再拆地图。' : undefined,
+              }, dispatchRunning ? '后台执行中…' : (dispatch === null ? '让 Agent 后台拆解' : '重新让 Agent 后台拆解')),
               dispatchHint === '' ? null : h('span', { className: 'gz-saved' }, dispatchHint),
             ),
           )
@@ -1938,10 +2749,195 @@
         )
       }
 
+      /** 一条清单摘要：标题/id/空清单徽标 + 阶段/工具/技能/体积/使用/最近使用。 */
+      function renderPackRow(pack, index) {
+        var stages = countOfValue(pack.stages)
+        if (stages === null) stages = countOfValue(pack.stageIds)
+        var tools = countOfValue(pack.tools)
+        var skills = countOfValue(pack.skills)
+        var usage = pack.usage === undefined ? undefined : pack.usage
+        var uses = packUsageCount(usage)
+        var lastUsed = packLastUsed(usage)
+        var bytes = bytesText(pack.bytes)
+        var empty = tools === 0 && skills === 0
+        var title = typeof pack.title === 'string' && pack.title !== '' ? pack.title : null
+        var id = typeof pack.id === 'string' && pack.id !== '' ? pack.id : null
+        var isRecent = recentPackId !== '' && id !== null && id === recentPackId
+        var rowPackId = id !== null ? id : ''
+        var createdAtText = formatTimestamp(pack.createdAt)
+        return h('article', { className: 'gz-pack-row' + (isRecent ? ' gz-pack-row-recent' : ''), key: 'pack-' + (id !== null ? id : String(index)) },
+          h('div', { className: 'gz-pack-head' },
+            h('h3', { className: 'gz-pack-title' },
+              title !== null ? title : h('span', { className: 'gz-pack-unknown', title: '服务端未返回该字段；未知不按 0 处理' }, '未知')),
+            h('span', { className: 'gz-pack-id' }, id !== null ? id : '未知'),
+            empty
+              ? h('span', { className: 'gz-pack-badge', 'data-tone': 'warn', title: '这份清单没有工具也没有技能，应用时只会导出空清单' }, '空清单')
+              : null,
+            isRecent
+              ? h('span', { className: 'gz-pack-badge', 'data-tone': 'recent', title: '最近一次生成 / 更新的清单' }, '最新')
+              : null,
+          ),
+          h('div', { className: 'gz-pack-meta' },
+            packMetaItem('stages', '阶段', stages),
+            packMetaItem('tools', '工具', tools),
+            packMetaItem('skills', '技能', skills),
+            packMetaItem('bytes', '体积', bytes),
+            packMetaItem('uses', '使用', uses === null ? null : String(uses) + ' 次', packUsageDetail(usage)),
+            packMetaItem('lastUsed', '最近使用', lastUsed),
+            packMetaItem('createdAt', '生成于', createdAtText === '' ? null : createdAtText),
+          ),
+          h('div', { className: 'gz-pack-actions' }, [
+            h('button', {
+              key: 'copy-brief',
+              type: 'button',
+              className: 'gz-btn',
+              disabled: briefCopy.busyId !== '',
+              onClick: function () {
+                onCopyBrief(pack)
+              },
+              title: '按这份清单生成执行简报并复制到剪贴板（只读，不写文件）',
+            }, briefCopy.busyId !== '' && briefCopy.busyId === rowPackId ? '正在生成执行简报…' : '复制执行简报'),
+            h('button', {
+              key: 'view-brief',
+              type: 'button',
+              className: 'gz-btn',
+              disabled: packView.busyId !== '',
+              onClick: function () {
+                onLoadBrief(pack)
+              },
+              title: '按这份清单加载结构化分项卡片（只读，不复制、不写文件）',
+            }, packView.busyId === rowPackId && rowPackId !== '' ? '加载分项…' : (packView.packId === rowPackId && rowPackId !== '' && packView.text !== '' ? '收起分项' : '查看分项')),
+            deleteArm.id === rowPackId && rowPackId !== ''
+              ? h('button', {
+                  key: 'delete-confirm',
+                  type: 'button',
+                  className: 'gz-btn gz-btn-danger',
+                  disabled: deleteArm.busy,
+                  onClick: function () {
+                    onDeletePack(pack)
+                  },
+                }, deleteArm.busy ? '删除中…' : '确认删除')
+              : null,
+            deleteArm.id === rowPackId && rowPackId !== ''
+              ? h('button', {
+                  key: 'delete-cancel',
+                  type: 'button',
+                  className: 'gz-btn',
+                  disabled: deleteArm.busy,
+                  onClick: function () {
+                    setDeleteArm({ id: '', busy: false })
+                  },
+                }, '取消')
+              : h('button', {
+                  key: 'delete-arm',
+                  type: 'button',
+                  className: 'gz-btn gz-btn-danger',
+                  disabled: deleteArm.busy,
+                  onClick: function () {
+                    if (rowPackId === '') {
+                      setBriefCopy({ busyId: '', message: '', error: '这份清单缺少 id，无法删除。' })
+                      return
+                    }
+                    setDeleteArm({ id: rowPackId, busy: false })
+                  },
+                  title: '删除会先建快照，可回滚；只删清单状态 / 提案 / 用量与导出的 packs/<id>.json，保留已安装 SKILL.md',
+                }, '删除'),
+          ]),
+          packView.packId === rowPackId && rowPackId !== '' && packView.error !== ''
+            ? h('p', { className: 'gz-pack-brief-error', role: 'alert' }, packView.error)
+            : null,
+          packView.packId === rowPackId && rowPackId !== '' && packView.text !== ''
+            ? renderBriefDetail(packView.text)
+            : null,
+        )
+      }
+
+      /**
+       * 第四屏「清单」：派单模式档位 + 清单摘要列表 + 口径注。数据只来自
+       * GET state；除档位保存外不做任何写操作。
+       */
+      function renderPacks() {
+        var mode = effectiveDelegateMode
+        var modeText = delegateModeText()
+        var saveText = delegateSave.message
+        var rows = sortedPackItems(packItems)
+        // B3：服务端 state.packs.total 是截断前的总数；缺失显示「未知」，不按 0。
+        var metaText = '未知'
+        if (packItems !== null) {
+          if (packTotal === null) {
+            metaText = '未知'
+          } else if (packTotal > rows.length) {
+            metaText = '最近 ' + String(rows.length) + ' / 共 ' + String(packTotal) + ' 份'
+          } else {
+            metaText = String(packTotal) + ' 份'
+          }
+        }
+        var listBody
+        if (packItems === null) {
+          listBody = h('div', { className: 'gz-empty' },
+            h('span', { className: 'gz-empty-icon' }, icon('info', 20)),
+            h('p', {}, h('strong', {}, '清单数据未知。')),
+            h('p', {}, '服务端 state 没有返回 packs 摘要；未知不按 0 处理，面板会继续每 3 秒刷新。'),
+          )
+        } else if (rows.length === 0) {
+          listBody = h('div', { className: 'gz-empty' },
+            h('span', { className: 'gz-empty-icon' }, icon('box', 20)),
+            h('p', {}, h('strong', {}, '还没有装配清单。')),
+            h('p', {}, '去工作流页生成装配清单：生成后这里会按创建时间倒序列出最近 10 份，并显示规模与使用次数。'),
+          )
+        } else {
+          listBody = h('div', { className: 'gz-pack-list' }, rows.map(renderPackRow))
+        }
+        return h('section', panelProps('packs'),
+          h('div', { className: 'gz-section' },
+            h('div', { className: 'gz-section-head' },
+              h('h2', { className: 'gz-section-title' }, '装配清单'),
+              h('span', { className: 'gz-meta' }, metaText),
+            ),
+            h('div', { className: 'gz-packs-mode' },
+              h('span', { className: 'gz-packs-mode-label', id: 'gz-delegate-mode-label' }, '派单模式'),
+              h('div', { className: 'gz-seg', role: 'group', 'aria-labelledby': 'gz-delegate-mode-label' },
+                DELEGATE_MODES.map(function (item) {
+                  var on = mode === item.id
+                  return h('button', {
+                    key: item.id,
+                    type: 'button',
+                    className: 'gz-seg-btn',
+                    'aria-pressed': on ? 'true' : 'false',
+                    disabled: delegateSave.busy,
+                    onClick: function () {
+                      onDelegateModeChange(item.id)
+                    },
+                  }, item.label)
+                }),
+              ),
+              h('span', { className: 'gz-packs-save', 'data-tone': delegateSave.tone, role: 'status', 'aria-live': 'polite' },
+                saveText !== '' ? saveText : '当前：' + modeText),
+            ),
+            h('p', { className: 'gz-packs-boundary' }, '边界：只对归置的派单入口生效；原生子代理不受影响。'),
+            h('p', { className: 'gz-hint' },
+              '关闭：归置的派单入口不强制带清单；强制：草稿与派发必须按清单走（未指定时取最近一份，解析不到会返回可读错误）。关闭不影响清单生成与展示。'),
+            listBody,
+            briefCopy.message === '' && briefCopy.error === ''
+              ? null
+              : h('p', {
+                  className: 'gz-packs-save',
+                  'data-tone': briefCopy.error !== '' ? 'err' : 'ok',
+                  role: 'status',
+                  'aria-live': 'polite',
+                }, briefCopy.error !== '' ? briefCopy.error : briefCopy.message),
+            h('p', { className: 'gz-packs-note' }, '删除先建快照（可回滚状态）：只删清单状态、提案、用量与导出的 packs/<id>.json，保留已安装 SKILL.md；已删的导出 JSON 需重新「应用」生成。'),
+            h('p', { className: 'gz-packs-note' }, '体积 = 清单 JSON 的字节数，不是上下文成本。'),
+            h('p', { className: 'gz-packs-note' }, '不统计 token 节省：工具可见量不变，归置不承诺节省 token。'),
+          ),
+        )
+      }
+
       function renderBody() {
         if (data === null && view.loading) return renderSkeleton()
         if (tab === 'scenarios') return renderScenarios()
         if (tab === 'map') return renderMap()
+        if (tab === 'packs') return renderPacks()
         return renderClean()
       }
 
