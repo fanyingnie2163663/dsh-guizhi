@@ -157,7 +157,7 @@ function createFakeHost(options = {}) {
       { name: 'grep', description: 'Search file contents', owner: '@deepseek-ai/dsh-tool-fs' },
       { name: 'stow_scan', description: 'Scan this host', owner: '@fanyingnie/dsh-guizhi' },
     ]
-  const plugins = options.plugins ?? [{ name: '@fanyingnie/dsh-guizhi', version: '0.3.0', source: 'patch' }]
+  const plugins = options.plugins ?? [{ name: '@fanyingnie/dsh-guizhi', version: '0.3.1', source: 'patch' }]
   const skills = options.skills ?? [{ name: 'brainstorming', source: 'user' }]
   const events =
     options.events ??
@@ -633,13 +633,13 @@ test('POST pack：stageIds 引用未知阶段返回 400，不写提案也不导�
   await assertNoPacksExport(home)
 })
 
-test('POST pack：生成 kind=pack 提案写入 proposals，不写 packs 文件，返回 {pack,proposal}', async () => {
+test('POST pack：生成 kind=pack 提案写入 proposals，不写 packs 文件，返回 {pack,proposal,existed}', async () => {
   const home = await mkdtemp(join(tmpdir(), 'guizhi-routes-pack-'))
   cleanup.push(home)
   const store = createFakeStore({ map: sampleMap(), proposals: sampleProposals() })
   const response = await call(makeDeps({ store, home }), ROUTE_PATHS.pack, { stageIds: ['understand'], title: '研发包' })
   assert.equal(response.status, 200, JSON.stringify(response.json))
-  assert.deepEqual(Object.keys(response.json).sort(), ['pack', 'proposal'], 'R-PACK：/pack 返回 {pack,proposal}，不再返回 path')
+  assert.deepEqual(Object.keys(response.json).sort(), ['existed', 'pack', 'proposal'], 'R-PACK：/pack 返回 {pack,proposal,existed}，不再返回 path')
   const { pack, proposal } = response.json
   assert.deepEqual(schemas.pack.validate(pack), { ok: true, errors: [] })
   assert.equal(pack.version, 1)
@@ -2380,6 +2380,40 @@ test('packUsage 五个计数点：pack→built、preview→previewed、apply→a
   assert.deepEqual(schemas.packUsage.validate(store.docs.get('packUsage')), { ok: true, errors: [] })
 })
 
+test('packUsage：失败/无关事件不计数（pack 派发 409/502、install 提案 preview/apply）', async () => {
+  const { pack, store } = packDispatchFixture()
+  store.docs.set('dispatch', { kind: 'pack', sessionId: 's-prev', requestId: 'r-prev', startedAt: NOW_ISO, state: 'running' })
+  const conflict = await call(makeDeps({ store, hostOptions: { adoptPlannedSessionId: true } }), ROUTE_PATHS.dispatch, {
+    kind: 'pack',
+    packId: pack.id,
+  })
+  assertFailure(conflict, 409, /执行中/)
+  assert.equal(usageRowOf(store, pack.id), undefined, '409 不得记 dispatched')
+
+  const failedFixture = packDispatchFixture()
+  const failed = await call(
+    makeDeps({ store: failedFixture.store, hostOptions: { adoptPlannedSessionId: true, promptDispatchError: 'agent busy' } }),
+    ROUTE_PATHS.dispatch,
+    { kind: 'pack', packId: failedFixture.pack.id },
+  )
+  assertFailure(failed, 502, /agent busy/)
+  assert.equal(usageRowOf(failedFixture.store, failedFixture.pack.id), undefined, '502 不得记 dispatched')
+
+  const installOnly = {
+    items: [{ id: 'install-web', kind: 'install', title: '安装联网插件', effect: '补齐联网能力', evidence: { source: 'catalog', refs: ['dsh-websearch'] } }],
+    generatedAt: NOW_ISO,
+  }
+  const installStore = createFakeStore({ proposals: installOnly })
+  const previewed = await call(makeDeps({ store: installStore }), ROUTE_PATHS.preview, { ids: ['install-web'] })
+  assert.equal(previewed.status, 200, JSON.stringify(previewed.json))
+  assert.equal(installStore.docs.has('packUsage'), false, 'install 提案 preview 不得计数')
+  const home = await mkdtemp(join(tmpdir(), 'guizhi-routes-usage-'))
+  cleanup.push(home)
+  const applied = await call(makeDeps({ store: installStore, home }), ROUTE_PATHS.apply, { ids: ['install-web'] })
+  assert.equal(applied.status, 200, JSON.stringify(applied.json))
+  assert.equal(installStore.docs.has('packUsage'), false, 'install 提案 apply 不得计数')
+})
+
 test('packUsage：POST pipeline 一次写 built + previewed（一键整理也计数）', async () => {
   const store = createFakeStore({ map: sampleMap() })
   const deps = makeDeps({ store, catalog: async () => ({ entries: [], stale: false, error: null }) })
@@ -2966,6 +3000,19 @@ test('POST pack（T13）：非法 capabilityIds → 400，且不写 packs / prop
   assert.deepEqual(store.writes, [], '非法 capabilityIds 不得写任何状态')
 })
 
+test('POST pack：响应 existed 反映是否覆盖同一确定性 id（面板据此显示新增/更新）', async () => {
+  const store = createFakeStore({ map: sampleMap() })
+  const deps = makeDeps({ store })
+  const first = await call(deps, ROUTE_PATHS.pack, { stageIds: ['understand'], title: '同标题同阶段' })
+  assert.equal(first.status, 200, JSON.stringify(first.json))
+  assert.equal(first.json.existed, false, '首次生成必须是新增')
+  const second = await call(deps, ROUTE_PATHS.pack, { stageIds: ['understand'], title: '同标题同阶段' })
+  assert.equal(second.status, 200, JSON.stringify(second.json))
+  assert.equal(second.json.pack.id, first.json.pack.id, '同标题 + 同阶段复用同一确定性 id')
+  assert.equal(second.json.existed, true, '同 id 再次生成必须是更新')
+  assert.equal(store.docs.get('packs').packs.length, 1, '更新不得新增第二份')
+})
+
 test('POST pack-delete：先快照再删 packs/提案/用量/导出 JSON；保留已安装技能，返回六字段', async () => {
   const { store, deps, packA, packB, exportedA, exportedB, skillPath } = await packDeleteFixture()
   const response = await call(deps, ROUTE_PATHS.packDelete, { packId: packA.id })
@@ -3071,6 +3118,32 @@ test('POST pack-delete：导出文件不存在 → 200 exportedFileDeleted=false
   assert.equal(response.json.proposalsRemoved, false)
   assert.equal(response.json.usageRemoved, true)
   assert.deepEqual(fixture.store.writes.map((write) => write.name), ['packs', 'packUsage'], '没有提案变更时不写 proposals')
+})
+
+test('POST pack-delete：packUsage 写失败 → 200 + warning，状态删除仍生效', async () => {
+  const fixture = await packDeleteFixture()
+  fixture.store.writeErrors.packUsage = 'disk boom'
+  const response = await call(fixture.deps, ROUTE_PATHS.packDelete, { packId: fixture.packA.id })
+  assert.equal(response.status, 200, JSON.stringify(response.json))
+  assert.equal(response.json.deleted, true)
+  assert.equal(response.json.usageRemoved, false)
+  assert.match(response.json.warnings.join('\n'), /删除装配清单用量记录失败/)
+  assert.deepEqual(fixture.store.docs.get('packs').packs.map((pack) => pack.id), [fixture.packB.id], '状态删除仍生效')
+  assert.ok(
+    fixture.store.docs.get('packUsage').items.some((row) => row.id === fixture.packA.id),
+    '用量写失败不得覆盖原用量文档',
+  )
+})
+
+test('POST pack-delete：导出文件删除抛错 → 200 + warning，状态删除仍生效', async () => {
+  const fixture = await packDeleteFixture()
+  await rm(fixture.exportedA, { force: true })
+  await mkdir(fixture.exportedA)
+  const response = await call(fixture.deps, ROUTE_PATHS.packDelete, { packId: fixture.packA.id })
+  assert.equal(response.status, 200, JSON.stringify(response.json))
+  assert.equal(response.json.exportedFileDeleted, false)
+  assert.match(response.json.warnings.join('\n'), /删除已导出的装配清单 JSON 文件失败/)
+  assert.deepEqual(fixture.store.docs.get('packs').packs.map((pack) => pack.id), [fixture.packB.id], '状态删除仍生效')
 })
 
 test('POST pack-delete：快照失败 → 500 SNAPSHOT_FAILED 且零写入', async () => {

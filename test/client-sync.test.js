@@ -82,8 +82,13 @@ test('client.js：SCENARIOS 六个 id/title 与 lib/scenarios.js 内置场景一
 
 test('client.js（F7/T13）：装配清单结果区区分新增/更新，不再渲染空路径', async () => {
   const source = await readClientSource()
-  assert.ok(source.includes('已更新装配清单') && source.includes('已生成装配清单'), '标题必须区分更新与新增')
+  assert.ok(
+    source.includes('已更新装配清单') && source.includes('已新增装配清单') && source.includes('已生成装配清单'),
+    '标题必须区分更新 / 新增 / 未知三态',
+  )
   assert.ok(source.includes('本次是更新，不是新增'), '同标题 + 同阶段必须明确是更新同一份，不是新增')
+  assert.ok(source.includes("typeof payload.existed === 'boolean'"), '结果卡必须使用服务端 existed 事实')
+  assert.equal(source.includes('packItems[packIndex].id === generatedPack.id'), false, '不得再用客户端缓存推断新增/更新')
   assert.ok(source.includes('清单标题'), '工作流操作区必须提供清单标题输入')
   assert.ok(source.includes('body: { stageIds: stageIds, capabilityIds: capabilityIds, title: title }'), '生成请求必须携带用户填写的标题与分项 capabilityIds')
   assert.ok(source.includes('setRecentPackId(generatedPack.id)'), '生成/更新后必须记住最新清单 id 以高亮该行')
@@ -944,9 +949,12 @@ test('client.js（T13/T14 查看分项）：清单行「查看分项」POST brie
   assert.ok(handler.includes("apiRequest('brief'"), '查看分项必须复用 brief 路由')
   assert.ok(handler.includes("method: 'POST'"), 'brief 必须 POST')
   assert.ok(handler.includes('body: { packId: packId }'), 'body 必须带 packId')
-  for (const phrase of ['这份清单缺少 id，无法查看分项。', '分项为空：服务端没有返回 text。', '加载分项失败：', '…（已截断）', 'chars.length > 3000']) {
+  for (const phrase of ['这份清单缺少 id，无法查看分项。', '分项为空：服务端没有返回 text。', '加载分项失败：']) {
     assert.ok(handler.includes(phrase), '查看分项缺少「' + phrase + '」')
   }
+  assert.ok(handler.includes('text: text'), '服务端文本必须原样渲染（≤3000 硬上限由服务端保证）')
+  assert.equal(handler.includes('chars.length > 3000'), false, '面板不得二次截断（与 lib/brief.js 重复的规则必须删除）')
+  assert.ok(source.includes("if (line.indexOf('…（') === 0) { detail.truncated = true; continue }"), '面板必须按服务端截断标记显示「文本已截断」')
   assert.ok(handler.includes("if (packView.packId === packId && packView.text !== '')"), '再次点击必须收起分项（只读、不重复请求）')
   const row = clientBlock(source, 'function renderPackRow(pack, index) {', '      /**', 'renderPackRow')
   assert.ok(row.includes("'查看分项'"), '按钮文案必须是「查看分项」')
