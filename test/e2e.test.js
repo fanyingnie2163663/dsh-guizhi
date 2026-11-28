@@ -83,7 +83,7 @@ const TOOL_ROWS = [
 ]
 
 const PLUGIN_ROWS = [
-  { name: '@fanyingnie/dsh-guizhi', version: '0.3.0', source: 'patch' },
+  { name: '@fanyingnie/dsh-guizhi', version: '0.3.1', source: 'patch' },
   { name: 'dsh-ops', version: '0.5.6', source: 'npm' },
   { name: 'dsh-better-sidebar', source: 'patch' },
 ]
@@ -334,7 +334,7 @@ test('e2e：scan → 场景 → 地图 → 缺口 → 包 → 预览 → 应用 
   const expectedPack = buildPack({ map, stageIds, title: packTitle })
   const packResponse = await call(ROUTE_PATHS.pack, { stageIds, title: packTitle })
   assert.equal(packResponse.status, 200, JSON.stringify(packResponse.json))
-  assert.deepEqual(Object.keys(packResponse.json).sort(), ['pack', 'proposal'], 'R-PACK：/pack 返回 {pack,proposal}')
+  assert.deepEqual(Object.keys(packResponse.json).sort(), ['existed', 'pack', 'proposal'], 'R-PACK：/pack 返回 {pack,proposal,existed}')
   const pack = packResponse.json.pack
   const packProposal = packResponse.json.proposal
   assert.deepEqual(packWithoutTimestamp(pack), packWithoutTimestamp(expectedPack))

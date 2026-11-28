@@ -7,11 +7,11 @@
 <p align="center"><b>看清你装了什么，按你的工作流归置成可交接的装配清单与软派单载荷。</b></p>
 
 <p align="center">
-  <a href="https://github.com/fanyingnie2163663/dsh-guizhi/actions"><img src="https://img.shields.io/badge/tests-620%20passing-2ea44f" alt="tests"></a>
+  <a href="https://github.com/fanyingnie2163663/dsh-guizhi/actions"><img src="https://img.shields.io/badge/tests-624%20passing-2ea44f" alt="tests"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A524.9-339933" alt="node">
   <img src="https://img.shields.io/badge/DSH-%E2%89%A50.2.2-4d6bfe" alt="dsh">
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="license">
-  <img src="https://img.shields.io/badge/status-v0.3.0-8b5cf6" alt="status">
+  <img src="https://img.shields.io/badge/status-v0.3.1-8b5cf6" alt="status">
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@
 
 ## 参与与支持
 
-- **欢迎 PR**：bug 修复、文档修正、新的场景与公共目录源，以及 [状态与已知限制](#状态与已知限制) 里 v1.1 backlog 的任何一项都欢迎。较大的改动建议先开 issue 对一下方向；提交前跑一遍 `node --test test/*.test.js`（620 个测试），保持全绿。
+- **欢迎 PR**：bug 修复、文档修正、新的场景与公共目录源，以及 [状态与已知限制](#状态与已知限制) 里 v1.1 backlog 的任何一项都欢迎。较大的改动建议先开 issue 对一下方向；提交前跑一遍 `node --test test/*.test.js`（624 个测试），保持全绿。
 - **点个 Star**：如果归置帮你理清了插件、工具和技能，欢迎给 [fanyingnie2163663/dsh-guizhi](https://github.com/fanyingnie2163663/dsh-guizhi) 点个 ⭐。对这类小工具来说，star 是「继续维护」最直接的信号，也能让更多需要它的人发现它。
 - **反馈问题**：用 [GitHub Issues](https://github.com/fanyingnie2163663/dsh-guizhi/issues) 提，附上 DSH 版本、`node -v`、复现步骤和截图更好；真机验收清单见 [`docs/DEMO.md`](docs/DEMO.md) §4。
 
@@ -125,7 +125,7 @@
 
 要求：DSH Desktop `≥ 0.2.2`（开发基线 `0.2.2-rc.5`）、Node `≥ 24.9`。
 
-npm：<https://www.npmjs.com/package/@fanyingnie/dsh-guizhi>（当前 `0.3.0`，仍属 0.x 早期版本，接口与界面可能变化）。
+npm：<https://www.npmjs.com/package/@fanyingnie/dsh-guizhi>（当前 `0.3.1`，仍属 0.x 早期版本，接口与界面可能变化）。
 
 <details>
 <summary><b>方式一：GUI（推荐）</b></summary>
@@ -255,7 +255,7 @@ dsh plugin --profile <profile> add @fanyingnie/dsh-guizhi
 
 ### HTTP 路由
 
-共 **17 条路由**（2 条 GET + 15 条 POST）：`GET /api/guizhi/state`（含派生 `advice` 精简建议视图；本轮新增 `settings`、`packs.items`（≤10 条摘要）与截断前总数 `packs.total`、`latestPack`） · `POST /api/guizhi/settings`（body `{ delegate: { mode: 'off' | 'force' } }`；非法 400 `SETTINGS_INVALID`；只允许人从面板 / HTTP 改，不提供 agent 写工具） · 生成 body 为 `{ stageIds, title, capabilityIds? }`（`capabilityIds` 可选：只保留命中的能力点、未选阶段丢弃，未知 id / 过滤后无分项 400） · 删除 body 为 `{ packId }`（先建快照 tag=`delete-pack`；返回 `{ deleted, packId, snapshotId, proposalsRemoved, usageRemoved, exportedFileDeleted }` + 可选 `warnings`；缺 / 非法 packId 400 `PACK_ID_INVALID`、未知 400 `PACK_NOT_FOUND`、packs / 提案不可用 400 `PACKS_INVALID` / `PROPOSALS_INVALID`；已装技能保留） · 其余 14 条 POST：`POST /api/guizhi/{scan,scenarios,map,pack,pack-delete,gaps,preview,apply,rollback,draft,brief,dispatch,sources,pipeline}` · `GET /api/guizhi/pipeline/status`（仅本机 loopback，按插件内围栏拒绝远端）。应用 body 为 `{ ids, installSkill? }`（缺省 `false` 只导出装配清单；非布尔 400 `INSTALL_SKILL_INVALID`）；草稿 body 为 `{ kind: 'dispatch', packId? }`（`packId` 非法 / 不存在 400；强制档可省略、取最近一份，无清单 400 `PACK_REQUIRED`）；简报 body 为 `{ packId? }`（**关闭档必须显式 `packId`**，缺失 400 `PACK_ID_REQUIRED`；强制档可省略取最近一份，无清单 400 `PACK_REQUIRED`；响应 `{ packId, title, mode, text }`，`text` ≤3000 Unicode 码点）；派发 body 为 `{ kind: 'map' | 'pack', packId?, task? }`（`kind='pack'` 必填 `packId`，强制档可省略取最近一份；`task` 仅 `kind='pack'`、最长 2000 Unicode 码点、`kind='map'` 携带 400 `TASK_ONLY_FOR_PACK`；响应含 `toolFaceApplied` / `toolFace`（`report.visible` 为 restrict 后实测可见工具，真机实测 67/67、未缩减；取不到时 null）/ `warnings`；缺 `sessionController` / `sessionQuery` 时 503；强制档 `kind='map'` 400 `FORCE_REQUIRES_PACK`）。
+共 **17 条路由**（2 条 GET + 15 条 POST）：`GET /api/guizhi/state`（含派生 `advice` 精简建议视图；本轮新增 `settings`、`packs.items`（≤10 条摘要）与截断前总数 `packs.total`、`latestPack`） · `POST /api/guizhi/settings`（body `{ delegate: { mode: 'off' | 'force' } }`；非法 400 `SETTINGS_INVALID`；只允许人从面板 / HTTP 改，不提供 agent 写工具） · 生成 body 为 `{ stageIds, title, capabilityIds? }`（`capabilityIds` 可选：只保留命中的能力点、未选阶段丢弃，未知 id / 过滤后无分项 400；响应 `{ pack, proposal, existed }`，`existed=true` 表示覆盖同一确定性 id 的旧清单——面板据此显示「已更新」，不再用轮询缓存推断） · 删除 body 为 `{ packId }`（先建快照 tag=`delete-pack`；返回 `{ deleted, packId, snapshotId, proposalsRemoved, usageRemoved, exportedFileDeleted }` + 可选 `warnings`；缺 / 非法 packId 400 `PACK_ID_INVALID`、未知 400 `PACK_NOT_FOUND`、packs / 提案不可用 400 `PACKS_INVALID` / `PROPOSALS_INVALID`；已装技能保留） · 其余 14 条 POST：`POST /api/guizhi/{scan,scenarios,map,pack,pack-delete,gaps,preview,apply,rollback,draft,brief,dispatch,sources,pipeline}` · `GET /api/guizhi/pipeline/status`（仅本机 loopback，按插件内围栏拒绝远端）。应用 body 为 `{ ids, installSkill? }`（缺省 `false` 只导出装配清单；非布尔 400 `INSTALL_SKILL_INVALID`）；草稿 body 为 `{ kind: 'dispatch', packId? }`（`packId` 非法 / 不存在 400；强制档可省略、取最近一份，无清单 400 `PACK_REQUIRED`）；简报 body 为 `{ packId? }`（**关闭档必须显式 `packId`**，缺失 400 `PACK_ID_REQUIRED`；强制档可省略取最近一份，无清单 400 `PACK_REQUIRED`；响应 `{ packId, title, mode, text }`，`text` ≤3000 Unicode 码点）；派发 body 为 `{ kind: 'map' | 'pack', packId?, task? }`（`kind='pack'` 必填 `packId`，强制档可省略取最近一份；`task` 仅 `kind='pack'`、最长 2000 Unicode 码点、`kind='map'` 携带 400 `TASK_ONLY_FOR_PACK`；响应含 `toolFaceApplied` / `toolFace`（`report.visible` 为 restrict 后实测可见工具，真机实测 67/67、未缩减；取不到时 null）/ `warnings`；缺 `sessionController` / `sessionQuery` 时 503；强制档 `kind='map'` 400 `FORCE_REQUIRES_PACK`）。
 
 ### 实验性：worker 派发与工具面诊断（S3）
 
@@ -312,7 +312,7 @@ $DSH_HOME/skills/stow-<id>/SKILL.md   # 高级（可选）勾选安装技能时 
 
 ```bash
 pnpm install                    # 仅 yaml 运行时依赖
-node --test test/*.test.js      # 620 个测试
+node --test test/*.test.js      # 624 个测试
 node --check client.js lib/*.js # 语法检查（无构建步骤）
 ```
 
@@ -326,9 +326,9 @@ test/          node:test：单元 + 路由 + HTTP 适配 + e2e
 
 ## 状态与已知限制
 
-- **v0.3.0 已发布（2026-11-29）**：620/620 测试通过（含 S2「技能安装 opt-in」「按 pack 生成派单草稿」、S3 实验性「worker 派发 + 工具面诊断」、S4 第四屏「清单」、派单档位「关闭 / 强制」、`packUsage` 使用计数与 `stow_dispatch.task`，T8–T11 的 `stow_brief` 只读执行简报、清单行「复制执行简报」与技能安装降级为「高级（可选）」草稿，以及 T13/T14 的装配清单**生成范围分项裁剪**（`capabilityIds`）、第 12 个工具 `stow_pack_delete`（可回滚删除）、清单行「查看分项」与「删除」二次确认；S1–S4 / T8–T16 改动已随 `v0.3.0` 提交（`v1` 合并到 `main`，tag `v0.3.0`）；npm `0.3.0` 为 0.x 早期版本）。
-- **2026-11-28 外部代码审查（GitHub 6 仓库）**：dsh-guizhi 报告 1×P1 + 4×P2 + 6×P3（审查快照为 commit a77934f / v0.2.0，未含本轮 S4 改动）。**已修**：P1 面板写路由 CSRF / 围栏回退（`lib/http.js`：同源 + JSON Content-Type + 围栏拒绝终局）、P3 `stow_status.usageUnknown` 零工具口径、P3 路由数量注释；测试 560→618（含审查修复、T8–T11 与 T13–T15；当前 **620/620**）。**待排期**：P2（catalog 拉取边界 / 总超时 / 重定向、preview 指纹不覆盖导出内容、dispatch 终态仍轮询读会话、回滚台账 realpath）、P3 原子写重复实现等。
-- **2026-11-29 发布前代码审查（Brooks-Lint，PR Review）**：对 0.3.0 工作区改动（18 改 + 5 新，约 4 千行）做服务端 / 前端 / 测试文档三路审查。**已修**：①`capabilityIds` 全选与省略在「零能力点阶段」上不等价（会静默丢阶段级工具 / 技能并改变 pack id，导致同标题再生成变成新增而非 upsert）；②`pack-delete` 快照之后写状态失败不返回 `snapshotId`（半删状态无法回滚）；③`stow_dispatch.packId` 工具描述把 off 档写成可省略（实际缺失返回 400 `PACK_ID_INVALID`）；④面板档位保存成功到下一次 state 确认之间仍按旧档位渲染（高亮与派发闸门短暂矛盾）；⑤删除成功漏展示服务端 `warnings` / `exportedFileDeleted`；⑥「查看分项」把「…等共 N 个」溢出标记当成工具名。同步修正注释与文档漂移（路由计数注释 / DNS-rebinding 注释 / 面板验收状态 / 工具计数），新增 2 条回归用例（620/620）。**未修（记录为已知限制）**：计数失败分支与 pack-delete best-effort 失败路径的测试仍偏薄；`packUsage` 读-改-写无锁（设计上接受单用户假设）；client-sync 的表达式级断言较脆。
+- **v0.3.1 已发布（2026-11-29）**：624/624 测试通过（含 S2「技能安装 opt-in」「按 pack 生成派单草稿」、S3 实验性「worker 派发 + 工具面诊断」、S4 第四屏「清单」、派单档位「关闭 / 强制」、`packUsage` 使用计数与 `stow_dispatch.task`，T8–T11 的 `stow_brief` 只读执行简报、清单行「复制执行简报」与技能安装降级为「高级（可选）」草稿，以及 T13/T14 的装配清单**生成范围分项裁剪**（`capabilityIds`）、第 12 个工具 `stow_pack_delete`（可回滚删除）、清单行「查看分项」与「删除」二次确认；S1–S4 / T8–T16 改动随 `v0.3.0` 提交，发布前审查与 0.3.1 补齐随 `v0.3.1` 提交（`v1` 合并到 `main`，tag `v0.3.0` / `v0.3.1`）；npm `0.3.1` 为 0.x 早期版本）。
+- **2026-11-28 外部代码审查（GitHub 6 仓库）**：dsh-guizhi 报告 1×P1 + 4×P2 + 6×P3（审查快照为 commit a77934f / v0.2.0，未含本轮 S4 改动）。**已修**：P1 面板写路由 CSRF / 围栏回退（`lib/http.js`：同源 + JSON Content-Type + 围栏拒绝终局）、P3 `stow_status.usageUnknown` 零工具口径、P3 路由数量注释；测试 560→618（含审查修复、T8–T11 与 T13–T15；当前 **624/624**）。**待排期**：P2（catalog 拉取边界 / 总超时 / 重定向、preview 指纹不覆盖导出内容、dispatch 终态仍轮询读会话、回滚台账 realpath）、P3 原子写重复实现等。
+- **2026-11-29 发布前代码审查（Brooks-Lint，PR Review）**：对 0.3.0 工作区改动（18 改 + 5 新，约 4 千行）做服务端 / 前端 / 测试文档三路审查。**已修**：①`capabilityIds` 全选与省略在「零能力点阶段」上不等价（会静默丢阶段级工具 / 技能并改变 pack id，导致同标题再生成变成新增而非 upsert）；②`pack-delete` 快照之后写状态失败不返回 `snapshotId`（半删状态无法回滚）；③`stow_dispatch.packId` 工具描述把 off 档写成可省略（实际缺失返回 400 `PACK_ID_INVALID`）；④面板档位保存成功到下一次 state 确认之间仍按旧档位渲染（高亮与派发闸门短暂矛盾）；⑤删除成功漏展示服务端 `warnings` / `exportedFileDeleted`；⑥「查看分项」把「…等共 N 个」溢出标记当成工具名。同步修正注释与文档漂移（路由计数注释 / DNS-rebinding 注释 / 面板验收状态 / 工具计数），新增 2 条回归用例（620/620）。**0.3.1 补齐（2026-11-29）**：残留 4 项已全部处理——补 4 条回归用例（pack 派发 409/502 与 install 提案不计数、pack-delete 两条 best-effort 失败路径）至 624/624；`/pack` 响应新增 `existed` 服务端事实，面板不再用 ≤10 条 / ≤3s 的轮询缓存推断「已新增 / 已更新」，缺失时显示三态「未知」；删除面板里与 `lib/brief.js` 重复的 3000 码点二次截断死分支（client-sync 曾把它锁成契约）。**仍记录**：`packUsage` 读-改-写无锁（设计上接受单用户假设）；client-sync 仍有少量表达式级断言；真机 UI 项 not-run（见下）。
 - **冗余精简建议（v1.1 先行项）**：`capability.suggestion` 可选字段 + `GET /api/guizhi/state.advice` 派生视图；地图没写建议时按证据与扫描用量自动归纳（用量未知不写成 0，0 次不代表无用），只建议、不自动停用/卸载任何东西。
 - **「装配清单」v1 的真实能力**：`packs/<id>.json` 是 JSON 声明（阶段 / 工具 / 技能 / 建议）；**v1 的 pack 仍是声明 + 软派单**，应用默认只导出它。**技能安装是高级（可选）草稿（S2 opt-in，T9 收进高级折叠区）**：默认只导出 JSON（默认交接产物）；展开「高级（可选）」并勾选后才会把非空清单编译成 `$DSH_HOME/skills/stow-<id>/SKILL.md`（含工作流阶段 / 能力点、建议工具与技能、执行步骤与验收清单；frontmatter 默认 `disable-model-invocation: true`，**不会被模型自动加载**，要启用需手改 + 新会话 / 重启；可回滚）。**不安装插件、不改 profile、不改变工具可见性**；「一键整理」到预览即止，不会替用户应用。真机检测（修复前）：写入后当前会话技能列表未刷新（32→32）；已加入 skills.invalidateCache() 刷新修复（待重启复验）。S3 的 worker 派发会调用 restrict 并回传工具面诊断，真机实测可见工具未缩减（67/67），不承诺隔离 / 严格 N / token 收益。
 - **按 pack 生成派单草稿（S2）**：`stow_draft` 可选 `packId`；有值时从 `packs` 状态生成父→子结构化软载荷（标题、阶段 / 能力点、建议工具 / 技能、执行步骤、验收清单，固定句说明「只使用上述工具/技能；这是软约束」）。它只是文本：不删工具 schema、不改变 worker 实际可见工具；S3 的 worker 派发会调用 restrict 并回传工具面诊断，真机实测未改变可见工具（67/67），不承诺隔离 / 严格 N / token 收益。

@@ -70,7 +70,7 @@
    */
   var PANEL_ORDER = 20
   /** The only version constant in the browser half. */
-  var PLUGIN_VERSION = '0.3.0'
+  var PLUGIN_VERSION = '0.3.1'
   var STYLE_MARKER = 'data-guizhi-style'
   /** Document-relative API prefix (never root-absolute; see module header). */
   var API_BASE = 'api/guizhi/'
@@ -1229,18 +1229,12 @@
         }, function (payload) {
           var generatedPack =
             payload !== null && typeof payload === 'object' && payload.pack !== null && typeof payload.pack === 'object' ? payload.pack : null
-          var existed = false
+          // 新增/更新是服务端的事实（runPack 在写盘前判定），不再拿 ≤3s / ≤10 条的
+          // 客户端缓存推断；字段缺失时保持三态「未知」，不猜成新增。
+          var existed = payload !== null && typeof payload === 'object' && typeof payload.existed === 'boolean' ? payload.existed : null
           if (generatedPack !== null && typeof generatedPack.id === 'string' && generatedPack.id !== '') {
             setLastPackId(generatedPack.id)
             setRecentPackId(generatedPack.id)
-            if (packItems !== null) {
-              for (var packIndex = 0; packIndex < packItems.length; packIndex += 1) {
-                if (packItems[packIndex] !== null && typeof packItems[packIndex] === 'object' && packItems[packIndex].id === generatedPack.id) {
-                  existed = true
-                  break
-                }
-              }
-            }
           }
           setResult({ kind: 'pack', payload: payload, existed: existed, title: title })
         })
@@ -2034,10 +2028,11 @@
           var pack = payload.pack !== null && typeof payload.pack === 'object' ? payload.pack : {}
           var packWarnCount = Array.isArray(payload.warnings) ? payload.warnings.length : 0
           var packExisted = result.existed === true
+          var packKnown = result.existed === true || result.existed === false
           var generatedTitle = typeof result.title === 'string' && result.title !== '' ? result.title : '装配清单'
           var generatedRows = payload !== null && payload.pack !== null && typeof payload.pack === 'object' && Array.isArray(payload.pack.rows) ? payload.pack.rows : []
           var generatedStages = Array.isArray(pack.stageIds) ? pack.stageIds.length : 0
-          return resultCard(packWarnCount > 0 ? 'warn' : 'info', (packExisted ? '已更新装配清单' : '已生成装配清单') + '（等待预览/应用）', [
+          return resultCard(packWarnCount > 0 ? 'warn' : 'info', (packExisted ? '已更新装配清单' : (packKnown ? '已新增装配清单' : '已生成装配清单')) + '（等待预览/应用）', [
             h('p', { className: 'gz-result-meta' },
               'id ' + String(pack.id || '') +
               '；工具 ' + String(Array.isArray(pack.tools) ? pack.tools.length : 0) + ' 个' +
@@ -2048,7 +2043,9 @@
             h('p', { className: 'gz-hint' }, '去「清单」页点「查看分项」可查看每个能力点的执行简报（只读，不派发）。'),
             h('p', { className: 'gz-result-meta' }, packExisted
               ? '「' + generatedTitle + '」已存在（同一标题 + 同一组阶段 = 同一个 pack id），本次是更新，不是新增；要新增一份请改标题。'
-              : '已新增「' + generatedTitle + '」；之后同标题 + 同阶段会继续更新这一份。'),
+              : (packKnown
+                ? '已新增「' + generatedTitle + '」；之后同标题 + 同阶段会继续更新这一份。'
+                : '已生成「' + generatedTitle + '」；服务端未返回新增/更新标识，可稍后在清单页确认。')),
             h('div', { className: 'gz-actions gz-actions-flush' },
               h('button', { type: 'button', className: 'gz-btn', onClick: function () { setTab('packs') } }, '在清单页查看（已高亮）'),
             ),
@@ -2260,7 +2257,7 @@
         updateScopeExcluded(keys, selected)
       }
 
-      /** 清单行「查看分项」：POST brief 取文本，解析成阶段→能力点卡片后行内展开 / 收起（≤3000 码点，滚动区由 CSS 限制）。 */
+      /** 清单行「查看分项」：POST brief 取文本，解析成阶段→能力点卡片后行内展开 / 收起（服务端 ≤3000 码点并自带截断说明，面板原样渲染，滚动区由 CSS 限制）。 */
       function onLoadBrief(pack) {
         var packId = pack !== null && typeof pack === 'object' && typeof pack.id === 'string' ? pack.id : ''
         if (packId === '') {
@@ -2280,9 +2277,10 @@
               setPackView({ busyId: '', packId: packId, text: '', error: '分项为空：服务端没有返回 text。' })
               return
             }
-            var chars = Array.from(text)
-            var shown = chars.length > 3000 ? chars.slice(0, 3000).join('') + '…（已截断）' : text
-            setPackView({ busyId: '', packId: packId, text: shown, error: '' })
+            // 服务端已有 3000 码点硬上限，并在文本里写自己的截断说明；
+            // parseBriefDetail 把该说明转成「文本已截断」徽标。面板不得二次截断：
+            // 重复实现同一规则会漂移，还可能把服务端标记本身截掉。
+            setPackView({ busyId: '', packId: packId, text: text, error: '' })
           })
           .catch(function (error) {
             setPackView({ busyId: '', packId: packId, text: '', error: '加载分项失败：' + errorText(error) })
