@@ -263,7 +263,7 @@ prompt 至少携带：
 ?? ACCEPTANCE_HANDOFF_2026-11-30.md
 ?? NEXT_SESSION_HANDOFF.md
 ?? attachment-code-question.png
-?? docs/assets/acceptance-p0-20261130/
+（验收截图未入库：含本机工作区/会话名称，已按隐私要求从仓库与 git 历史移除）
 ?? p0-context.png
 ?? progress-feedback.png
 ?? progress-steps-feedback.png

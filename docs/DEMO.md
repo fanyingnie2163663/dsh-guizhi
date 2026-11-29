@@ -234,7 +234,7 @@
 | pipeline 失败路径 | **DSH 未执行；用户自测（自报通过，2026-11-30）** | DSH 未在生产 profile 硬造失败；用户另行在本机安全构造并自测（仓库未收录日志，见 §4.6） |
 | DevTools 控制台 | **DSH 未执行；用户自测（自报通过，2026-11-30）** | DSH 未打开 DevTools；用户另行检查（用户自报无新增 error／warning，仓库未收录截图，见 §4.6） |
 
-截图：`docs/assets/acceptance-p0-20261130/02-pipeline-done-apply-enabled.png`、`03-apply-applied-2-items.png`、`04-rollback-restored-true.png`、`05-rollback-second-idempotent.png`、`06-gaps-invalidates-preview-apply-disabled.png`、`07-second-pipeline-after-old-preview.png`。原计划的 01 禁用态截图未保存，06 已覆盖另一禁用态证据。
+截图：本轮验收截图含本机工作区/会话名称，按隐私要求**未入库**，并已从仓库与 git 历史中移除；场景与步骤以本节文字为准（原计划 01 禁用态截图当时未保存，06 曾覆盖另一禁用态证据）。
 
 **结论：DSH 侧 PARTIAL——核心 P0「一键整理 → 本次预览 → 直接应用 → 回滚」真实宿主 PASS，旧预览不会被误应用；pipeline 失败路径与 DevTools 控制台 DSH 未执行，后由用户于 2026-11-30 自测（用户自报通过，见 §4.6）。** 真机 50–60s 是整条 pipeline 的面板耗时，不能与 §3 的无宿主近似 240ms 扫描耗时直接等同。
 

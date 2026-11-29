@@ -20,9 +20,9 @@ untracked：
 - `NEXT_SESSION_HANDOFF.md`（上一轮实现交接，保留）
 - `p0-context.png`（来源/证明范围未核实，**不得作为验收证据**）
 - `scripts/verify.cjs`
-- `docs/assets/acceptance-p0-20261130/`（本次 DSH 真机验收截图 6 张）
+- 本轮验收截图（含本机工作区/会话名称）：**未入库**，并已按隐私要求从仓库与 git 历史移除
 
-禁止：`git reset` / `rebase` / `push`；回退 `d7decad` 或 `1848de0`；清理上述未跟踪文件（尤其验收截图）。
+禁止：`git reset` / `rebase` / `push`；回退 `d7decad` 或 `1848de0`；清理上述未跟踪文件。验收截图含本机工作区/会话名称，勿再入库。
 
 ## 2. DSH 真机验收（已完成）
 
@@ -40,14 +40,7 @@ untracked：
 
 **not-run：** pipeline 失败路径（未安全构造，不伪造）；DevTools 控制台（未打开）。
 
-**截图（`docs/assets/acceptance-p0-20261130/`）：**
-- `02-pipeline-done-apply-enabled.png`（一键整理完成、应用可用）
-- `03-apply-applied-2-items.png`（应用 2 条）
-- `04-rollback-restored-true.png`（回滚）
-- `05-rollback-second-idempotent.png`（重复回滚）
-- `06-gaps-invalidates-preview-apply-disabled.png`（旧预览失效、应用禁用）
-- `07-second-pipeline-after-old-preview.png`（旧预览后再一键整理）
-- 原计划的 `01-before-pipeline-apply-disabled.png` 附件对象丢失未保存；06 已覆盖禁用态证据。
+**截图（未入库）：** 本轮验收截图含本机工作区/会话名称，按隐私要求未入库，并已从仓库与 git 历史移除（步骤与结果以本节文字为准；原计划 01 禁用态截图当时未保存）。
 
 **附带发现（不阻塞 P0，建议 Kimi 复核）：**
 - 真机一键整理约 50–60s，与 DEMO 中「无宿主近似 240ms」差距大，建议补入真机记录。
@@ -100,7 +93,7 @@ untracked：
 失败路径结果：not-run（未安全构造，不伪造）
 回滚及重复回滚结果：apply 快照回滚 restored:true；重复回滚仍 true 无报错；pipeline 快照回滚后 9 个状态文件 + 2 个导出与验收前逐字节一致
 控制台／警告：面板无错误/警告卡；DevTools 控制台未检查（not-run）
-截图：docs/assets/acceptance-p0-20261130/02–07（01 附件对象丢失未保存）
+截图：未入库（含本机工作区/会话名称，已从仓库与 git 历史移除；01 当时未保存）
 未执行项与遗留问题：pipeline 失败路径 not-run；DevTools 控制台 not-run；验收产生的 3 个快照目录保留作证据
 验收结论：PARTIAL（核心 P0 链路 PASS；失败路径/控制台 not-run）
 ```
