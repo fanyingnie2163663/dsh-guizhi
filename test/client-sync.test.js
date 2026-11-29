@@ -163,6 +163,94 @@ test('client.js（一键整理）：按钮、pipeline 路由与结果摘要（�
   )
 })
 
+test('client.js（快捷整理）：顶部主流程复用 pipeline/apply，技能安装勾选控制一键应用', async () => {
+  const source = await readClientSource()
+  const quick = clientBlock(source, 'function renderQuickPipeline(hasMap) {', 'function renderMapActions() {', '顶部快速整理')
+  assert.ok(quick.includes("result.kind === 'pipeline' && hasPreview"), '一键应用只能由本次 pipeline 成功结果与有效预览共同解锁')
+  assert.ok(quick.includes("id: 'gz-quick-pipeline-run'"), '顶部必须有一键整理按钮')
+  assert.ok(quick.includes("id: 'gz-quick-pipeline-apply'"), '成功后必须出现一键应用按钮')
+  assert.ok(quick.includes("id: 'gz-quick-install-skill'"), '一键应用旁必须出现技能安装勾选框')
+  assert.ok(quick.includes('checked: installSkill') && quick.includes('onChange: onInstallSkillChange'), '快捷勾选框必须复用现有 installSkill 状态')
+  assert.ok(quick.includes('disabled: busy || !installSkill'), '未勾选安装技能时一键应用必须禁用')
+  assert.ok(quick.includes('onClick: onPipeline') && quick.includes('onClick: onApply'), '两个按钮必须复用现有状态链处理器')
+  assert.ok(quick.includes('disabled: busy || !hasMap'), '没有工作流时不得发起 pipeline')
+  assert.equal(quick.includes('apiRequest('), false, '快捷区不得另造请求或自动应用分支')
+
+  const pipeline = clientBlock(source, 'function onPipeline() {', 'function onGaps()', 'onPipeline')
+  assert.ok(pipeline.includes('setInstallSkill(false)'), '每次一键整理都必须重置技能安装勾选，不能沿用上轮选择')
+  const apply = clientBlock(source, 'function onApply() {', 'function onSnapshotChange', 'onApply')
+  assert.ok(apply.includes('installSkill: installSkill === true'), '一键应用必须沿用 installSkill 请求参数')
+  assert.ok(apply.includes('setInstallSkill(false)'), '应用成功后应回到默认不安装')
+
+  const actions = clientBlock(source, 'function renderMapActions() {', 'function renderMap() {', '完整工作流操作区')
+  assert.equal(actions.includes('onClick: onPipeline'), false, '下方高级操作区不得重复放置一键整理')
+  assert.ok(actions.includes('onClick: onApply'), '完整操作区仍保留普通应用入口')
+  assert.ok(actions.includes("disabled: busy || preview === null || typeof preview !== 'object' || !Array.isArray(preview.items), onClick: onApply"), '普通应用不得被技能安装勾选禁用')
+
+  const map = clientBlock(source, 'function renderMap() {', '/** 一条清单摘要', '工作流页')
+  const headingAt = map.indexOf("renderSectionHead('工作流'")
+  const quickAt = map.indexOf('renderQuickPipeline(stages.length > 0)')
+  const progressAt = map.indexOf('renderPipelineProgress()')
+  const bodyAt = map.indexOf('body,')
+  assert.ok(headingAt >= 0 && quickAt > headingAt && progressAt > quickAt && bodyAt > progressAt, '快捷整理与进度必须位于工作流标题之后、阶段内容之前')
+})
+
+test('client.js（禁用态）：主按钮禁用时降级为中性样式，不再以主色误导可点', async () => {
+  const rule = '.gz-btn-primary:disabled{border-color:var(--gz-border-soft);background:var(--gz-hover);color:var(--gz-text-3);opacity:1;filter:none;box-shadow:none;cursor:not-allowed}'
+  const source = await readClientSource()
+  assert.ok(source.includes(rule), '真实客户端：禁用的一键应用不得保留主按钮蓝底，须降级为中性禁用样式')
+  const preview = await readFile(new URL('docs/ui-preview.html', ROOT), 'utf8')
+  assert.ok(preview.includes(rule), '静态预览必须同步禁用主按钮样式')
+})
+
+test('client.js（查缺补漏）：合并后的提案不得统称安装提案', async () => {
+  const source = await readClientSource()
+  const gaps = clientBlock(source, "if (result.kind === 'gaps') {", "if (result.kind === 'pack') {", '查缺补漏结果卡')
+  assert.ok(gaps.includes("'查缺补漏：' + String(gapItems.length) + ' 条提案'"), '结果卡标题必须使用中性提案计数')
+  assert.equal(gaps.includes('条安装提案'), false, '保留的 pack 提案不得被误标为安装提案')
+})
+
+test('client.js（P0 预览同步）：旧预览按时失效，pipeline 可直接写入同源预览', async () => {
+  const source = await readClientSource()
+  const invalidate = clientBlock(source, 'function invalidatePreview() {', '/** One-click chain', 'invalidatePreview')
+  assert.ok(invalidate.includes('setPreview(null)'), 'invalidatePreview 必须清空 preview')
+
+  const pipeline = clientBlock(source, 'function onPipeline() {', 'function onGaps()', 'onPipeline')
+  const busyGuardAt = pipeline.indexOf("if (action.busy !== '') return")
+  const invalidateAt = pipeline.indexOf('invalidatePreview()')
+  const requestAt = pipeline.indexOf("apiRequest('pipeline'")
+  assert.ok(busyGuardAt >= 0 && invalidateAt > busyGuardAt && invalidateAt < requestAt, 'onPipeline 必须在请求开始前作废旧预览')
+  const itemsGuardAt = pipeline.indexOf('Array.isArray(payload.preview.items)')
+  const previewWriteAt = pipeline.indexOf('setPreview(payload.preview)')
+  assert.ok(itemsGuardAt >= 0 && previewWriteAt > itemsGuardAt, '仅当 preview.items 为数组时才写入 pipeline 预览')
+  assert.ok(pipeline.includes('setRecentPackId(payload.pack.id)'), 'pipeline 成功后必须记录最新清单 id')
+  const failureAt = pipeline.indexOf('}, function (error) {')
+  assert.ok(failureAt > previewWriteAt, '必须能定位 pipeline 失败分支')
+  assert.equal(pipeline.slice(failureAt).includes('setPreview('), false, '失败分支不得重新写回已作废的旧预览')
+
+  const successHandlers = [
+    ['function onGaps() {', 'function onPackTitleChange', 'onGaps'],
+    ['function onPack() {', 'function onPreview()', 'onPack'],
+    ['function onDeletePack(pack) {', 'function renderMapActions() {', 'onDeletePack'],
+    ['function onRollback() {', 'function onDraft()', 'onRollback'],
+  ]
+  for (const [startMarker, endMarker, label] of successHandlers) {
+    const handler = clientBlock(source, startMarker, endMarker, label)
+    assert.ok(handler.includes('invalidatePreview()'), label + ' 成功后必须作废旧预览')
+  }
+})
+
+test('client.js（P0 预览同步）：无可用 items 时禁用应用，保留可读错误', async () => {
+  const source = await readClientSource()
+  const actions = clientBlock(source, 'function renderMapActions() {', 'function renderMap()', 'renderMapActions')
+  assert.ok(
+    actions.includes("disabled: busy || preview === null || typeof preview !== 'object' || !Array.isArray(preview.items), onClick: onApply"),
+    'busy、preview 为 null/非对象或 items 非数组时都必须禁用应用按钮',
+  )
+  const apply = clientBlock(source, 'function onApply() {', 'function onSnapshotChange', 'onApply')
+  assert.ok(apply.includes('请先点「预览变更」，再按预览的条目应用'), 'onApply 必须保留无可用预览时的可读错误')
+})
+
 test('client.js（技能安装 opt-in）：工作流操作区有安装复选框，默认不勾选', async () => {
   const source = await readClientSource()
   assert.ok(source.includes('var installSkillHook = useState(false)'), '勾选状态默认必须是 false（opt-in）')
@@ -276,14 +364,66 @@ test('client.js（按钮一致性）：工作流按钮与 onPack 动作文案统
   assert.ok(source.slice(packStart, packEnd).includes("runAction('生成装配清单'"), 'onPack 的忙碌文案必须与按钮一致')
 })
 
-test('client.js（一键整理进度）：轮询 pipelineStatus 并渲染圆环百分比', async () => {
+test('client.js（一键整理进度）：真实状态驱动宽屏步骤条与窄屏圆环', async () => {
   const source = await readClientSource()
-  assert.ok(source.includes("apiRequest('pipelineStatus'"))
-  assert.ok(source.includes('renderPipelineProgress'))
-  assert.ok(source.includes('strokeDashoffset'))
-  assert.ok(source.includes('gz-ring-value'))
-  assert.ok(source.includes("data-state"))
-  assert.ok(source.includes('一键整理进度 '))
+  assert.ok(source.includes("apiRequest('pipeline/status')"), '状态地址必须与服务端 /api/guizhi/pipeline/status 对齐')
+  assert.equal(source.includes("apiRequest('pipelineStatus')"), false, '不得再请求不存在的 camelCase 状态地址')
+  const start = source.indexOf('function onPipeline() {')
+  const end = source.indexOf('function onGaps()', start)
+  assert.ok(start >= 0 && end > start, '必须能定位 onPipeline')
+  const block = source.slice(start, end)
+  const postAt = block.indexOf("var pipelineRequest = apiRequest('pipeline'")
+  const firstPollAt = block.indexOf('\n        pollPipelineProgress()')
+  assert.ok(postAt >= 0 && firstPollAt > postAt, '发起本次 POST 后必须立即开始第一次轮询')
+  assert.ok(block.includes('setTimeout(pollPipelineProgress, 150)'), '上一次请求返回后再安排下一次轮询')
+  assert.equal(block.includes('setInterval'), false, '状态轮询不得重叠')
+  assert.ok(block.includes("progress.status === 'running'"), '不得把上一轮 done/failed 状态闪到本轮进度上')
+  assert.ok(block.includes('stopPipelinePolling()'), 'POST 完成后必须停止轮询')
+
+  const progress = clientBlock(source, 'function renderPipelineProgress() {', '/** Dispatch status line', '响应式进度')
+  assert.ok(progress.includes('strokeDashoffset') && progress.includes('gz-ring-value'), '窄屏圆环回退必须保留')
+  assert.ok(progress.includes("className: 'gz-progress-track-fill', style: { width: String(percent) + '%' }"), '横向填充只能使用真实 percent')
+  for (const [id, label] of [['scan', '检查扫描'], ['gaps', '查缺补漏'], ['pack', '生成清单'], ['preview', '预览变更']]) {
+    assert.ok(progress.includes("{ id: '" + id + "', label: '" + label + "' }"), '必须固定显示阶段 ' + id)
+  }
+  assert.ok(progress.includes("itemState === 'skip' ? '已复用'"), '复用扫描必须显示为已完成语义')
+  assert.ok(progress.includes("state === 'done' && (itemState === 'pending' || itemState === 'running')"), 'done 时必须收敛所有阶段')
+  assert.ok(progress.includes('一键整理进度 '))
+  assert.ok(source.includes('@container gz (max-width:620px)'), '空间不足时必须切换紧凑视图')
+  assert.ok(source.includes('.gz-progress-ring,.gz-progress-list{display:none}'), '宽屏应隐藏圆环与旧步骤列表')
+  assert.ok(source.includes('.gz-progress-track{display:none}'), '窄屏应隐藏横向轨道')
+  assert.ok(source.includes('.gz-progress-ring{display:flex}') && source.includes('.gz-progress-list{display:flex}'), '窄屏应恢复圆环和紧凑步骤列表')
+  assert.ok(source.includes('transition:width 240ms var(--gz-ease)'), '真实百分比变化需要可感知的横向过渡')
+  assert.ok(source.includes('@media (prefers-reduced-motion:reduce)'), '必须保留减少动画设置')
+
+  const preview = await readFile(new URL('docs/ui-preview.html', ROOT), 'utf8')
+  assert.ok(preview.includes('class="gz-progress-track-fill" style="width:100%"'), '静态预览必须展示完成态横向填充')
+  for (const id of ['scan', 'gaps', 'pack', 'preview']) {
+    assert.ok(preview.includes('data-step="' + id + '"'), '静态预览必须包含阶段 ' + id)
+  }
+  assert.ok(preview.includes('data-state="skip"') && preview.includes('已复用'), '静态预览必须展示扫描复用态')
+})
+
+test('静态预览：技能勾选、AI 安装／删除授权与复位均有可测入口', async () => {
+  const preview = await readFile(new URL('docs/ui-preview.html', ROOT), 'utf8')
+  assert.ok(preview.includes('.gz-quick-skill-optin{flex:1 1 240px;min-width:0}'), '静态预览必须同步快捷勾选布局')
+  assert.ok(preview.includes('<input id="gz-quick-install-skill" type="checkbox">'), '顶部勾选默认必须为 false')
+  assert.ok(preview.includes('<input id="gz-install-skill" type="checkbox">'), '高级区必须有可联动的同状态复选框')
+  assert.ok(preview.includes('id="gz-quick-pipeline-apply" data-demo-action="静态预览不执行真实应用" title="先勾选「应用时安装工作流技能」" disabled'), '一键应用默认禁用')
+  assert.ok(preview.includes('function setDemoInstallSkill(checked)'), '两个复选框必须共用同步函数')
+  assert.ok(preview.includes('quickApply.disabled=!checked'), '勾选状态必须直接控制一键应用')
+  assert.ok(preview.includes("document.getElementById('gz-quick-pipeline-run').addEventListener('click',function(){setDemoInstallSkill(false)})"), '重新一键整理必须复位勾选')
+  assert.ok(preview.includes("quickApply.addEventListener('click',function(){setDemoInstallSkill(false)})"), '示例应用后必须复位勾选')
+  assert.ok(preview.includes('id="gz-normal-apply" data-demo-action="静态预览不执行真实应用；普通应用只导出清单"'), '普通应用保留独立可用入口')
+  assert.ok(preview.includes('id="gz-source-scout"') && preview.includes('让 AI 查缺补漏'))
+  assert.ok(preview.includes('<input id="gz-source-install-allowed" type="checkbox">'), 'AI 安装授权默认关闭')
+  assert.ok(preview.includes('静态示例：只演示查缺补漏派单入口，未联网、未创建后台会话、未安装或保存目录源。'), '查缺补漏反馈不得冒充真实派发')
+  assert.ok(preview.includes('静态示例：只演示已授权安装的派单入口，未联网、未创建后台会话、未安装或删除任何内容；授权已复位。'))
+  assert.ok(preview.includes('<input id="gz-quick-prune-allow-delete" type="checkbox">'), 'AI 删除授权默认关闭')
+  assert.ok(preview.includes('id="gz-quick-prune" title="先勾选「允许 AI 删除（本次）」" disabled'), '一键精简默认禁用')
+  assert.ok(preview.includes('function setDemoPruneDelete(checked)') && preview.includes('quickPrune.disabled=!checked'))
+  assert.ok(preview.includes('未创建后台会话、未删除任何内容；授权已复位。'))
+  assert.equal(preview.includes('quickApplyConfirmed'), false, '不得引入额外预览确认状态')
 })
 
 test('client.js（目录源）：工作流页可填目录源并保存', async () => {
@@ -294,6 +434,53 @@ test('client.js（目录源）：工作流页可填目录源并保存', async ()
   assert.ok(source.includes('目录源 URL'))
   assert.ok(source.includes('推荐源'))
   assert.ok(source.includes('保存目录源'))
+})
+
+test('client.js（AI 查缺补漏）：可检索多类候选，安装授权仅本次且不自动打开会话', async () => {
+  const source = await readClientSource()
+  const sources = clientBlock(source, 'function renderSources() {', '/** Opt-in: install', '目录源区域')
+  assert.ok(sources.includes("id: 'gz-source-scout'"), '目录源旁必须有 AI 查缺补漏按钮')
+  assert.ok(sources.includes('让 AI 查缺补漏'))
+  assert.ok(sources.includes('onClick: onDispatchSources'))
+  assert.ok(sources.includes('busy || sourceScoutRunning || !sourceScoutSupported'), '派发中、后台 running、宿主不支持时都必须禁用')
+  assert.ok(sources.includes('当前宿主不支持后台派单（缺少后台会话服务）'), '宿主不支持时必须给出可读原因')
+  assert.ok(sources.includes("id: 'gz-source-install-allowed'"))
+  assert.ok(sources.includes('checked: sourceInstallAllowed'))
+  assert.ok(sources.includes('允许安装核验通过的候选（本次）'))
+
+  const handler = clientBlock(source, 'function onDispatchSources() {', '/**\n       * S3: dispatch', 'AI 查缺补漏派单')
+  assert.ok(handler.includes("runAction('AI 查缺补漏派单'"), '动作名只能确认派单，不能提前宣称搜索或安装完成')
+  assert.ok(handler.includes("apiRequest('dispatch', { method: 'POST', body: { kind: 'sources', allowInstall: allowInstall } })"))
+  assert.ok(handler.includes('setResult({ kind: \'dispatchSources\', payload: payload, allowInstall: allowInstall })'))
+  assert.ok(handler.includes('setSourceInstallAllowed(false)'), '成功派单后必须收回本次安装授权')
+  assert.equal(handler.includes("apiRequest('sources'"), false, '研究派单不得保存目录源')
+  assert.equal(handler.includes('saveSource'), false)
+  assert.equal(handler.includes('openSession'), false, '派单后不得自动打开或切换会话')
+
+  const label = clientBlock(source, 'function dispatchLabel(dispatch) {', 'function onDispatch()', '派单状态文案')
+  assert.ok(label.includes("? 'AI 查缺补漏 · '"))
+  assert.ok(source.includes("result.kind === 'dispatchSources'") && source.includes('AI 查缺补漏已派单'))
+  const status = clientBlock(source, 'function renderDispatchStatus() {', '/** Warning list', '后台状态区')
+  assert.ok(status.includes('onClick: function () { onOpenDispatchSession(dispatch.sessionId) }'), '只能在显式点击时打开后台会话')
+})
+
+test('client.js（AI 一键精简）：删除授权默认关闭、仅本次，派单不等于删除完成', async () => {
+  const source = await readClientSource()
+  const quick = clientBlock(source, 'function renderQuickPipeline(hasMap) {', 'function renderMapActions() {', '快速精简区')
+  assert.ok(quick.includes("id: 'gz-quick-prune-allow-delete'"))
+  assert.ok(quick.includes('checked: allowAiDelete'))
+  assert.ok(quick.includes('允许 AI 删除（本次）'))
+  assert.ok(quick.includes('disabled: pruneControlsDisabled || !allowAiDelete'), '未授权时一键精简必须禁用')
+  assert.ok(quick.includes('onClick: onDispatchPrune'))
+
+  const handler = clientBlock(source, 'function onDispatchPrune() {', '/**\n       * S3: dispatch', 'AI 一键精简派单')
+  assert.ok(handler.includes('if (!allowAiDelete)'), '处理器仍须再次检查授权')
+  assert.ok(handler.includes("apiRequest('dispatch', { method: 'POST', body: { kind: 'prune', allowDelete: true } })"))
+  assert.ok(handler.includes("setResult({ kind: 'dispatchPrune', payload: payload })"))
+  assert.ok(handler.includes('setAllowAiDelete(false)'), '成功派单后必须收回本次删除授权')
+  assert.equal(handler.includes('openSession'), false, '精简派单不得自动切换会话')
+  assert.ok(source.includes("dispatch.kind === 'prune'") && source.includes("? 'AI 一键精简 · '"))
+  assert.ok(source.includes('AI 一键精简已派单') && source.includes('不代表已经删除'))
 })
 
 test('client.js（推荐源）：预置源只填入输入框，不自动保存、不主动请求', async () => {

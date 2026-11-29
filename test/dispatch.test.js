@@ -3,9 +3,13 @@ import assert from 'node:assert/strict'
 import {
   DISPATCH_KIND_MAP,
   DISPATCH_KIND_PACK,
+  DISPATCH_KIND_PRUNE,
+  DISPATCH_KIND_SOURCES,
   allowedToolsForPack,
   buildMapPrompt,
   buildPackWorkerPrompt,
+  buildPrunePrompt,
+  buildSourceScoutPrompt,
   createDispatchRecord,
   deriveDispatchState,
   describeDispatch,
@@ -90,9 +94,80 @@ const PACK = {
   requirements: { appliesAt: 'manual', ownSession: false },
 }
 
-test('DISPATCH_KIND_* 常量：map 保持原值，新增 pack', () => {
+test('DISPATCH_KIND_* 常量：map/pack 保持原值，sources/prune 是面板独立类型', () => {
   assert.equal(DISPATCH_KIND_MAP, 'map')
   assert.equal(DISPATCH_KIND_PACK, 'pack')
+  assert.equal(DISPATCH_KIND_SOURCES, 'sources')
+  assert.equal(DISPATCH_KIND_PRUNE, 'prune')
+})
+
+test('buildSourceScoutPrompt：携带场景、缺漏与当前目录，默认要求联网实访和只读边界', () => {
+  const text = buildSourceScoutPrompt({
+    selections: { selected: ['dev'], custom: '  给研发团队做内部工具  ' },
+    map: { stages: [{ id: 'understand', title: '理解需求', capabilities: [{ id: 'read-code', title: '读代码' }, { id: 'web-search', title: '联网搜索', status: 'missing' }] }] },
+    sources: { url: '  https://example.com/catalog.json  ' },
+  })
+  for (const phrase of [
+    '研发（dev）',
+    '给研发团队做内部工具',
+    '理解需求：读代码、联网搜索',
+    '理解需求 / 联网搜索',
+    'https://example.com/catalog.json',
+    '目录源、插件或技能',
+    '插件市场或公开仓库',
+    '实际访问每个候选',
+    '{ format: 1, plugins: [...] }',
+    'format 必须是数值 1',
+    'plugins 必须是数组',
+    '返回 1–3 个候选',
+    '实际访问结果',
+    '能确认的条目或版本信息',
+    '匹配理由',
+    '来源与供应链风险',
+    '找不到就明确说找不到',
+    '不自动保存目录源',
+    '不安装插件或技能',
+    '不写文件',
+    '不改 profile',
+    '不调用任何写入工具',
+  ]) assert.ok(text.includes(phrase), 'sources prompt 缺少「' + phrase + '」：\n' + text)
+})
+
+test('buildSourceScoutPrompt：空场景和空地图也可研究，明确标记缺失上下文', () => {
+  const text = buildSourceScoutPrompt()
+  assert.ok(text.includes('内置场景：无'))
+  assert.ok(text.includes('自定义需求：无'))
+  assert.ok(text.includes('尚未保存工作流地图'))
+  assert.ok(text.includes('## 当前目录源（仅作线索）\n- 未配置'))
+  assert.ok(text.includes('只返回候选建议'))
+})
+
+test('buildSourceScoutPrompt：allowInstall=true 才开放本次安装，仍要求宿主能力和回读', () => {
+  const text = buildSourceScoutPrompt({ allowInstall: true })
+  for (const phrase of ['## 本次授权：允许安装', '宿主现有的插件／技能安装能力', '不得运行候选提供的安装脚本', '不手写 profile', '只读回读确认实际结果', '不自动保存目录源']) {
+    assert.ok(text.includes(phrase), '授权安装 prompt 缺少「' + phrase + '」')
+  }
+  assert.equal(text.includes('## 只读边界'), false)
+  assert.equal(text.includes('不安装插件或技能'), false)
+})
+
+test('buildPrunePrompt：默认只读，携带冗余建议、真实扫描和保守判断边界', () => {
+  const text = buildPrunePrompt({
+    selections: { selected: ['dev'], custom: '内部工具' },
+    scan: SCAN,
+    map: { stages: [{ title: '交付', capabilities: [{ title: '笔记', status: 'redundant', suggestion: '保留现有笔记技能' }] }] },
+  })
+  for (const phrase of ['研发（dev）', '内部工具', '插件：31', '交付 / 笔记：保留现有笔记技能', '用量未知不等于 0', '依赖不明', '归置自身', '未获得删除授权', '不调用任何写入工具']) {
+    assert.ok(text.includes(phrase), '只读精简 prompt 缺少「' + phrase + '」')
+  }
+  assert.equal(text.includes('## 本次授权：允许删除'), false)
+})
+
+test('buildPrunePrompt：allowDelete=true 才允许本次删除，禁止绕过并需回读', () => {
+  const text = buildPrunePrompt({ allowDelete: true })
+  for (const phrase of ['## 本次授权：允许删除', '宿主现有的卸载／删除能力', '不手改 profile', '不用通用 shell', '没有安全的宿主删除能力', '只读回读确认', '实际删除／跳过／失败结果']) {
+    assert.ok(text.includes(phrase), '授权精简 prompt 缺少「' + phrase + '」')
+  }
 })
 
 test('allowedToolsForPack：去重、排除空串/非字符串，不自动加入 run_code', () => {

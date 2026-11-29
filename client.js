@@ -70,7 +70,7 @@
    */
   var PANEL_ORDER = 20
   /** The only version constant in the browser half. */
-  var PLUGIN_VERSION = '0.3.1'
+  var PLUGIN_VERSION = '0.4.0'
   var STYLE_MARKER = 'data-guizhi-style'
   /** Document-relative API prefix (never root-absolute; see module header). */
   var API_BASE = 'api/guizhi/'
@@ -103,6 +103,8 @@
     { id: 'packs', title: '清单' },
   ]
 
+  var TAB_ICONS = { clean: 'layers', scenarios: 'sparkles', map: 'grid', packs: 'box' }
+
   /** One inline icon per scenario chip (stroke SVGs, no external assets). */
   var SCENARIO_ICONS = {
     content: 'pen',
@@ -111,6 +113,15 @@
     research: 'search',
     office: 'briefcase',
     daily: 'sun',
+  }
+
+  var SCENARIO_DETAILS = {
+    content: '写作、改写与内容发布',
+    design: '界面、图形与视觉资产',
+    dev: '编码、调试与项目交付',
+    research: '搜索、整理与形成结论',
+    office: '文档、表格与日常协作',
+    daily: '个人事务与效率管理',
   }
 
   /**
@@ -251,6 +262,300 @@
     ],
     dot: [['circle', { cx: 12, cy: 12, r: 3.2, fill: 'currentColor', stroke: 'none' }]],
   }
+
+  var PANEL_REFINEMENT_CSS = `
+
+/* Quiet workbench refresh: hierarchy first, decoration second. */
+.gz-root{
+  --gz-fb-bg:oklch(.985 .004 255);--gz-fb-card:oklch(1 0 0);--gz-fb-text:oklch(.25 .025 260);
+  --gz-fb-text-2:oklch(.46 .03 260);--gz-fb-text-3:oklch(.58 .025 260);
+  --gz-fb-border:oklch(.78 .025 260 / .72);--gz-fb-border-soft:oklch(.86 .018 260 / .72);
+  --gz-fb-hover:oklch(.94 .012 255);--gz-fb-accent:oklch(.55 .19 262);--gz-fb-accent-ink:oklch(.985 .004 255);
+  --gz-fb-focus:oklch(.55 .19 262);--gz-fb-ok:oklch(.52 .14 150);--gz-fb-warn:oklch(.57 .14 65);--gz-fb-danger:oklch(.55 .19 25);
+  --gz-accent-soft:color-mix(in oklab,var(--gz-accent) 9%,var(--gz-card-bg));
+  width:100%;max-width:1120px;margin:0 auto;padding:28px 32px 0;
+  font:14px/1.6 var(--dsw-font-family,"Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif);
+  letter-spacing:.002em;
+}
+.gz-root ::selection{background:var(--gz-accent-soft);color:var(--gz-text)}
+.gz-head{gap:10px;padding-bottom:20px;border-bottom:0}
+.gz-brandbar{gap:16px}
+.gz-brand{gap:12px}
+.gz-brand-mark{width:40px;height:40px;border-radius:12px;background:var(--gz-accent-soft);color:var(--gz-accent);border:1px solid color-mix(in oklab,var(--gz-accent) 18%,transparent);box-shadow:none}
+.gz-brand-mark .gz-ico{width:20px;height:20px}
+.gz-brand-text{gap:9px}
+.gz-title{font-size:24px;font-weight:700;letter-spacing:-.025em}
+.gz-wordmark{padding:0;border:0;font-size:10px;font-weight:650;letter-spacing:.18em;color:var(--gz-text-3)}
+.gz-head-actions{gap:14px}
+.gz-sys{padding:0;border:0;background:transparent;font-size:11.5px}
+.gz-sys-dot{width:6px;height:6px}
+.gz-sys-ready .gz-sys-dot,.gz-sys-loading .gz-sys-dot,.gz-sys-error .gz-sys-dot{box-shadow:none}
+.gz-sub{max-width:70ch;font-size:12.5px;line-height:1.65;color:var(--gz-text-2)}
+.gz-sub-note{color:var(--gz-text-3)}
+.gz-navrow{position:sticky;top:0;z-index:4;flex-wrap:nowrap;gap:24px;padding:0;border-bottom:1px solid var(--gz-border-soft);background:var(--gz-bg)}
+.gz-tabs{flex:0 1 440px;gap:0;padding:0;border:0;border-radius:0;background:transparent}
+.gz-tab{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:12px 8px 13px;border-radius:0;font-size:13px;font-weight:550;color:var(--gz-text-3);transition:color 160ms var(--gz-ease)}
+.gz-tab .gz-ico{opacity:.85}
+.gz-tab:hover{color:var(--gz-text);background:transparent}
+.gz-tab:focus-visible{outline-offset:-3px;border-radius:6px}
+.gz-tab-on{color:var(--gz-accent);font-weight:650}
+.gz-tab-ind{top:auto;bottom:-1px;height:2px;border:0;border-radius:2px;background:var(--gz-accent);box-shadow:none;transition:transform 180ms var(--gz-ease)}
+.gz-badges{gap:16px;margin-left:auto}
+.gz-badge{gap:5px;padding:0;border:0;background:transparent;font-size:11px;color:var(--gz-text-3)}
+.gz-badge-num{font-size:12.5px;font-weight:650;color:var(--gz-text-2)}
+.gz-body{gap:16px;padding:26px 0 18px}
+.gz-panel{gap:18px;animation:gz-refresh-enter 180ms var(--gz-ease)}
+.gz-section{gap:18px}
+.gz-section-head{align-items:flex-start;gap:16px}
+.gz-section-heading{display:flex;flex-direction:column;gap:4px;min-width:0}
+.gz-section-title{font-size:20px;line-height:1.35;font-weight:680;letter-spacing:-.015em}
+.gz-section-description{margin:0;max-width:68ch;font-size:12.5px;line-height:1.65;color:var(--gz-text-2)}
+.gz-meta{padding-top:4px;font-size:11.5px;white-space:nowrap}
+.gz-cards{gap:12px}
+.gz-card{gap:9px;padding:18px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg);box-shadow:0 1px 2px oklch(.25 .025 260 / .025)}
+.gz-card::before{display:none}
+.gz-card:hover{border-color:var(--gz-border);background:var(--gz-card-bg)}
+.gz-card-top{gap:8px}
+.gz-card-icon{order:2;width:28px;height:28px;margin-left:auto;border-radius:8px;background:var(--gz-accent-soft);color:var(--gz-accent)}
+.gz-card-icon .gz-ico{width:15px;height:15px}
+.gz-card-label{font-size:12px;font-weight:550;color:var(--gz-text-2)}
+.gz-card-num{font-size:34px;line-height:1.05;font-weight:690;letter-spacing:-.035em}
+.gz-card-hint{font-size:11.5px;line-height:1.5;color:var(--gz-text-3)}
+.gz-card[data-tone=warn] .gz-card-num{color:var(--gz-text)}
+.gz-card[data-tone=warn] .gz-card-icon{background:color-mix(in oklab,var(--gz-warn) 10%,var(--gz-card-bg));color:var(--gz-warn)}
+.gz-note{padding:10px 12px;border-color:color-mix(in oklab,var(--gz-warn) 22%,transparent);background:color-mix(in oklab,var(--gz-warn) 5%,var(--gz-card-bg));font-size:12px}
+.gz-table-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.gz-table-heading{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.gz-table-title{margin:0;font-size:14px;font-weight:650;color:var(--gz-text)}
+.gz-table-count{font-size:11.5px;color:var(--gz-text-3);font-variant-numeric:tabular-nums}
+.gz-search{position:relative;display:block;flex:0 1 280px;min-width:190px}
+.gz-search>.gz-ico{position:absolute;z-index:1;left:12px;top:50%;transform:translateY(-50%);color:var(--gz-text-3);pointer-events:none}
+.gz-search .gz-input{padding-left:35px;padding-right:12px;min-height:38px;background:var(--gz-card-bg)}
+.gz-table-card{border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg)}
+.gz-table-scroll{max-height:56vh}
+.gz-table{font-size:13px}
+.gz-table th{padding:12px 16px;font-size:10.5px;font-weight:650;letter-spacing:.06em;color:var(--gz-text-3);background:var(--gz-card-bg)}
+.gz-table td{padding:12px 16px}
+.gz-tool-name{font-size:12.5px;font-weight:550}
+.gz-owner-chip{max-width:230px;padding:2px 7px;border:0;border-radius:6px;background:var(--gz-hover);font-size:10.5px;line-height:1.55}
+.gz-usage{justify-content:flex-end;min-width:126px}
+.gz-usage-bar{flex:0 1 76px;height:5px;background:var(--gz-hover)}
+.gz-usage-fill{opacity:.9}
+.gz-usage-num{font-size:12.5px;color:var(--gz-text)}
+.gz-unknown{padding:1px 0;border:0;background:transparent;font-size:11.5px}
+.gz-empty{padding:30px 24px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg);font-size:13px}
+.gz-empty-compact{padding:24px}
+.gz-empty-icon{width:40px;height:40px;border-radius:12px;background:var(--gz-accent-soft);color:var(--gz-accent)}
+.gz-hint{font-size:11.5px;line-height:1.65}
+.gz-scenario-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gz-scenario-grid .gz-chip{position:relative;justify-content:flex-start;align-items:flex-start;gap:11px;min-height:92px;padding:16px;border-color:var(--gz-border-soft);border-radius:12px;background:var(--gz-card-bg);color:var(--gz-text);text-align:left;box-shadow:none;transition:border-color 160ms var(--gz-ease),background-color 160ms var(--gz-ease),transform 120ms var(--gz-ease)}
+.gz-scenario-grid .gz-chip:hover{border-color:var(--gz-border);background:var(--gz-card-bg);color:var(--gz-text)}
+.gz-scenario-grid .gz-chip:active{transform:scale(.99)}
+.gz-scenario-grid .gz-chip-icon{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 auto;border-radius:8px;background:var(--gz-hover);color:var(--gz-text-2)}
+.gz-scenario-grid .gz-chip-copy{display:flex;flex-direction:column;gap:3px;min-width:0;padding-right:10px}
+.gz-chip-title{font-size:13.5px;font-weight:620;line-height:1.45}
+.gz-chip-detail{font-size:11px;line-height:1.55;color:var(--gz-text-3)}
+.gz-scenario-grid .gz-chip-on{border-color:var(--gz-accent);background:var(--gz-accent-soft);color:var(--gz-text);box-shadow:0 0 0 1px color-mix(in oklab,var(--gz-accent) 18%,transparent)}
+.gz-scenario-grid .gz-chip-on .gz-chip-icon{background:color-mix(in oklab,var(--gz-accent) 13%,var(--gz-card-bg));color:var(--gz-accent)}
+.gz-scenario-grid .gz-chip-check{position:absolute;top:12px;right:12px;color:var(--gz-accent)}
+.gz-field{gap:8px;margin-top:2px}
+.gz-field-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.gz-field-label{font-size:12.5px;font-weight:620;color:var(--gz-text)}
+.gz-input{padding:10px 12px;border-color:var(--gz-border-soft);border-radius:10px;background:var(--gz-card-bg);font-size:13px;line-height:1.6}
+.gz-input:hover{border-color:var(--gz-border)}
+.gz-input-inline{min-height:36px;padding:7px 10px;font-size:12px}
+.gz-counter{font-size:11px}
+.gz-btn{min-height:36px;padding:8px 14px;border-color:var(--gz-border-soft);border-radius:9px;background:var(--gz-card-bg);font-size:12.5px;font-weight:570;box-shadow:0 1px 1px oklch(.25 .025 260 / .025);transition:background-color 150ms var(--gz-ease),border-color 150ms var(--gz-ease),color 150ms var(--gz-ease),transform 100ms var(--gz-ease)}
+.gz-btn:hover:not(:disabled){border-color:var(--gz-border);background:var(--gz-hover)}
+.gz-btn-primary{border-color:var(--gz-accent);background:var(--gz-accent);color:var(--gz-accent-ink);font-weight:650;box-shadow:none}
+.gz-btn-primary:hover:not(:disabled){border-color:var(--gz-accent);background:var(--gz-accent);filter:brightness(1.04)}
+.gz-btn-primary:disabled{border-color:var(--gz-border-soft);background:var(--gz-hover);color:var(--gz-text-3);opacity:1;filter:none;box-shadow:none;cursor:not-allowed}
+.gz-actions-flush{padding-top:16px;border-top:1px solid var(--gz-border-soft)}
+.gz-saved{font-size:11.5px;line-height:1.65;color:var(--gz-text-2)}
+.gz-map-meta{margin-top:-8px;font-size:12px;color:var(--gz-text-2)}
+.gz-timeline{gap:16px}
+.gz-stage{gap:12px;padding:0}
+.gz-stage-marker{width:30px;padding-top:16px}
+.gz-stage-marker::before{top:46px;bottom:-16px;width:1px;background:var(--gz-border-soft)}
+.gz-stage-num{width:28px;height:28px;border:1px solid color-mix(in oklab,var(--gz-accent) 17%,transparent);border-radius:9px;background:var(--gz-accent-soft);color:var(--gz-accent);font-size:11.5px}
+.gz-stage-body{gap:12px;padding:16px 18px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg)}
+.gz-stage-title{font-size:14px}
+.gz-stage-id{padding:1px 0;background:transparent;font-size:10px}
+.gz-stage-count{font-size:11px}
+.gz-caps{gap:0;border-top:1px solid var(--gz-border-soft)}
+.gz-cap-block{gap:0}
+.gz-cap-block+.gz-cap-block{border-top:1px solid var(--gz-border-soft)}
+.gz-cap{min-height:44px;padding:10px 6px;border:0;border-radius:8px;background:transparent;font-size:12.5px}
+.gz-cap:hover{border-color:transparent;background:var(--gz-hover)}
+.gz-cap[aria-expanded=true]{background:var(--gz-hover)}
+.gz-cap-icon{width:22px;height:22px;background:transparent}
+.gz-cap-status{padding:0;background:transparent;font-size:10.5px}
+.gz-cap-have .gz-cap-icon,.gz-cap-missing .gz-cap-icon{background:transparent}
+.gz-cap-have .gz-cap-status,.gz-cap-missing .gz-cap-status{background:transparent}
+.gz-evidence{margin:0 6px 12px 34px;padding:12px;border:0;border-radius:10px;background:var(--gz-hover);animation:gz-refresh-enter 140ms var(--gz-ease)}
+.gz-evidence-grid{gap:8px 20px}
+.gz-evidence-key{font-size:10.5px}
+.gz-evidence-val{font-size:12px}
+.gz-advice{margin:0 0 10px;padding:10px 12px;border:1px solid color-mix(in oklab,var(--gz-accent) 16%,transparent);border-radius:9px;background:var(--gz-accent-soft)}
+.gz-sources,.gz-progress{padding:14px 16px;border:1px solid var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg)}
+.gz-sources{gap:10px}
+.gz-sources-head strong{font-size:13px}
+.gz-source-preset{border-radius:8px;background:var(--gz-hover)}
+.gz-progress{align-items:stretch;gap:8px}
+.gz-progress-ring,.gz-progress-list{display:none}
+.gz-progress-body{gap:10px}
+.gz-progress-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.gz-progress-percent{flex:0 0 auto;color:var(--gz-accent);font-size:13px;font-weight:680;font-variant-numeric:tabular-nums}
+.gz-progress-track{position:relative;margin-top:2px}
+.gz-progress-track-line{position:absolute;top:15px;right:12.5%;left:12.5%;height:2px;border-radius:2px;background:var(--gz-hover);overflow:hidden}
+.gz-progress-track-fill{display:block;width:0;height:100%;border-radius:inherit;background:var(--gz-accent);transition:width 240ms var(--gz-ease)}
+.gz-progress-stages{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;margin:0;padding:0}
+.gz-progress-stage{display:flex;min-width:0;flex-direction:column;align-items:center;gap:7px;text-align:center}
+.gz-progress-node{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid var(--gz-border);border-radius:50%;background:var(--gz-card-bg);color:var(--gz-text-3);font-size:11px;font-weight:680;line-height:1;transition:border-color 180ms var(--gz-ease),background-color 180ms var(--gz-ease),color 180ms var(--gz-ease)}
+.gz-progress-stage-copy{display:flex;min-width:0;flex-direction:column;gap:1px}
+.gz-progress-stage-label{color:var(--gz-text-2);font-size:12px;font-weight:570;line-height:1.5;white-space:nowrap}
+.gz-progress-stage-state{color:var(--gz-text-3);font-size:10.5px;line-height:1.5}
+.gz-progress-stage[data-state=ok] .gz-progress-node,.gz-progress-stage[data-state=skip] .gz-progress-node{border-color:color-mix(in oklab,var(--gz-ok) 36%,var(--gz-card-bg));background:color-mix(in oklab,var(--gz-ok) 10%,var(--gz-card-bg));color:var(--gz-ok)}
+.gz-progress-stage[data-state=ok] .gz-progress-stage-state,.gz-progress-stage[data-state=skip] .gz-progress-stage-state{color:var(--gz-ok)}
+.gz-progress-stage[data-state=warn] .gz-progress-node{border-color:color-mix(in oklab,var(--gz-warn) 40%,var(--gz-card-bg));background:color-mix(in oklab,var(--gz-warn) 10%,var(--gz-card-bg));color:var(--gz-warn)}
+.gz-progress-stage[data-state=warn] .gz-progress-stage-state{color:var(--gz-warn)}
+.gz-progress-stage[data-state=running] .gz-progress-node{border-color:var(--gz-accent);background:var(--gz-accent-soft);color:var(--gz-accent);box-shadow:0 0 0 4px var(--gz-accent-soft)}
+.gz-progress-stage[data-state=running] .gz-progress-stage-label,.gz-progress-stage[data-state=running] .gz-progress-stage-state{color:var(--gz-accent)}
+.gz-progress-stage[data-state=failed] .gz-progress-node{border-color:var(--gz-danger);background:color-mix(in oklab,var(--gz-danger) 9%,var(--gz-card-bg));color:var(--gz-danger)}
+.gz-progress-stage[data-state=failed] .gz-progress-stage-state{color:var(--gz-danger)}
+.gz-progress-list li[data-state=ok],.gz-progress-list li[data-state=skip]{color:var(--gz-ok)}
+.gz-progress-list li[data-state=warn]{color:var(--gz-warn)}
+.gz-progress-list li[data-state=running]{color:var(--gz-accent)}
+@container gz (max-width:620px){
+  .gz-progress{align-items:center;gap:14px}
+  .gz-progress-ring{display:flex}
+  .gz-progress-track{display:none}
+  .gz-progress-list{display:flex}
+  .gz-progress-body{gap:4px}
+  .gz-progress-percent{display:none}
+}
+.gz-actionbar{position:static;bottom:auto;gap:10px;padding:14px 16px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-bg);box-shadow:0 14px 34px -20px oklch(.2 .03 260 / .45)}
+.gz-actionbar-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--gz-border-soft)}
+.gz-actionbar-heading strong{font-size:13px;font-weight:650;color:var(--gz-text)}
+.gz-actionbar-heading span{font-size:11px;color:var(--gz-text-3)}
+.gz-actionbar-main{gap:8px}
+.gz-actionbar-title{gap:8px 10px}
+.gz-actionbar-title .gz-input{max-width:260px}
+.gz-actionbar-snap,.gz-actionbar-skill{padding-top:10px}
+.gz-details{padding:0 2px;border:0;border-top:1px solid var(--gz-border-soft);border-radius:0;background:transparent}
+.gz-details[open]{padding-bottom:8px}
+.gz-details>summary{min-height:38px;padding:10px 0 6px;font-size:11.5px}
+.gz-result{padding:16px 18px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg)}
+.gz-result-title{font-size:13px}
+.gz-result-kicker{font-size:10px}
+.gz-result-icon{border-radius:8px;background:var(--gz-accent-soft);color:var(--gz-accent)}
+.gz-result-item{padding:9px 0}
+.gz-banner{border-radius:12px}
+.gz-packs-mode{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:12px 16px;padding:16px 18px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg)}
+.gz-packs-mode-label{font-size:12.5px;color:var(--gz-text)}
+.gz-seg{padding:3px;border:0;border-radius:10px;background:var(--gz-hover)}
+.gz-seg-btn{min-width:58px;padding:6px 14px;border-radius:8px;font-size:12px}
+.gz-seg-btn[aria-pressed=true]{background:var(--gz-card-bg);color:var(--gz-accent);box-shadow:0 1px 3px oklch(.25 .025 260 / .1)}
+.gz-packs-save{align-self:center;font-size:11.5px}
+.gz-packs-boundary{margin-top:-8px;font-size:11.5px}
+.gz-pack-list{gap:12px}
+.gz-pack-row{gap:12px;padding:18px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg)}
+.gz-pack-row-recent{border-color:color-mix(in oklab,var(--gz-accent) 45%,var(--gz-border-soft));box-shadow:none}
+.gz-pack-head{gap:6px 10px}
+.gz-pack-title{font-size:14px}
+.gz-pack-id{padding:1px 0;background:transparent;font-size:10px}
+.gz-pack-badge{border-radius:6px}
+.gz-pack-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 18px;margin:0;padding:14px 0;border-top:1px solid var(--gz-border-soft);border-bottom:1px solid var(--gz-border-soft)}
+.gz-pack-meta-item{display:flex;flex-direction:column;gap:2px;min-width:0;white-space:normal!important}
+.gz-pack-meta-label{font-size:10.5px;line-height:1.5;color:var(--gz-text-3)}
+.gz-pack-meta-value{font-size:12px;line-height:1.55;color:var(--gz-text);word-break:break-word;font-variant-numeric:tabular-nums}
+.gz-pack-actions{gap:8px}
+.gz-pack-actions .gz-btn{min-height:34px;padding:6px 11px;font-size:11.5px}
+.gz-pack-unknown{padding:0;border:0;background:transparent}
+.gz-packs-note{padding-top:8px;font-size:11px}
+.gz-brief{border-color:var(--gz-border-soft);border-radius:10px;background:var(--gz-hover)}
+.gz-brief-stage{background:var(--gz-card-bg)}
+.gz-status{min-height:42px;padding:16px 0 20px;font-size:11px}
+.gz-status-ver{font-size:10px}
+@keyframes gz-refresh-enter{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:none}}
+@container gz (max-width:760px){
+  .gz-root{padding:24px 24px 0}
+  .gz-cards,.gz-skel-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gz-scenario-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gz-pack-meta{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .gz-badges{display:none}
+  .gz-tabs{flex:1 1 auto;max-width:480px}
+}
+@container gz (max-width:520px){
+  .gz-root{padding:20px 16px 0}
+  .gz-head{padding-bottom:16px}
+  .gz-brand-mark{width:36px;height:36px}
+  .gz-title{font-size:22px}
+  .gz-head-actions{gap:10px}
+  .gz-sys{font-size:11px}
+  .gz-body{padding-top:22px}
+  .gz-section-head{gap:8px}
+  .gz-section-title{font-size:18px}
+  .gz-meta{white-space:normal}
+  .gz-card{padding:15px}
+  .gz-card-num{font-size:30px}
+  .gz-table-toolbar{align-items:stretch;flex-direction:column;gap:10px}
+  .gz-search{flex:0 0 auto;width:100%;min-width:0}
+  .gz-table th,.gz-table td{padding:10px 12px}
+  .gz-owner-chip{max-width:170px}
+  .gz-pack-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gz-packs-mode{grid-template-columns:auto 1fr}
+  .gz-packs-save{grid-column:1/-1}
+  .gz-actionbar{bottom:4px;padding:12px}
+  .gz-stage-body{padding:14px}
+  .gz-stage{gap:8px}
+  .gz-stage-marker{width:26px}
+}
+@container gz (max-width:340px){
+  .gz-root{min-width:264px;padding:16px 12px 0}
+  .gz-brandbar{align-items:flex-start}
+  .gz-brand{gap:8px}
+  .gz-wordmark{display:none}
+  .gz-head-actions{gap:8px}
+  .gz-sys-label{display:none}
+  .gz-head .gz-btn{padding:8px 10px;font-size:11.5px}
+  .gz-sub-note{display:block;margin-top:2px}
+  .gz-tab{gap:4px;padding:11px 4px 12px;font-size:12px}
+  .gz-tab .gz-ico{width:12px;height:12px}
+  .gz-cards,.gz-skel-cards,.gz-scenario-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gz-card{padding:12px;min-height:116px}
+  .gz-card-label{white-space:normal;font-size:11px}
+  .gz-card-icon{width:24px;height:24px}
+  .gz-card-num{font-size:27px}
+  .gz-card-hint{display:block;font-size:10px}
+  .gz-scenario-grid .gz-chip{min-height:104px;padding:12px;gap:8px;flex-direction:column}
+  .gz-scenario-grid .gz-chip-copy{padding-right:0}
+  .gz-chip-detail{font-size:10px}
+  .gz-scenario-grid .gz-chip-check{top:10px;right:10px}
+  .gz-stage-marker{display:none}
+  .gz-stage-body{padding:12px}
+  .gz-evidence{margin-left:6px}
+  .gz-cap-status{font-size:10px}
+  .gz-pack-row{padding:14px}
+  .gz-actionbar-main .gz-btn{flex:1 1 auto}
+}
+[data-theme=dark] .gz-root{
+  --gz-fb-bg:oklch(.19 .018 260);--gz-fb-card:oklch(.225 .018 260);--gz-fb-text:oklch(.92 .012 260);
+  --gz-fb-text-2:oklch(.76 .018 260);--gz-fb-text-3:oklch(.64 .02 260);--gz-fb-border:oklch(.52 .025 260 / .75);
+  --gz-fb-border-soft:oklch(.42 .022 260 / .65);--gz-fb-hover:oklch(.275 .02 260);--gz-fb-accent:oklch(.74 .13 255);
+  --gz-fb-accent-ink:oklch(.2 .035 260);--gz-fb-focus:oklch(.74 .13 255);--gz-fb-ok:oklch(.75 .15 150);
+  --gz-fb-warn:oklch(.78 .14 75);--gz-fb-danger:oklch(.72 .16 25);
+}
+@media (prefers-color-scheme:dark){
+  .gz-root{
+    --gz-fb-bg:oklch(.19 .018 260);--gz-fb-card:oklch(.225 .018 260);--gz-fb-text:oklch(.92 .012 260);
+    --gz-fb-text-2:oklch(.76 .018 260);--gz-fb-text-3:oklch(.64 .02 260);--gz-fb-border:oklch(.52 .025 260 / .75);
+    --gz-fb-border-soft:oklch(.42 .022 260 / .65);--gz-fb-hover:oklch(.275 .02 260);--gz-fb-accent:oklch(.74 .13 255);
+    --gz-fb-accent-ink:oklch(.2 .035 260);--gz-fb-focus:oklch(.74 .13 255);--gz-fb-ok:oklch(.75 .15 150);
+    --gz-fb-warn:oklch(.78 .14 75);--gz-fb-danger:oklch(.72 .16 25);
+  }
+}
+`
 
   /** Inject the panel stylesheet once, tagged so re-apply never stacks sheets. */
   function ensureStyle() {
@@ -422,6 +727,7 @@
       '.gz-actionbar-snap{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding-top:8px;border-top:1px dashed var(--gz-border-soft)}',
       '.gz-actionbar-skill{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-top:8px;border-top:1px dashed var(--gz-border-soft)}',
       '.gz-skill-optin{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;line-height:1.5;color:var(--gz-text-2);cursor:pointer;user-select:none}',
+      '.gz-quick-skill-optin{flex:1 1 240px;min-width:0}',
       '.gz-skill-optin input{margin:0;accent-color:var(--gz-accent)}',
       '.gz-snap-label{font-size:10.5px;color:var(--gz-text-3);letter-spacing:.02em;white-space:nowrap}',
       '.gz-result{border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-md);background:var(--gz-card-bg);padding:12px 14px;display:flex;flex-direction:column;gap:10px;animation:gz-fade 150ms var(--gz-ease)}',
@@ -561,7 +867,7 @@
       '.gz-pack-unknown{color:var(--gz-text-3);background:var(--gz-tint);border:1px solid var(--gz-border-soft);border-radius:999px;padding:0 6px;cursor:help}',
       '.gz-packs-note{margin:0;font-size:10.5px;line-height:1.5;color:var(--gz-text-3);border-top:1px dashed var(--gz-border-soft);padding-top:8px}',
       '@media (prefers-reduced-motion:reduce){.gz-root,.gz-root *,.gz-root *::before,.gz-root *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}',
-    ].join('\n')
+    ].join('\n') + '\n' + PANEL_REFINEMENT_CSS
     document.head.appendChild(style)
   }
 
@@ -773,6 +1079,17 @@
       var tab = tabHook[0]
       var setTab = tabHook[1]
 
+      var toolQueryHook = useState('')
+      var toolQuery = toolQueryHook[0]
+      var setToolQuery = toolQueryHook[1]
+
+      function changeTab(next) {
+        setTab(next)
+        if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return
+        var root = document.querySelector('.gz-root[data-dsh-plugin="guizhi"]')
+        if (root !== null) root.scrollTop = 0
+      }
+
       var actionHook = useState({ busy: '', message: '', error: '', warnings: [] })
       var action = actionHook[0]
       var setAction = actionHook[1]
@@ -780,6 +1097,11 @@
       var sourceHook = useState({ url: '', touched: false })
       var sourceDraft = sourceHook[0]
       var setSourceDraft = sourceHook[1]
+
+      /** One-dispatch permission: research is the default; installs are opt-in. */
+      var sourceInstallHook = useState(false)
+      var sourceInstallAllowed = sourceInstallHook[0]
+      var setSourceInstallAllowed = sourceInstallHook[1]
 
       var scenariosHook = useState({ selected: [], custom: '', touched: false })
       var scenarioDraft = scenariosHook[0]
@@ -809,6 +1131,11 @@
       var installSkillHook = useState(false)
       var installSkill = installSkillHook[0]
       var setInstallSkill = installSkillHook[1]
+
+      /** Destructive AI pruning requires a fresh, explicit opt-in per dispatch. */
+      var allowAiDeleteHook = useState(false)
+      var allowAiDelete = allowAiDeleteHook[0]
+      var setAllowAiDelete = allowAiDeleteHook[1]
 
       /** 清单标题：同一标题 + 同一组阶段会生成同一个确定性 pack id（更新同一份）。 */
       var packTitleHook = useState('归置装配清单')
@@ -1031,10 +1358,42 @@
         var savedUrl = sourcesDoc !== null && typeof sourcesDoc.url === 'string' ? sourcesDoc.url : ''
         var configured = draftUrl.trim() !== ''
         var dirty = draftUrl !== savedUrl
+        var dispatch = dispatchView()
+        var sourceScoutRunning = dispatch !== null && dispatch.state === 'running'
+        var sourceScoutSupported = !(data !== null && data !== undefined && data.dispatchSupported === false)
+        var sourceScoutDisabled = busy || sourceScoutRunning || !sourceScoutSupported
+        var sourceScoutHint = !sourceScoutSupported
+          ? '当前宿主不支持后台派单（缺少后台会话服务）。'
+          : sourceInstallAllowed
+            ? '已授权本次安装：仅使用宿主现有安装能力并回读核验；目录源仍不自动保存。'
+            : '可寻找目录、插件或技能；默认只给候选，不自动保存或安装。'
         return h('div', { className: 'gz-sources' },
           h('div', { className: 'gz-sources-head' },
             h('strong', {}, '目录源'),
-            h('span', { className: 'gz-hint' }, '查缺补漏用 · 目录格式见 README「目录源」'),
+            h('span', { className: 'gz-hint' }, '查缺补漏用 · AI 也可从市场或公开仓库寻找插件／技能'),
+          ),
+          h('div', { className: 'gz-actions gz-actions-flush gz-sources-scout' },
+            h('button', {
+              type: 'button',
+              id: 'gz-source-scout',
+              className: 'gz-btn',
+              disabled: sourceScoutDisabled,
+              title: sourceScoutSupported ? '派发独立后台会话，根据缺漏检索目录、插件或技能' : sourceScoutHint,
+              onClick: onDispatchSources,
+            }, '让 AI 查缺补漏'),
+            h('label', { className: 'gz-skill-optin gz-source-install-optin', htmlFor: 'gz-source-install-allowed' },
+              h('input', {
+                id: 'gz-source-install-allowed',
+                type: 'checkbox',
+                checked: sourceInstallAllowed,
+                disabled: sourceScoutDisabled,
+                onChange: function (event) {
+                  setSourceInstallAllowed(event !== null && event !== undefined && event.target !== null && event.target !== undefined && event.target.checked === true)
+                },
+              }),
+              h('span', {}, '允许安装核验通过的候选（本次）'),
+            ),
+            h('span', { className: 'gz-hint' }, sourceScoutHint),
           ),
           h('div', { className: 'gz-sources-presets' },
             h('span', { className: 'gz-hint' }, '推荐源（第三方 · 非官方）：点一下只填入输入框，不自动保存、不主动联网'),
@@ -1110,6 +1469,11 @@
           })
       }
 
+      function onToolQueryChange(event) {
+        var value = event !== null && event !== undefined && event.target !== null && event.target !== undefined ? event.target.value : ''
+        setToolQuery(truncateByCodePoints(value, 100))
+      }
+
       function onScan() {
         runAction('扫描', function () {
           return apiRequest('scan', { method: 'POST', body: {} })
@@ -1145,26 +1509,58 @@
         })
       }
 
-      /** One-click chain with live progress: poll the host pipeline status while the POST runs. */
+      function invalidatePreview() {
+        setPreview(null)
+      }
+
+      /** One-click chain: poll the real status route immediately, one request at a time. */
       function onPipeline() {
         if (action.busy !== '') return
+        setInstallSkill(false)
+        invalidatePreview()
         setAction({ busy: '一键整理', message: '', error: '', warnings: [] })
-        setPipeline({ status: 'running', percent: 0, step: { id: 'scan', label: '扫描本机' }, steps: [] })
-        var pollTimer = setInterval(function () {
-          apiRequest('pipelineStatus').then(function (progress) {
-            if (progress !== null && typeof progress === 'object' && typeof progress.status === 'string' && progress.status !== 'idle') setPipeline(progress)
-          }, function () {})
-        }, 350)
-        apiRequest('pipeline', { method: 'POST', body: {} }).then(function (payload) {
-          clearInterval(pollTimer)
+        setPipeline({ status: 'running', percent: 0, step: { id: 'scan', label: '检查扫描结果' }, steps: [] })
+        var pollTimer = null
+        var pollStopped = false
+        function stopPipelinePolling() {
+          pollStopped = true
+          if (pollTimer !== null) clearTimeout(pollTimer)
+          pollTimer = null
+        }
+        function pollPipelineProgress() {
+          if (pollStopped) return
+          pollTimer = null
+          apiRequest('pipeline/status').then(function (progress) {
+            // A previous run may still have status=done/failed before this POST
+            // initializes its progress. Only running updates belong in the ring;
+            // this run's own completion is committed by the POST handlers below.
+            if (!pollStopped && progress !== null && typeof progress === 'object' && progress.status === 'running') setPipeline(progress)
+          }, function () {
+            // A transient status failure must not fail the actual pipeline POST.
+          }).then(function () {
+            // Schedule only after the previous request settles: no overlapping
+            // polls and no late response overwriting a newer pipeline state.
+            if (!pollStopped) pollTimer = setTimeout(pollPipelineProgress, 150)
+          })
+        }
+        var pipelineRequest = apiRequest('pipeline', { method: 'POST', body: {} })
+        pollPipelineProgress()
+        pipelineRequest.then(function (payload) {
+          stopPipelinePolling()
           var pipelineWarnings = payload !== null && typeof payload === 'object' && Array.isArray(payload.warnings) ? payload.warnings : []
           if (payload !== null && typeof payload === 'object' && typeof payload.snapshotId === 'string' && payload.snapshotId !== '') setSnapshotId(payload.snapshotId)
+          if (payload !== null && typeof payload === 'object' && payload.preview !== null && typeof payload.preview === 'object' && Array.isArray(payload.preview.items)) {
+            setPreview(payload.preview)
+          }
+          if (payload !== null && typeof payload === 'object' && payload.pack !== null && typeof payload.pack === 'object' && typeof payload.pack.id === 'string' && payload.pack.id !== '') {
+            setRecentPackId(payload.pack.id)
+          }
           setPipeline({ status: 'done', percent: 100, step: null, steps: Array.isArray(payload.steps) ? payload.steps : [] })
           setResult({ kind: 'pipeline', payload: payload })
           setAction({ busy: '', message: '一键整理完成（已到预览，未写入文件）', error: '', warnings: pipelineWarnings })
           loadState()
         }, function (error) {
-          clearInterval(pollTimer)
+          stopPipelinePolling()
           var payload = error !== null && error !== undefined ? error.payload : null
           var warnings = payload !== null && typeof payload === 'object' && Array.isArray(payload.warnings) ? payload.warnings : []
           var details = payload !== null && typeof payload === 'object' && Array.isArray(payload.errors) && payload.errors.length > 0 ? '（' + payload.errors.join('；') + '）' : ''
@@ -1177,6 +1573,7 @@
         runAction('查缺补漏', function () {
           return apiRequest('gaps', { method: 'POST', body: {} })
         }, function (payload) {
+          invalidatePreview()
           setResult({ kind: 'gaps', payload: payload })
         })
       }
@@ -1227,6 +1624,7 @@
         runAction('生成装配清单', function () {
           return apiRequest('pack', { method: 'POST', body: { stageIds: stageIds, capabilityIds: capabilityIds, title: title } })
         }, function (payload) {
+          invalidatePreview()
           var generatedPack =
             payload !== null && typeof payload === 'object' && payload.pack !== null && typeof payload.pack === 'object' ? payload.pack : null
           // 新增/更新是服务端的事实（runPack 在写盘前判定），不再拿 ≤3s / ≤10 条的
@@ -1263,6 +1661,7 @@
             setSnapshotId(payload.snapshotId)
           }
           setResult({ kind: 'apply', payload: payload, installSkill: installSkill === true })
+          setInstallSkill(false)
           setPreview(null)
         })
       }
@@ -1280,6 +1679,7 @@
         runAction('回滚', function () {
           return apiRequest('rollback', { method: 'POST', body: { snapshotId: id } })
         }, function (payload) {
+          invalidatePreview()
           setResult({ kind: 'rollback', payload: payload })
         })
       }
@@ -1381,12 +1781,17 @@
         var started = dispatch !== null ? dispatchClock(dispatch.startedAt) : ''
         var finished = dispatch !== null ? dispatchClock(dispatch.finishedAt) : ''
         var error = dispatch !== null && typeof dispatch.error === 'string' && dispatch.error !== '' ? '：' + dispatch.error : ''
-        if (state === 'running') return '后台执行中…' + (started === '' ? '' : '（开始于 ' + started + '）')
-        if (state === 'done') return '已完成' + (finished === '' ? '' : '（' + finished + '）')
-        if (state === 'timeout') return '后台执行超时' + error
-        if (state === 'lost') return '后台会话已丢失' + error
-        if (state === 'failed') return '派单失败' + error
-        return '状态未知' + error
+        var prefix = dispatch !== null && dispatch.kind === 'sources'
+          ? 'AI 查缺补漏 · '
+          : dispatch !== null && dispatch.kind === 'prune'
+            ? 'AI 一键精简 · '
+            : ''
+        if (state === 'running') return prefix + '后台执行中…' + (started === '' ? '' : '（开始于 ' + started + '）')
+        if (state === 'done') return prefix + '已完成' + (finished === '' ? '' : '（' + finished + '）')
+        if (state === 'timeout') return prefix + '后台执行超时' + error
+        if (state === 'lost') return prefix + '后台会话已丢失' + error
+        if (state === 'failed') return prefix + '派单失败' + error
+        return prefix + '状态未知' + error
       }
 
       function onDispatch() {
@@ -1398,6 +1803,39 @@
           return apiRequest('dispatch', { method: 'POST', body: { kind: 'map' } })
         }, function (payload) {
           setResult({ kind: 'dispatch', payload: payload })
+        })
+      }
+
+      /** Panel-only gap scouting: install permission applies to this dispatch only. */
+      function onDispatchSources() {
+        if (data !== null && data !== undefined && data.dispatchSupported === false) {
+          setAction({ busy: '', message: '', error: '当前宿主不支持后台派单（缺少后台会话服务）。', warnings: [] })
+          return
+        }
+        var allowInstall = sourceInstallAllowed === true
+        runAction('AI 查缺补漏派单', function () {
+          return apiRequest('dispatch', { method: 'POST', body: { kind: 'sources', allowInstall: allowInstall } })
+        }, function (payload) {
+          setResult({ kind: 'dispatchSources', payload: payload, allowInstall: allowInstall })
+          setSourceInstallAllowed(false)
+        })
+      }
+
+      /** Panel-only pruning: destructive work requires an explicit per-run opt-in. */
+      function onDispatchPrune() {
+        if (data !== null && data !== undefined && data.dispatchSupported === false) {
+          setAction({ busy: '', message: '', error: '当前宿主不支持后台派单（缺少后台会话服务）。', warnings: [] })
+          return
+        }
+        if (!allowAiDelete) {
+          setAction({ busy: '', message: '', error: '先勾选「允许 AI 删除（本次）」，再使用一键精简。', warnings: [] })
+          return
+        }
+        runAction('AI 一键精简派单', function () {
+          return apiRequest('dispatch', { method: 'POST', body: { kind: 'prune', allowDelete: true } })
+        }, function (payload) {
+          setResult({ kind: 'dispatchPrune', payload: payload })
+          setAllowAiDelete(false)
         })
       }
 
@@ -1439,7 +1877,7 @@
         }
       }
 
-      /** Circular progress ring + current work item + per-step list for 一键整理. */
+      /** Responsive four-stage tracker + compact circular fallback for 一键整理. */
       function renderPipelineProgress() {
         if (pipeline === null || typeof pipeline !== 'object' || pipeline.status === 'idle') return null
         var percent = typeof pipeline.percent === 'number' && isFinite(pipeline.percent) ? Math.max(0, Math.min(100, Math.round(pipeline.percent))) : 0
@@ -1450,23 +1888,58 @@
         var current = pipeline.step !== null && typeof pipeline.step === 'object' ? pipeline.step : null
         var currentLabel = state === 'done' ? '全部完成' : state === 'failed' ? '执行失败' : current !== null && typeof current.label === 'string' ? current.label : '准备中'
         var stepList = Array.isArray(pipeline.steps) ? pipeline.steps : []
+        var stageDefs = [
+          { id: 'scan', label: '检查扫描' },
+          { id: 'gaps', label: '查缺补漏' },
+          { id: 'pack', label: '生成清单' },
+          { id: 'preview', label: '预览变更' },
+        ]
         var body = [
-          h('strong', { className: 'gz-progress-title' }, state === 'done' ? '一键整理完成' : state === 'failed' ? '一键整理失败' : '正在' + currentLabel),
+          h('div', { className: 'gz-progress-head' },
+            h('strong', { className: 'gz-progress-title' }, state === 'done' ? '一键整理完成' : state === 'failed' ? '一键整理失败' : '正在' + currentLabel),
+            h('span', { className: 'gz-progress-percent' }, String(percent) + '%'),
+          ),
         ]
         if (state === 'running') {
           body.push(h('p', { className: 'gz-progress-step' }, '当前：' + currentLabel + (current !== null && typeof current.detail === 'string' && current.detail !== '' ? ' · ' + current.detail : '')))
         } else if (state === 'failed' && typeof pipeline.error === 'string') {
           body.push(h('p', { className: 'gz-progress-step gz-status-error' }, pipeline.error))
         }
+        body.push(h('div', { className: 'gz-progress-track' },
+          h('div', { className: 'gz-progress-track-line', 'aria-hidden': 'true' },
+            h('span', { className: 'gz-progress-track-fill', style: { width: String(percent) + '%' } }),
+          ),
+          h('ol', { className: 'gz-progress-stages', 'aria-label': '整理阶段' }, stageDefs.map(function (definition, stageIndex) {
+            var step = null
+            for (var stepIndex = 0; stepIndex < stepList.length; stepIndex += 1) {
+              if (stepList[stepIndex] !== null && typeof stepList[stepIndex] === 'object' && stepList[stepIndex].id === definition.id) {
+                step = stepList[stepIndex]
+                break
+              }
+            }
+            var itemState = step !== null && typeof step.status === 'string' && ['ok', 'warn', 'skip', 'running'].indexOf(step.status) >= 0 ? step.status : 'pending'
+            if (state === 'done' && (itemState === 'pending' || itemState === 'running')) itemState = 'ok'
+            if (state === 'failed' && itemState === 'running') itemState = 'failed'
+            var statusLabel = itemState === 'ok' ? '已完成' : itemState === 'skip' ? '已复用' : itemState === 'warn' ? '有提醒' : itemState === 'running' ? '进行中' : itemState === 'failed' ? '已中断' : '待处理'
+            var mark = itemState === 'ok' || itemState === 'skip' ? '✓' : itemState === 'warn' || itemState === 'failed' ? '!' : itemState === 'running' ? '…' : String(stageIndex + 1)
+            return h('li', { key: 'pipeline-stage-' + definition.id, className: 'gz-progress-stage', 'data-step': definition.id, 'data-state': itemState },
+              h('span', { className: 'gz-progress-node', 'aria-hidden': 'true' }, mark),
+              h('span', { className: 'gz-progress-stage-copy' },
+                h('span', { className: 'gz-progress-stage-label' }, definition.label),
+                h('span', { className: 'gz-progress-stage-state' }, statusLabel),
+              ),
+            )
+          })),
+        ))
         if (stepList.length > 0) {
           body.push(h('ul', { className: 'gz-progress-list' }, stepList.map(function (step, stepIndex) {
             var itemState = step !== null && typeof step === 'object' && typeof step.status === 'string' ? step.status : 'running'
             var label = step !== null && typeof step === 'object' && typeof step.label === 'string' ? step.label : ''
-            var mark = itemState === 'ok' ? '✓ ' : itemState === 'warn' ? '! ' : itemState === 'skip' ? '– ' : '… '
-            return h('li', { key: 'pipeline-progress-' + stepIndex, 'data-state': itemState }, mark + label)
+            var mark = itemState === 'ok' || itemState === 'skip' ? '✓ ' : itemState === 'warn' ? '! ' : '… '
+            return h('li', { key: 'pipeline-progress-' + stepIndex, 'data-state': itemState }, mark + label + (itemState === 'skip' ? '（已复用）' : ''))
           })))
         }
-        return h('div', { className: 'gz-progress', role: 'status', 'aria-live': 'polite', 'aria-label': '一键整理进度 ' + String(percent) + '%' },
+        return h('div', { className: 'gz-progress', role: 'status', 'aria-live': 'polite', 'aria-label': '一键整理进度 ' + String(percent) + '%', 'data-state': state },
           h('div', { className: 'gz-progress-ring' },
             h('svg', { viewBox: '0 0 72 72', width: 72, height: 72, 'aria-hidden': 'true' },
               h('circle', { className: 'gz-ring-track', cx: 36, cy: 36, r: radius, fill: 'none', strokeWidth: 6 }),
@@ -1644,9 +2117,9 @@
         var tooltip = known
           ? (typeof title === 'string' && title !== '' ? title : undefined)
           : '服务端未返回该字段；未知不按 0 处理'
-        return h('span', { key: key, title: tooltip },
-          label + '：',
-          known ? String(value) : h('span', { className: 'gz-pack-unknown' }, '未知'),
+        return h('span', { className: 'gz-pack-meta-item gz-pack-meta-' + key, key: key, title: tooltip },
+          h('span', { className: 'gz-pack-meta-label' }, label),
+          h('span', { className: 'gz-pack-meta-value' }, known ? String(value) : h('span', { className: 'gz-pack-unknown' }, '未知')),
         )
       }
 
@@ -1739,10 +2212,25 @@
             ),
           ),
           h('p', { className: 'gz-sub' },
-            '把本机 DSH 的插件、工具、技能、场景与缺口整理清楚。',
-            h('span', { className: 'gz-sub-note' }, ' 只读扫描 + 写本机状态 · 不改 profile · 不代发。'),
+            '把插件、工具和技能，按你的工作流归置清楚。',
+            h('span', { className: 'gz-sub-note' }, ' 只读扫描 · 本机保存 · 不改 profile。'),
           ),
         )
+      }
+
+      function onTabKeyDown(event) {
+        var key = event !== null && event !== undefined ? event.key : ''
+        if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return
+        var current = 0
+        for (var index = 0; index < TABS.length; index += 1) {
+          if (TABS[index].id === tab) current = index
+        }
+        var next = key === 'Home' ? 0 : key === 'End' ? TABS.length - 1 : (current + (key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length
+        event.preventDefault()
+        changeTab(TABS[next].id)
+        var nav = event.currentTarget !== null && event.currentTarget !== undefined ? event.currentTarget.parentElement : null
+        var buttons = nav !== null && nav !== undefined && typeof nav.querySelectorAll === 'function' ? nav.querySelectorAll('[role="tab"]') : []
+        if (buttons[next] !== undefined && typeof buttons[next].focus === 'function') buttons[next].focus()
       }
 
       function renderTabs() {
@@ -1776,10 +2264,12 @@
                 'aria-selected': on ? 'true' : 'false',
                 'aria-controls': 'gz-panel-' + item.id,
                 className: 'gz-tab' + (on ? ' gz-tab-on' : ''),
+                tabIndex: on ? 0 : -1,
+                onKeyDown: onTabKeyDown,
                 onClick: function () {
-                  setTab(item.id)
+                  changeTab(item.id)
                 },
-              }, item.title)
+              }, icon(TAB_ICONS[item.id] || 'dot', 14), h('span', {}, item.title))
             }),
           ),
           h('div', { className: 'gz-badges', 'aria-label': '家底汇总' }, badges.map(function (badge) {
@@ -1793,6 +2283,16 @@
 
       function panelProps(id) {
         return { className: 'gz-panel', role: 'tabpanel', id: 'gz-panel-' + id, 'aria-labelledby': 'gz-tab-' + id }
+      }
+
+      function renderSectionHead(title, meta, description) {
+        return h('div', { className: 'gz-section-head' },
+          h('div', { className: 'gz-section-heading' },
+            h('h2', { className: 'gz-section-title' }, title),
+            description === '' ? null : h('p', { className: 'gz-section-description' }, description),
+          ),
+          h('span', { className: 'gz-meta' }, meta),
+        )
       }
 
       function renderSkeleton() {
@@ -1825,16 +2325,23 @@
         var totals = scan.totals !== null && typeof scan.totals === 'object' ? scan.totals : {}
         var unknown = usageUnknown(scan)
         var cards = [
-          { key: 'plugins', label: '插件', value: totals.plugins, icon: 'grid' },
-          { key: 'tools', label: '工具', value: totals.tools, icon: 'wrench' },
-          { key: 'skills', label: '技能', value: totals.skills, icon: 'sparkles' },
+          { key: 'plugins', label: '插件', value: totals.plugins, icon: 'grid', hint: '本机已安装插件' },
+          { key: 'tools', label: '工具', value: totals.tools, icon: 'wrench', hint: '本次扫描可见工具' },
+          { key: 'skills', label: '技能', value: totals.skills, icon: 'sparkles', hint: '已发现的技能' },
           { key: 'unused', label: '近 30 天未用', value: totals.unusedTools, icon: 'clock', hint: unknown ? '用量未知，只统计已知 0 次' : '已知 0 次调用的工具', tone: 'warn' },
         ]
-        var toolRows = Array.isArray(scan.tools) ? scan.tools : []
+        var allToolRows = Array.isArray(scan.tools) ? scan.tools : []
+        var normalizedToolQuery = toolQuery.trim().toLocaleLowerCase()
+        var toolRows = normalizedToolQuery === '' ? allToolRows : allToolRows.filter(function (tool) {
+          if (tool === null || typeof tool !== 'object') return false
+          var name = typeof tool.name === 'string' ? tool.name : ''
+          var owners = Array.isArray(tool.owners) ? tool.owners.join(' ') : ''
+          return (name + ' ' + owners).toLocaleLowerCase().indexOf(normalizedToolQuery) >= 0
+        })
         var scanWarnings = Array.isArray(scan.warnings) ? scan.warnings : []
         var maxUsage = 0
-        for (var index = 0; index < toolRows.length; index += 1) {
-          var row = toolRows[index]
+        for (var index = 0; index < allToolRows.length; index += 1) {
+          var row = allToolRows[index]
           if (row !== null && typeof row === 'object' && row.used30d != null) { // eslint-disable-line eqeqeq
             var numeric = Number(row.used30d)
             if (isFinite(numeric) && numeric > maxUsage) maxUsage = numeric
@@ -1842,10 +2349,7 @@
         }
         return h('section', panelProps('clean'),
           h('div', { className: 'gz-section' },
-            h('div', { className: 'gz-section-head' },
-              h('h2', { className: 'gz-section-title' }, '本机家底'),
-              h('span', { className: 'gz-meta' }, '扫描时间：' + (formatTimestamp(scan.generatedAt) || '未知')),
-            ),
+            renderSectionHead('本机家底', '扫描时间：' + (formatTimestamp(scan.generatedAt) || '未知'), '看清已经装了什么，以及哪些工具真正被使用。'),
             h('div', { className: 'gz-cards' }, cards.map(function (card) {
               var value = card.value === null || card.value === undefined ? '未知' : String(card.value)
               return h('article', { className: 'gz-card', key: card.key, 'data-tone': card.tone || 'accent' },
@@ -1863,11 +2367,34 @@
                 )
               : null,
             renderScanWarnings(scanWarnings),
+            allToolRows.length > 0
+              ? h('div', { className: 'gz-table-toolbar' },
+                  h('div', { className: 'gz-table-heading' },
+                    h('h3', { className: 'gz-table-title' }, '工具明细'),
+                    h('span', { className: 'gz-table-count' }, '显示 ' + String(toolRows.length) + ' / ' + String(allToolRows.length) + ' 个'),
+                  ),
+                  h('label', { className: 'gz-search' },
+                    icon('search', 14),
+                    h('input', {
+                      className: 'gz-input',
+                      type: 'search',
+                      value: toolQuery,
+                      maxLength: 100,
+                      placeholder: '搜索工具或归属插件',
+                      onChange: onToolQueryChange,
+                      'aria-label': '搜索工具或归属插件',
+                    }),
+                  ),
+                )
+              : null,
             toolRows.length === 0
-              ? h('div', { className: 'gz-empty' },
-                  h('span', { className: 'gz-empty-icon' }, icon('box', 20)),
-                  h('p', {}, h('strong', {}, '扫描结果里没有工具。')),
-                  h('p', {}, '宿主 tools 服务可能不可用；可以在会话里运行 stow_probe 进一步排查。'),
+              ? h('div', { className: 'gz-empty' + (allToolRows.length > 0 ? ' gz-empty-compact' : '') },
+                  h('span', { className: 'gz-empty-icon' }, icon(allToolRows.length > 0 ? 'search' : 'box', 20)),
+                  h('p', {}, h('strong', {}, allToolRows.length > 0 ? '没有匹配的工具。' : '扫描结果里没有工具。')),
+                  h('p', {}, allToolRows.length > 0 ? '换一个工具名或归属插件关键词试试。' : '宿主 tools 服务可能不可用；可以在会话里运行 stow_probe 进一步排查。'),
+                  allToolRows.length > 0
+                    ? h('button', { type: 'button', className: 'gz-btn', onClick: function () { setToolQuery('') } }, '清除搜索')
+                    : null,
                 )
               : h('div', { className: 'gz-table-card' },
                   h('div', { className: 'gz-table-scroll' },
@@ -1937,12 +2464,9 @@
         }
         return h('section', panelProps('scenarios'),
           h('div', { className: 'gz-section' },
-            h('div', { className: 'gz-section-head' },
-              h('h2', { className: 'gz-section-title' }, '选场景'),
-              h('span', { className: 'gz-meta' }, '内置 6 个 · 可多选'),
-            ),
+            renderSectionHead('选场景', '已选 ' + String(selected.length) + ' / 6', '从常见工作方式出发，再用一句话补足你的具体需求。'),
             h('p', { className: 'gz-hint' }, '内置 6 个场景可多选；自定义一句话用于补充。保存只写本机状态，不生成工作流、不调用模型。'),
-            h('div', { className: 'gz-chips' }, SCENARIOS.map(function (scenario) {
+            h('div', { className: 'gz-chips gz-scenario-grid' }, SCENARIOS.map(function (scenario) {
               var active = selected.indexOf(scenario.id) >= 0
               return h('button', {
                 key: scenario.id,
@@ -1953,13 +2477,21 @@
                   onToggleChip(scenario.id)
                 },
               },
-                h('span', { className: 'gz-chip-icon' }, icon(SCENARIO_ICONS[scenario.id] || 'dot', 13)),
-                h('span', {}, scenario.title),
-                h('span', { className: 'gz-chip-check' }, icon('check', 12)),
+                h('span', { className: 'gz-chip-icon' }, icon(SCENARIO_ICONS[scenario.id] || 'dot', 15)),
+                h('span', { className: 'gz-chip-copy' },
+                  h('span', { className: 'gz-chip-title' }, scenario.title),
+                  h('span', { className: 'gz-chip-detail' }, SCENARIO_DETAILS[scenario.id] || ''),
+                ),
+                h('span', { className: 'gz-chip-check' }, icon('check', 13)),
               )
             })),
             h('div', { className: 'gz-field' },
+              h('div', { className: 'gz-field-head' },
+                h('label', { className: 'gz-field-label', htmlFor: 'gz-custom-scenario' }, '补充一句你的实际工作方式'),
+                h('span', { className: 'gz-meta' }, '可选'),
+              ),
               h('textarea', {
+                id: 'gz-custom-scenario',
                 className: 'gz-input',
                 rows: 2,
                 maxLength: CUSTOM_MAX_CHARS,
@@ -2022,7 +2554,7 @@
           if (payload.stale === true) {
             gapChildren.push(h('p', { className: 'gz-status-warn' }, '目录刷新失败，当前使用过期缓存的结果'))
           }
-          return resultCard(payload.error ? 'warn' : 'info', '查缺补漏：' + String(gapItems.length) + ' 条安装提案', gapChildren)
+          return resultCard(payload.error ? 'warn' : 'info', '查缺补漏：' + String(gapItems.length) + ' 条提案', gapChildren)
         }
         if (result.kind === 'pack') {
           var pack = payload.pack !== null && typeof payload.pack === 'object' ? payload.pack : {}
@@ -2047,7 +2579,7 @@
                 ? '已新增「' + generatedTitle + '」；之后同标题 + 同阶段会继续更新这一份。'
                 : '已生成「' + generatedTitle + '」；服务端未返回新增/更新标识，可稍后在清单页确认。')),
             h('div', { className: 'gz-actions gz-actions-flush' },
-              h('button', { type: 'button', className: 'gz-btn', onClick: function () { setTab('packs') } }, '在清单页查看（已高亮）'),
+              h('button', { type: 'button', className: 'gz-btn', onClick: function () { changeTab('packs') } }, '在清单页查看（已高亮）'),
             ),
             h('p', { className: 'gz-hint' }, '应用时默认只导出 packs/<id>.json；勾选「应用时安装工作流技能」时会写入 $DSH_HOME/skills/stow-<id>/SKILL.md（frontmatter 默认 disable-model-invocation: true，不进模型技能目录；可回滚）。真机探针：写入 SKILL.md 后当前会话的技能列表没有刷新（skills 总数不变），预计需要新会话 / 重启后才可能可见（未完全验证）。不安装插件、不改 profile，也不限制工具面。'),
             renderWarningDetails(payload.warnings, '警告'),
@@ -2124,6 +2656,24 @@
             draftChildren.push(h('p', { className: 'gz-hint' }, '这是按装配清单生成的父→子软约束派单：只使用上述工具 / 技能；它不删工具 schema、不改变 worker 实际可见工具，也不承诺 token 成本下降；面板不会代发。'))
           }
           return resultCard('info', '派单草稿（面板不会代发）', draftChildren)
+        }
+        if (result.kind === 'dispatchSources') {
+          var sourceDispatch = payload.dispatch !== null && typeof payload.dispatch === 'object' ? payload.dispatch : {}
+          var sourceStarted = typeof sourceDispatch.startedAt === 'string' ? dispatchClock(sourceDispatch.startedAt) : ''
+          return resultCard('info', 'AI 查缺补漏已派单', [
+            h('p', { className: 'gz-result-meta' }, '后台会话：' + String(sourceDispatch.sessionId || '') + (sourceStarted === '' ? '' : '；开始于 ' + sourceStarted)),
+            h('p', { className: 'gz-hint' }, result.allowInstall === true
+              ? '这里只确认已派单，不代表已找到或安装。本次已允许 AI 使用宿主现有安装能力；后台结束后点「查看后台会话」，核对实际访问、安装与回读结果。目录源仍不会自动保存。'
+              : '这里只确认已派单，不代表搜索已完成。后台结束后点「查看后台会话」查看目录、插件或技能候选；本次只读，不自动保存、安装或修改配置。'),
+          ])
+        }
+        if (result.kind === 'dispatchPrune') {
+          var pruneDispatch = payload.dispatch !== null && typeof payload.dispatch === 'object' ? payload.dispatch : {}
+          var pruneStarted = typeof pruneDispatch.startedAt === 'string' ? dispatchClock(pruneDispatch.startedAt) : ''
+          return resultCard('info', 'AI 一键精简已派单', [
+            h('p', { className: 'gz-result-meta' }, '后台会话：' + String(pruneDispatch.sessionId || '') + (pruneStarted === '' ? '' : '；开始于 ' + pruneStarted)),
+            h('p', { className: 'gz-hint' }, '这里只确认已派单，不代表已经删除。本次已允许 AI 使用宿主现有卸载／删除能力；后台结束后点「查看后台会话」，核对保留、删除、跳过与回读结果。'),
+          ])
         }
         if (result.kind === 'dispatch') {
           var dispatchPayload = payload.dispatch !== null && typeof payload.dispatch === 'object' ? payload.dispatch : {}
@@ -2484,6 +3034,7 @@
         setBriefCopy({ busyId: '', message: '', error: '' })
         apiRequest('pack-delete', { method: 'POST', body: { packId: packId } })
           .then(function (payload) {
+            invalidatePreview()
             var deleteSnapshot = payload !== null && typeof payload === 'object' && typeof payload.snapshotId === 'string' && payload.snapshotId !== '' ? payload.snapshotId : '未知'
             var deleteWarnings = payload !== null && typeof payload === 'object' && Array.isArray(payload.warnings) ? payload.warnings : []
             var exportedDeleted = payload !== null && typeof payload === 'object' && payload.exportedFileDeleted === true
@@ -2503,6 +3054,85 @@
           })
       }
 
+      function renderQuickPipeline(hasMap) {
+        var busy = action.busy !== ''
+        var hasPreview = preview !== null && typeof preview === 'object' && Array.isArray(preview.items)
+        var showApply = result !== null && typeof result === 'object' && result.kind === 'pipeline' && hasPreview
+        var previewCount = showApply ? preview.items.length : 0
+        var dispatch = dispatchView()
+        var pruneRunning = dispatch !== null && dispatch.state === 'running'
+        var pruneSupported = !(data !== null && data !== undefined && data.dispatchSupported === false)
+        var pruneControlsDisabled = busy || pruneRunning || !pruneSupported
+        var hint = '复用已有扫描（没有才重新扫描）、查缺补漏、生成清单并预览；整理只到预览，不会替你写入或安装技能。'
+        if (!hasMap) hint = '先让 Agent 后台拆解并保存工作流，再从这里一键整理。'
+        else if (showApply) hint = '本次预览 ' + String(previewCount) + ' 条。勾选「应用时安装工作流技能」后才能一键应用：会导出清单并安装技能（可回滚）。只需导出清单时，请用下方普通「应用」。'
+        return h('div', { className: 'gz-actionbar gz-quick-pipeline', id: 'gz-quick-pipeline', role: 'group', 'aria-label': '快速整理' },
+          h('div', { className: 'gz-actionbar-heading' },
+            h('strong', {}, '快速整理'),
+            h('span', {}, '整理只到预览；AI 精简需单独授权删除'),
+          ),
+          h('div', { className: 'gz-actionbar-main' },
+            h('button', {
+              type: 'button',
+              id: 'gz-quick-pipeline-run',
+              className: showApply ? 'gz-btn' : 'gz-btn gz-btn-primary',
+              disabled: busy || !hasMap,
+              onClick: onPipeline,
+            }, action.busy === '一键整理' ? '整理中…' : '一键整理'),
+            showApply
+              ? h('label', { className: 'gz-skill-optin gz-quick-skill-optin', htmlFor: 'gz-quick-install-skill' },
+                  h('input', {
+                    id: 'gz-quick-install-skill',
+                    type: 'checkbox',
+                    checked: installSkill,
+                    disabled: busy,
+                    onChange: onInstallSkillChange,
+                  }),
+                  h('span', {}, '应用时安装工作流技能'),
+                )
+              : null,
+            showApply
+              ? h('button', {
+                  type: 'button',
+                  id: 'gz-quick-pipeline-apply',
+                  className: 'gz-btn gz-btn-primary',
+                  disabled: busy || !installSkill,
+                  title: installSkill ? '导出本次清单并安装工作流技能（可回滚）' : '先勾选「应用时安装工作流技能」',
+                  onClick: onApply,
+                }, action.busy === '应用' ? '应用中…' : '一键应用')
+              : null,
+            h('label', { className: 'gz-skill-optin gz-quick-prune-optin', htmlFor: 'gz-quick-prune-allow-delete' },
+              h('input', {
+                id: 'gz-quick-prune-allow-delete',
+                type: 'checkbox',
+                checked: allowAiDelete,
+                disabled: pruneControlsDisabled,
+                onChange: function (event) {
+                  setAllowAiDelete(event !== null && event !== undefined && event.target !== null && event.target !== undefined && event.target.checked === true)
+                },
+              }),
+              h('span', {}, '允许 AI 删除（本次）'),
+            ),
+            h('button', {
+              type: 'button',
+              id: 'gz-quick-prune',
+              className: 'gz-btn gz-btn-danger',
+              disabled: pruneControlsDisabled || !allowAiDelete,
+              title: !pruneSupported
+                ? '当前宿主不支持后台派单（缺少后台会话服务）'
+                : allowAiDelete
+                  ? '授权本次后台 AI 判断并使用宿主现有卸载／删除能力'
+                  : '先勾选「允许 AI 删除（本次）」',
+              onClick: onDispatchPrune,
+            }, action.busy === 'AI 一键精简派单' ? '派单中…' : '一键精简'),
+          ),
+          h('p', { className: 'gz-hint' }, allowAiDelete
+            ? '已授权本次删除：AI 仍须核对真实用量与依赖；未知或不确定时保留，完成后回读核验。'
+            : '一键精简默认禁用；只有勾选「允许 AI 删除（本次）」才可派单。'),
+          h('p', { className: 'gz-hint' }, hint),
+        )
+      }
+
       function renderMapActions() {
         var busy = action.busy !== ''
         var forceMode = effectiveDelegateMode === 'force'
@@ -2517,12 +3147,15 @@
           }
         }
         return h('div', { className: 'gz-actionbar', role: 'group', 'aria-label': '工作流操作' },
+          h('div', { className: 'gz-actionbar-heading' },
+            h('strong', {}, '生成与应用'),
+            h('span', {}, '先预览，确认后再应用 · 写入前自动创建快照'),
+          ),
           h('div', { className: 'gz-actionbar-main' },
-            h('button', { type: 'button', className: 'gz-btn gz-btn-primary', disabled: busy, onClick: onPipeline }, '一键整理'),
             h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onGaps }, '查缺补漏'),
             h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onPack }, '生成装配清单'),
             h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onPreview }, '预览变更'),
-            h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onApply }, '应用'),
+            h('button', { type: 'button', className: 'gz-btn', disabled: busy || preview === null || typeof preview !== 'object' || !Array.isArray(preview.items), onClick: onApply }, '应用'),
             h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onDraft }, '生成派单草稿'),
             h('button', {
               type: 'button',
@@ -2732,14 +3365,12 @@
         }
         return h('section', panelProps('map'),
           h('div', { className: 'gz-section' },
-            h('div', { className: 'gz-section-head' },
-              h('h2', { className: 'gz-section-title' }, '工作流'),
-              h('span', { className: 'gz-meta' }, String(stages.length) + ' 个阶段'),
-            ),
+            renderSectionHead('工作流', String(stages.length) + ' 个阶段', '按阶段查看能力点，先处理缺口与冗余，再生成可交接的装配清单。'),
+            renderQuickPipeline(stages.length > 0),
+            renderPipelineProgress(),
             h('p', { className: 'gz-map-meta' }, meta),
             body,
             renderSources(),
-            renderPipelineProgress(),
             renderDispatchStatus(),
             renderResult(),
             renderMapActions(),
@@ -2888,10 +3519,7 @@
         }
         return h('section', panelProps('packs'),
           h('div', { className: 'gz-section' },
-            h('div', { className: 'gz-section-head' },
-              h('h2', { className: 'gz-section-title' }, '装配清单'),
-              h('span', { className: 'gz-meta' }, metaText),
-            ),
+            renderSectionHead('装配清单', metaText, '查看、复用或删除已生成的清单，并统一管理派单模式。'),
             h('div', { className: 'gz-packs-mode' },
               h('span', { className: 'gz-packs-mode-label', id: 'gz-delegate-mode-label' }, '派单模式'),
               h('div', { className: 'gz-seg', role: 'group', 'aria-labelledby': 'gz-delegate-mode-label' },

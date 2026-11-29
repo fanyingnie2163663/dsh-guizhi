@@ -1,7 +1,8 @@
 # 归置（Stow）· 演示脚本与 v1 验收记录
 
 - 日期：2026-11-26（S1–S4 / T8–T11 于 2026-11-28 更新；T13/T14 于 2026-11-29 更新）
-- 发布：2026-11-29 v0.3.1（npm `@fanyingnie/dsh-guizhi@0.3.1` / git tag `v0.3.1`；v0.3.0 同日先发布，0.3.1 补齐发布前审查遗留项后测试 624/624）
+- 发布：2026-11-30 v0.4.0（npm `@fanyingnie/dsh-guizhi@0.4.0` / git tag `v0.4.0`：四屏视觉刷新、一键整理/一键应用、AI 查缺补漏与一键精简、`dispatch.json` 终态回写与禁用态样式；`npm run verify` 649/649）
+- 上一版：2026-11-29 v0.3.1（npm `@fanyingnie/dsh-guizhi@0.3.1` / git tag `v0.3.1`；v0.3.0 同日先发布，0.3.1 补齐发布前审查遗留项后测试 624/624）
 - 分支：v1；Task 8 BASE：7a7c905；T8.5（R-PACK 闭合 pack 提案链）在 784960b 之后提交
 - 最终修复波：BASE 23c3754，F1-F7（R-6B 回滚数据丢失 / R-8A preview-apply 一致性 / DEMO format-1 / spec 承诺裁决 / 用量窗口下推 / HTTP 适配抽测 / client 文案与便宜 Minor）；内部修复记录不随仓库分发。
 - S1（2026-11-28）：能力包 → 装配清单命名与诚实文案；一键整理到预览即止（不再自动应用）；/pack 空清单告警；pack 从能力点 evidence 派生工具 / 技能。
@@ -186,7 +187,7 @@
 6. **60 秒录屏与用户测试（用户执行）**：按 §1 录制；找 3 位已有自己 DSH 配置的用户看，记录是否有人问「怎么装的」。
 7. **v1.1 插件行安装与生效方式（未来任务）**：显式勾选安装插件行（写 profile 前预览 + 快照 + 回滚 + 「需要新会话 / 重启」提示）；能力点生效方式与「需单开会话」徽章（§11 #4/#5）。（工作流技能安装 S2 已实现，但改为 opt-in，见 §4.2-8；真机检测（修复前）：当前会话未刷新（32→32）；已加入 `skills.invalidateCache()` 刷新修复（待重启复验）。）
 8. **「生成装配清单 → 预览 → 应用 → 回滚」真机闭环（用户执行）**：点「生成装配清单」后确认 `<数据根>/packs/` 仍为空、proposals 里出现 kind=pack 提案、`<数据根>/packs.json` 里存入生成时的 pack，空清单（无工具无技能）时结果区应带警告；「预览变更」能看到该提案（effect 应含「应用时可选择安装工作流技能 stow-…（默认不安装）」）。**先不勾选**（默认）操作区「高级（可选）」折叠区里的「应用时安装工作流技能」点「应用」：`packs/<id>.json` 出现、`snapshots/<snapshotId>/packs-created.json` 有台账（`entries: [{path, existedBefore}]`），而 `$DSH_HOME/skills/` 下不应出现 `stow-<id>`，结果卡提示「本次只导出装配清单，未安装技能（勾选「应用时安装工作流技能」可安装）」；「回滚」后包文件恢复、状态恢复，再点一次回滚不报错。**再演示高级（可选）草稿分支**：展开「高级（可选）」details 并勾选复选框 → 重新生成 / 预览 / 应用后 `$DSH_HOME/skills/stow-<id>/SKILL.md` 出现（apply 结果卡「已安装工作流技能」列出 `stow-<id>`）、`snapshots/<snapshotId>/skills-created.json` 有技能台账，frontmatter 应带 `disable-model-invocation: true`；若该技能此前已有 SKILL.md，`skills-backup/<name>/SKILL.md` 存旧字节；「回滚」后包与技能文件一起恢复（新建的删除、覆盖的还原）、四份状态恢复。**技能新会话可见性（not-run）**：真机探针已确认写入后当前会话 skills 数 32→32 未刷新；新会话 / 重启后是否可见尚未验证（本文件不宣称已可见）。技能清单滞后本轮做了磁盘补扫（host 优先、按 name 去重）：`stow_scan` / `stow_status` 已能看到新写入磁盘的技能，但 DSH 自身技能目录 / 模型可见性仍是宿主行为（通常仍需新会话 / 重启，或按 invocation 策略），待重启后复验。**技能安装默认只是高级（可选）草稿**：默认 `disable-model-invocation: true` 不会被模型自动加载，要启用需手改 + 新会话 / 重启；默认交接产物仍是 `packs/<id>.json`。
-9. **一键整理（用户执行）**：工作流页点「一键整理」（页面会显示圆环进度条、百分比与当前工作项）：自动扫描 → 查缺补漏 → 生成装配清单（全部阶段）→ 预览，**到预览即止：不替用户应用、不写 `packs/` 文件、也不安装技能**。结果区标题为「一键整理完成（已到预览，未写入文件）」，显示每步摘要、预览条数与 hash、已建快照 snapshotId（已填入回滚框）、警告（空清单时 pack 步骤标黄），并提示「应用时默认只导出，勾选安装技能才会写技能目录」。确认后自己点「应用」才会落盘（默认只导出；勾选安装技能才写技能目录，先快照、可回滚；install 类提案仍只作为提案、v1 不安装）。
+9. **一键整理与一键应用（用户执行，真实宿主 not-run）**：工作流页顶部「快速整理」区点「一键整理」（没有工作流时按钮禁用并提示先拆解）；宽面板顶部的横向步骤条按「检查扫描 → 查缺补漏 → 生成清单 → 预览变更」逐项推进，复用扫描标为「已复用」，标题右侧显示真实百分比；容器宽度 ≤620px 时回退为圆环与紧凑步骤列表。过渡只跟随真实 pipeline 状态，系统的减少动画设置会关闭过渡。检查并复用已有的有效扫描（没有、不可读或无效时才重新扫描；需刷新可单独点「重新扫描」）→ 查缺补漏 → 生成装配清单（全部阶段）→ 预览，**到预览即止：不替用户应用、不写 `packs/` 文件、也不安装技能**。结果区标题为「一键整理完成（已到预览，未写入文件）」，显示每步摘要、预览条数与 hash、已建快照 snapshotId（已填入回滚框）、警告（空清单时 pack 步骤标黄）。顶部与「高级（可选）」区的「应用时安装工作流技能」共用同一状态，**默认都不勾选**；有有效预览但未勾选时，顶部「一键应用」禁用并提示先勾选，普通「应用」仍可按未勾选状态只导出清单。分别勾选顶部、高级区一次，确认另一处同步且「一键应用」启用；再次一键整理后两处都复位为未勾选、「一键应用」重新禁用。重新勾选后点「一键应用」，应复用普通 `/apply` 状态链，**导出本次清单并安装非空工作流技能**（先快照、可回滚）；成功后两处复位、结果卡仍按本次快照说明已安装技能。再用未勾选状态点普通「应用」，确认只导出、不安装，成功后同样复位。install 类提案仍只作为提案、v1 不安装。下方「生成与应用」保留完整高级操作，但不重复放置「一键整理」。
 10. **后台派单真机（用户执行）**：工作流页空状态点「让 Agent 后台拆解」（需先在「场景」页选择并保存场景）。预期：结果区显示「已提交后台派单」与后台会话 id；状态行显示「后台执行中…（开始于 HH:MM）」；数据根 `<数据根>/dispatch.json` 出现 `state:running` 记录；GET `/api/guizhi/state` 的 `dispatch.state` 为 running；agent 在后台会话里调用 `stow_map_save` 后，地图页 3 秒轮询自动出现阶段（不需要刷新或切会话）；失败/超时/会话丢失显示原因并可重试；「查看后台会话」只在点击时打开，不自动切主界面。若宿主缺少 `sessionController`，按钮禁用并提示、POST 返回 503。连点两次只会准入一次：第二次提示「后台派单正在提交/执行中」；上一单状态读取失败时不会重复派单。
 11. **worker 工具面诊断真机（用户执行，S3 实验性）**：先生成一次装配清单（「派发 worker（实验性）」按钮才可用），点「派发 worker（实验性）」；记录结果卡上的 worker 会话 id、`toolFaceApplied`（只说明 restrict 被调用）、`toolFace.requested`、`toolFace.report.visible` / allowed-skipped-leaked 计数与 warnings（report 为 null 时如实记 not-run，不伪造列表）。**已实测（DSH 0.2.2-rc.5）：restrict 调用成功但可见工具仍为 67/67（未缩减），`report.visible` / `leaked` 是诊断证据**；因此 v1 不承诺隔离 worker 工具面、不承诺严格 N 个工具、不承诺 token 成本下降。预期降级：缺 `sessionController` / `sessionQuery` 时按钮禁用、POST 返回 503；宿主不支持工具面准备时 `toolFaceApplied: false` + warning（软派单继续）；宿主未采用预生成会话 id 时诊断不生效 + warning。仍待真机：worker 是否遵守软约束、面板渲染（not-run）。
 12. **第四屏「清单」与使用次数（用户执行，S4）**：重启后切到「清单」页：顶部「派单模式」显示「关闭」，列表按创建时间倒序最多 10 条，行内展示标题 / id / 阶段数 / 工具数 / 技能数 / JSON 体积 / 使用次数 / 最近使用（缺失显示「未知」，不写 0），空清单行有「空清单」徽标，无清单时是「还没有装配清单」空态 + 去工作流页生成的引导，底部注「体积 = 清单 JSON 的字节数，不是上下文成本」与「不统计 token 节省：工具可见量不变，归置不承诺节省 token」。**计数验收**：对同一份清单依次做 生成（/pack 或一键整理）/ 预览 / 应用 / 草稿（/draft 带 packId）/ 派发（/dispatch kind=pack 成功准入），`<数据根>/packUsage.json` 对应行 built / previewed / applied / drafted / dispatched 各 +1，面板「使用」= 应用 + 草稿 + 派发，最近使用时间更新；超过 100 条时按 lastUsedAt 淘汰最旧并追加 warning。`packUsage.json` 写失败时主流程照常成功、warnings 多一条。
@@ -196,6 +197,8 @@
 16. **生成范围分项（用户执行，T13）**：工作流页展开「生成范围：已选 X / N 个能力点」：默认全选；点「全不选」后点「生成装配清单」应报「至少选择一个能力点」（可读错误，不发请求）；只勾 1 个能力点后生成，结果卡显示「本次分项 N 个 · 阶段 M 个」；检查 `packs.json` 里该 pack 的 `rows` / `tools` / `skills` 只来自选中的能力点、`stageIds` 已丢弃未选阶段（部分选择不含阶段级工具 / 技能）；直接调 `stow_pack_build({ stageIds, title, capabilityIds })`：未知 `capabilityIds` 或过滤后没有分项返回 400。**本轮 not-run**：旧代码未加载，需重启后验收。
 17. **查看分项（用户执行，T13/T14）**：清单行点「查看分项」→ 行内展开阶段→能力点→工具 / 技能 / 步骤 / 验收；服务端按码点硬截断（末尾带截断说明，面板显示「文本已截断」）；再点「收起分项」应直接收起（只读、不重复请求）。关闭档由按钮显式带 `packId`；无 id 时给出「这份清单缺少 id，无法查看分项。」。**本轮 not-run**：旧代码未加载，需重启后验收。
 18. **删除清单（用户执行，T13/T14）**：清单行点「删除」→ 出现「确认删除 / 取消」；点「取消」不做任何改动；再点「删除」并「确认删除」→ `POST /api/guizhi/pack-delete`，成功提示「已删除清单 <id>（快照 <id> 可回滚）」；确认 `packs.json` / proposals / `packUsage.json` 中的该清单记录已删、导出的 `packs/<id>.json` 已删，而 `$DSH_HOME/skills/stow-<id>/SKILL.md` 仍在；`snapshots/<snapshotId>`（tag=`delete-pack`）可恢复删除前状态。错误分支：缺 / 非法 `packId` 400 `PACK_ID_INVALID`，未知清单 400 `PACK_NOT_FOUND`，`packs` / 提案不可用 400 `PACKS_INVALID` / `PROPOSALS_INVALID`。**本轮 not-run**：旧代码未加载，需重启后验收。
+19. **「让 AI 查缺补漏」真机（用户执行，本轮 not-run）**：重载当前工作区插件后，在工作流页「目录源」区操作。「允许安装核验通过的候选（本次）」默认不勾选。先在未勾选状态点「让 AI 查缺补漏」：空场景 / 空地图也应能派单；已有选择、地图与当前目录 URL 时，确认后台 prompt 携带这些上下文与缺漏摘要。后台 agent 可按缺失能力从 format-1 目录、插件市场或公开仓库寻找目录、插件、技能，实际联网核验并返回候选、匹配理由、来源与供应链风险；找不到时明确说找不到，不编造。预期结果卡以「AI 查缺补漏 · 已派单」开头并给出独立后台会话 id，只确认已派单，不代表研究完成；主面板不自动切换。此只读分支不得安装、不得保存目录源或改写 profile。再勾选安装授权，确认提示变化后派单：prompt 才允许使用宿主现有安装能力，要求防同名仿冒、禁止执行候选安装脚本或用 shell 绕权限、安装后回读；成功派单后复选框与提示立即复位。确认 `<数据根>/sources.json` 未被自动保存、`packUsage.json` 未增加、未调用 restrict，`dispatch.json` 的成功 / 失败记录均保留 `kind:'sources'`；实际是否安装只能以后台会话和宿主回读证据为准。强制档下该入口仍可用；`stow_dispatch` 工具 schema 仍只暴露 map/pack，且不暴露授权参数。目录候选仍需人工复制 URL 并显式点「保存」。**本轮真实宿主、联网搜索、授权安装与写入边界复验均 not-run；静态预览按钮反馈不是此项证据。**
+20. **「一键精简」真机（用户执行，本轮 not-run）**：工作流页「快速整理」区的「允许 AI 删除（本次）」默认不勾选，「一键精简」默认禁用。未勾选时直接 POST `/api/guizhi/dispatch` `{kind:'prune'}` 或 `allowDelete:false` 应返回 400 `DELETE_CONSENT_REQUIRED`；非布尔值返回 `ALLOW_DELETE_INVALID`，其它 kind 携带该参数返回 `ALLOW_DELETE_ONLY_FOR_PRUNE`。勾选后按钮才启用，点击发送 `{kind:'prune', allowDelete:true}` 并创建独立后台会话；成功派单后复选框复位、按钮重新禁用。后台 agent 应依据真实扫描、近 30 天用量、冗余建议与依赖作判断，仅可使用宿主现有卸载 / 删除能力；用量未知、依赖不明或没有安全能力时保留，禁止手改 profile、用通用 shell / 文件工具绕权限，或删除工作区、清单、快照与日志，完成后必须回读。结果卡以「AI 一键精简 · 已派单」开头，不代表删除完成，主面板不自动切换。确认 `packUsage.json` 未增加、未调用 restrict，`dispatch.json` 成功 / 失败记录均为 `kind:'prune'`；强制档仍可用，工具 schema 不暴露 prune 或删除授权。**本轮真实宿主派单、实际删除与回读均 not-run；不要把静态预览的“未删除任何内容”当成真实删除证据。**
 
 ### 4.3 S4 真机回填（2026-11-28 重启后，DSH 0.2.2-rc.5）
 
@@ -215,6 +218,61 @@
 | T13/T14 新增：生成范围分项 / 查看分项 / 删除二次确认 | **NOT-RUN** | 本会话插件是启动时加载的旧代码（T13/T14 服务端与客户端改动均未加载）；重启后按 §4.2-16/17/18 验收 |
 
 结论：S4 的 API/工具层真机 PASS；面板渲染仍 not-run（认证隔离）；后台 worker 是否遵守软约束、其产出质量未回填（会话仍 running，且归置不提供 worker 输出读取）。T8/T9 的 `stow_brief` 与技能安装「高级（可选）」折叠区真机 not-run（需重启后复验）；T13/T14 的生成范围分项、查看分项、删除二次确认同样 not-run（需重启后按 §4.2-16/17/18 验收）。
+
+### 4.4 P0 真机回填（2026-11-30，DSH → Kimi）
+
+以下来自 DSH 的真实宿主验收回填；Kimi 已核对 6 张截图文件存在，但没有重新执行宿主操作。验收使用 DSH 0.2.2-rc.5 desktop profile，profile 通过 `link:F:/工作区/dsh-guizhi` 加载 HEAD `1848de0` 之上的未提交 P0 工作区；宿主启动时间晚于 `client.js` / `lib/routes.js` 修改时间。shell Node 为 v24.19.0，DSH 独立复核 `npm run verify` 为 627/627 通过、`git diff --check` 干净。
+
+| 项 | 结果 | 真实宿主证据 |
+|---|---|---|
+| 一键整理到预览 | PASS | 工作流页点击「一键整理」，约 50–60s 完成（扫描占大部分），结果卡显示「已到预览，未写入文件」；扫描 32 插件 / 69 工具 / 44 技能，查缺补漏 2 条，生成 `pack-36772e09`（5 阶段），预览 2 条，hash `37f84e2ef0b493e1…`，pipeline 快照 `20261129T181814011Z-000001` |
+| 不重复预览，直接应用 | PASS | 未点「预览变更」，直接点「应用」→「已应用 2 条」；apply 快照 `20261129T182044620Z-000010` 自动填入回滚框 |
+| 默认应用边界 | PASS | 导出 `packs/pack-36772e09.json`（10343 B）与 `packs/pack-23a675ba.json`（6220 B），对应本次预览的两份清单；未安装技能或插件，技能目录与 profile 未改 |
+| 旧预览失效 | PASS | 「预览变更」→「查缺补漏」后「应用」立即禁用；再次一键整理得到新预览 2 条与快照 `20261129T182408805Z-000018`，应用恢复可用，未误应用旧预览 |
+| 回滚与重复回滚 | PASS | apply 快照回滚返回 `restored:true`；重复回滚仍为 true、无报错 |
+| 验收后现场恢复 | PASS | 用 pipeline 快照恢复后，数据根 9 个状态文件与 2 个导出 JSON 和验收前副本逐字节一致；技能目录未动；3 个验收快照保留作证据 |
+| pipeline 失败路径 | **NOT-RUN** | 未在生产 profile 硬造失败；客户端失败分支只有源码契约与服务端故障注入测试证据，真实面板失败路径仍待测试 profile 或安全测试 hook 验收 |
+| DevTools 控制台 | **NOT-RUN** | 面板无错误／警告卡，但未打开 DevTools，不据此宣称控制台无错误 |
+
+截图：`docs/assets/acceptance-p0-20261130/02-pipeline-done-apply-enabled.png`、`03-apply-applied-2-items.png`、`04-rollback-restored-true.png`、`05-rollback-second-idempotent.png`、`06-gaps-invalidates-preview-apply-disabled.png`、`07-second-pipeline-after-old-preview.png`。原计划的 01 禁用态截图未保存，06 已覆盖另一禁用态证据。
+
+**结论：PARTIAL——核心 P0「一键整理 → 本次预览 → 直接应用 → 回滚」真实宿主 PASS，旧预览不会被误应用；pipeline 失败路径与 DevTools 控制台仍 not-run。** 真机 50–60s 是整条 pipeline 的面板耗时，不能与 §3 的无宿主近似 240ms 扫描耗时直接等同。
+
+附带发现复核：`/gaps` 的 `items` 是新目录提案与保留的 pack 等非目录提案的合并列表，原面板结果卡和 pipeline 步骤把合并总数统称「安装提案」确有误标；现已改为中性的「提案」并补回归断言。该文案修正发生在上述宿主启动之后，**真机复验 not-run**。随后按用户反馈把「一键整理」与进度移到工作流顶部，并在本次 pipeline 成功且持有有效预览时显示「一键应用」；这项布局与交互调整同样**真机 not-run**。之后用户实测发现进度从 0% 直接跳到 100%：根因是客户端误请求不存在的 `api/guizhi/pipelineStatus`，而真实路由是 `api/guizhi/pipeline/status`，轮询失败又被静默忽略；现已修正地址，并改为 POST 后立即开始、上一次返回后再安排下一次的串行轮询，且忽略上一轮 done/failed 残留。针对重复扫描，pipeline 也已改为复用通过 schema 校验的已有扫描，只有缺失、不可读或无效时才重新采集。**这两项最新修复的真实宿主复验均 not-run**，需重新加载后确认中间百分比、当前步骤和「复用已有扫描」摘要。随后进度展示改为宽屏四阶段横向步骤条（含扫描「已复用」态），窄容器回退为圆环与紧凑列表，填充只跟随真实百分比并尊重减少动画设置；**这项新视觉的真实宿主验收同样 not-run**，需在宽、窄面板分别复测。它们不改变已验收的 P0 状态链，但当前完整工作区 diff 仍需重启／重新加载后才能视为宿主已加载版本。
+
+### 4.5 本轮续作自动化与静态预览回填（2026-11-30）
+
+- 已闭合顶部／高级区技能安装勾选共用状态、一键整理前与应用成功后的复位；普通「应用」保持独立可用。
+- 已闭合 `sources` 独立后台派发、空场景／空地图上下文、默认只读与单次 `allowInstall` 授权、成功／失败记录及客户端入口；另保留并验证 `prune` 的显式单次删除授权。两者均不向 `stow_dispatch` 工具 schema 暴露。
+- 使用项目独立 Node 运行 `scripts/verify.cjs`：**51 个 JavaScript 文件语法检查通过，649/649 测试通过，0 失败，`git diff --check` 通过**。
+- 在 `http://localhost:7100/` 静态预览实测：未勾选时一键应用禁用；顶部勾选后高级区同步且一键应用启用，普通应用不受禁用；一键应用与重新一键整理后两处勾选复位。目录源只读／授权安装两种示例均显示明确的「未真实派发」反馈并复位授权，示例 URL 未变化；精简授权示例也在点击后复位。
+- 宽面板、420px、264px 下文档无横向溢出；420px 的根容器 `clientWidth=scrollWidth=418`，264px 下为 `262`，快速整理与目录源区域也无内部横向溢出。
+- **证据边界：以上仅是自动化与静态预览结果。最新一键应用、AI 查缺补漏、授权安装、一键精简和视觉的真实 DSH 宿主复验均 not-run；静态反馈不得写成真实联网、安装或删除证据。**
+
+### 4.6 最新功能真机验收与遗留问题修复（2026-11-30）
+
+DSH 在 desktop profile 上以插件热重载加载当前工作区（HEAD `1848de0` + 未提交工作区），原始记录见仓库根的 `DSH_ACCEPTANCE_RESULTS_2026-11-30.md`。
+
+| 项 | 结果 | 证据边界 |
+|---|---|---|
+| 勾选技能安装后「一键应用」 | PASS | 复用 `/apply`：导出 `packs/pack-36772e09.json`、`packs/pack-23a675ba.json` 并安装 `stow-pack-36772e09`、`stow-pack-23a675ba`（frontmatter `disable-model-invocation: true`）；快照回滚 `restored:true`，重复回滚幂等 |
+| 顶部 / 高级区勾选同步与复位 | PASS | 两处同步；重新一键整理与应用成功后均复位为未勾选，「一键应用」重新禁用 |
+| 普通「应用」只导出 | PASS | 未勾选时只导出清单 JSON，技能文件哈希未变 |
+| 旧预览失效 | PASS | 预览有效 → 查缺补漏 → 「应用」立即禁用；重新一键整理后恢复 |
+| 「让 AI 查缺补漏」只读派单 | PASS（只读链路） | 独立后台会话，后台 Agent 实际联网检索市场 / 目录索引；`sources.json` 哈希不变、不写 `packUsage`、不调用 restrict；授权安装 not-run |
+| 「一键精简」默认禁用与参数校验 | PASS | 未授权 400 `DELETE_CONSENT_REQUIRED`、非布尔 400 `ALLOW_DELETE_INVALID` 等；实际删除 not-run |
+| 宽面板（1936×1096） | PASS | 四屏与本轮新控件无溢出 |
+| 420px / 264px | **NOT-RUN** | 宿主窗口最小宽度被限制为 536px，真实宿主无法呈现；需改用可缩放的 `dsh web` 入口或测试宿主复测 |
+| DevTools 控制台 | PARTIAL | 普通应用流程期间无新增 error / warning；pipeline 失败路径 not-run |
+| pipeline 失败路径 | **NOT-RUN** | 未在生产 profile 安全构造；客户端失败分支只有自动化证据 |
+
+**本轮遗留问题修复（自动化证据；真机复验 not-run）**
+
+1. `dispatch.json` 终态不回写：GET state 由会话事件派生 `done` / `timeout` / `lost` 时把终态（含 `finishedAt` / `error`）写回记录，文件不再停留在准入时的 `running`；回写失败只追加 warning，下次 GET 重试。见 §5.3。
+2. 禁用主按钮样式：「一键应用」等 `gz-btn-primary` 禁用时改为中性底色 / 次级文字，不再以主按钮蓝底误导可点；`docs/ui-preview.html` 同步。
+3. 复核「查缺补漏」计数口径：合并后的提案已统一称「提案」；该文案修正早于本次宿主启动，真机复验 not-run。
+
+**自动化复核**：`scripts/verify.cjs` → 51 个 JavaScript 文件语法检查通过，**649/649 测试通过**，0 失败，`git diff --check` 通过。**上述修复与本轮新功能仍需重新加载插件后真机复验（not-run）。**
 
 ---
 
@@ -269,7 +327,7 @@ $DSH_HOME/skills/stow-<id>/SKILL.md   高级（可选）勾选安装技能时 ap
 - **GET state（S4）**：`{ scan, map, proposals, selections, settings, packs: { items, total }, latestPack, sources, advice, dispatch, dispatchSupported, warnings }`；`packs.items` 是最近 10 条摘要（含 usage），**不返回完整 pack**；`packs.total` 是截断前总数；`latestPack` 是最近一份摘要或 null。
 - **派单草稿（pack-aware，S2）**：POST /draft body `{ kind: 'dispatch', packId? }`；无 packId = 旧扫描草稿；有 packId 从 store('packs') 取包生成父→子结构化软载荷（标题、阶段 / 能力点、建议工具 / 技能、执行步骤、验收清单 + 固定句「只使用上述工具/技能；这是软约束」；真机实测 restrict 未缩减可见工具（67/67），草稿不承诺工具控制效果）；packId 非法 / 不存在返回 400。**S4 强制档**：必须解析到一份清单——`packId` 可省略（取最近生成的一份，解析不到 400 `PACK_REQUIRED`），不再生成扫描草稿；档位只约束归置自己的草稿入口（原生子代理 / 其他插件不受影响）。
 - **执行简报（stow_brief，T8 2026-11-28）**：POST /brief body `{ packId? }`；响应 `{ packId, title, mode, text, warnings? }`。`text` 由 `lib/brief.js` 生成（纯函数、确定性、≤3000 Unicode 码点，超出按码点截断并标记；建议工具 / 技能各最多 20 个，超出写「…等共 N 个」）。**off 档（默认）必须显式 `packId`**，缺失 400 `PACK_ID_REQUIRED`；**force 档可省略**，取最近生成的一份，无清单 400 `PACK_REQUIRED`；packId 非法 / 不存在 400。**只读**：不写状态、不派发、不改变工具可见性；`stow_status` 在 force 档的 `nextAction` 会提示可用 `stow_brief` 查看执行简报。
-- **worker 派发与工具面诊断（S3 实验性）**：POST /dispatch body `{ kind: 'map' | 'pack', packId?, task? }`。`kind='map'` = 旧地图拆解（单飞、可复用会话）；`kind='pack'` 需带 `packId`（强制档可省略、取最近一份），从 store('packs') 读包 → `buildPackWorkerPrompt(pack)` + allowlist → 预生成 `session-<uuid>` → `prepareWorkerToolFace(sessionId, allowTools)` → `createDispatchSession({ sessionId })` → `promptDispatchSession`。响应 `{ ok, dispatch: { kind: 'pack', sessionId, startedAt, state: 'running' }, toolFaceApplied, toolFace: { applied, prepared, requested, report: { sessionId, applied, allowed, skipped, leaked, visible, reason? } | null }, warnings }`；其中 `toolFace.report.visible` 是 restrict 后宿主实测可见工具（**真机实测 67/67，未缩减**），1s 内取不到时 report=null + warning（不伪造）；`toolFaceApplied` 只在「已 prepare 且宿主采用预生成 id」时为 true，**只表示 restrict 被调用，不表示可见工具被收紧**。缺 `sessionController` / `sessionQuery` → 503；create/prompt 失败 → 502 + `dispatch.json` 写 `state=failed`；已有 running → 409；packId 非法 / 不存在 → 400。**S4 追加**：强制档下 `kind='map'` → 400 `FORCE_REQUIRES_PACK`，`kind='pack'` 省略 `packId` 取最近一份（无清单 400 `PACK_REQUIRED`）；`task` 仅 `kind='pack'` 可用（trim 后为空视为未给；最长 2000 Unicode 码点，超出按码点截断 + warning），`kind='map'` 携带 → 400 `TASK_ONLY_FOR_PACK`；worker prompt 在「## 装配清单」之前插入「## 具体任务」段，未给 task 时与旧 prompt 逐字节一致。
+- **worker 派发与工具面诊断（S3 实验性）**：POST /dispatch body `{ kind: 'map' | 'pack', packId?, task? }`。`kind='map'` = 旧地图拆解（单飞、可复用会话）；`kind='pack'` 需带 `packId`（强制档可省略、取最近一份），从 store('packs') 读包 → `buildPackWorkerPrompt(pack)` + allowlist → 预生成 `session-<uuid>` → `prepareWorkerToolFace(sessionId, allowTools)` → `createDispatchSession({ sessionId })` → `promptDispatchSession`。响应 `{ ok, dispatch: { kind: 'pack', sessionId, startedAt, state: 'running' }, toolFaceApplied, toolFace: { applied, prepared, requested, report: { sessionId, applied, allowed, skipped, leaked, visible, reason? } | null }, warnings }`；其中 `toolFace.report.visible` 是 restrict 后宿主实测可见工具（**真机实测 67/67，未缩减**），1s 内取不到时 report=null + warning（不伪造）；`toolFaceApplied` 只在「已 prepare 且宿主采用预生成 id」时为 true，**只表示 restrict 被调用，不表示可见工具被收紧**。缺 `sessionController` / `sessionQuery` → 503；create/prompt 失败 → 502 + `dispatch.json` 写 `state=failed`；已有 running → 409；packId 非法 / 不存在 → 400。**派单终态回写（2026-11-30）**：GET state 由会话事件派生 `done` / `timeout` / `lost` 时，若 `<数据根>/dispatch.json` 仍是准入时的 `running`，就原子写回终态（含 `finishedAt` / `error`）；回写失败只追加 warning、不影响本次读取，下次 GET 重试。响应中的 `dispatch.state` 仍以本次派生结果为准。**S4 追加**：强制档下 `kind='map'` → 400 `FORCE_REQUIRES_PACK`，`kind='pack'` 省略 `packId` 取最近一份（无清单 400 `PACK_REQUIRED`）；`task` 仅 `kind='pack'` 可用（trim 后为空视为未给；最长 2000 Unicode 码点，超出按码点截断 + warning），`kind='map'` 携带 → 400 `TASK_ONLY_FOR_PACK`；worker prompt 在「## 装配清单」之前插入「## 具体任务」段，未给 task 时与旧 prompt 逐字节一致。
 - scan = { plugins, tools[{name,description,owners[],used30d:number|null,lastUsedAt}], skills, totals{plugins,tools,skills,unusedTools}, warnings, generatedAt }；用量未知时 used30d=null 且 unusedTools 只统计已知 0。
 - preview 的 hash = sha256(canonical JSON(选中 items 的 id/kind/title/effect))。
 - advice = { items: [{ stageId, capabilityId, title, text, hint, source: 'map'|'derived' }] }：GET state 的派生视图，不落盘；`capability.suggestion` 优先，否则只为 redundant 能力点按 evidence + scan 自动归纳（用量未知不写 0，0 次不代表无用）。
@@ -280,7 +338,7 @@ $DSH_HOME/skills/stow-<id>/SKILL.md   高级（可选）勾选安装技能时 ap
 - **/pack 分项裁剪（T13）**：`capabilityIds` 可选；只保留命中能力点、未选阶段丢弃；未知 id / 过滤后无分项 400；部分选择不含阶段级工具 / 技能；清单 id 用有效 `stageIds`（勾选变化会得到不同清单）。
 - **删除装配清单（T13）**：`stow_pack_delete` 先快照（tag=`delete-pack`）再删 packs / 提案 / 用量 / 导出 JSON；已装 SKILL.md 保留；用量 / 导出删除失败只 warning；错误码见 §5.3。
 - **apply 默认只导出 pack 文件；工作流技能是高级（可选）草稿（S2 opt-in，T9 收进 details 折叠区）**：kind install/skill 提案只给 warning、绝不写 profile（D7）。apply 的 kind=pack 分支**从 `packs` 状态读取提案 id 对应的 pack**（R-8A，缺失 → 400 PACK_NOT_FOUND，绝不用当前 map 重建），默认只 exportPack（响应 `skills: []`）；只有 HTTP body `installSkill === true`（路由把 `skillsHome` 传给 apply）时才把非空 pack 编译为 `$DSH_HOME/skills/stow-<id>/SKILL.md`：`skillsHome = dirname(数据根)/skills`，写入前校验 skills 根目录类型、目标路径与名字（kebab-case），空 pack 跳过并给可读 warning；`installSkill` 非布尔 → 400 `INSTALL_SKILL_INVALID`；技能根不可用 / 写失败仍是 200 + warning（装配清单已导出，不把已完成的导出伪装成失败）。写盘顺序：先快照 → 对要被覆盖的旧包 / 旧技能把旧字节备份到 `snapshots/<id>/packs-backup/` / `skills-backup/<name>/` 并写台账 `packs-created.json` / `skills-created.json` → 再 exportPack 与写 SKILL.md（R-6A/R-6B/S2：崩溃或写失败都可恢复/回滚）。中途失败：删除本次新建文件、恢复已覆盖文件的备份、台账收敛为仍需回滚的条目（全部清理干净则删台账），错误带 snapshotId。面板上技能安装收在工作流操作区 `details`「高级（可选）：把清单编译成工作流技能」里，默认不勾选；生成的 SKILL.md frontmatter 默认 `disable-model-invocation: true`，**不会被模型自动加载**，要启用需手改 + 新会话 / 重启；**默认交接产物仍是 `packs/<id>.json`**。
-- **一键整理只到预览**（pipeline，S1）：首写前先 `store.snapshot('before-pipeline')`（在任何状态写之前）；成功响应 `{ steps: [scan, gaps, pack, preview], scan, gaps, pack, preview: { hash, itemCount }, snapshotId, warnings }`——**没有 apply 字段、不写 `packs/` 文件**；空清单时 pack 步骤 `status: 'warn'` 并追加 warning；快照之后任一步失败会带 snapshotId 返回，供回滚。
+- **一键整理只到预览**（pipeline，S1）：先读取已有 scan，通过 `schemas.scan` 校验就复用并将 scan 步骤标为 `skip`，不重复访问宿主清单或会话日志；缺失、不可读或无效时才调用 `/scan` 同一实现补扫。首写前先 `store.snapshot('before-pipeline')`（在任何状态写之前）；成功响应 `{ steps: [scan, gaps, pack, preview], scan, gaps, pack, preview: { hash, itemCount, items }, snapshotId, warnings }`，其中 `items` 与 `/preview` 同源同形状，面板可直接把本次条目 id 交给 `/apply`，无需重复请求预览——**没有 apply 字段、不写 `packs/` 文件**；空清单时 pack 步骤 `status: 'warn'` 并追加 warning；快照之后任一步失败会带 snapshotId 返回，供回滚。面板进度请求必须走 `api/guizhi/pipeline/status`，POST 后立即开始并逐次串行轮询，不用不存在的 `pipelineStatus`。
 - **rollback（S2）** = 按台账把 `existedBefore:true` 的文件恢复成备份字节、`existedBefore:false` 的本次新建文件删除（缺失跳过）；包路径限定 `<数据根>/packs`，技能路径限定 `$DSH_HOME/skills` 下的 `<name>/SKILL.md`（台账路径必须与 name 对得上，防止被篡改的台账指向别处）。顺序：先恢复技能 → 再恢复包文件 → 最后 store.restore；重复回滚幂等。旧快照没有 `skills-created.json` 视为未装技能、只回滚包；带技能台账但调用方没给 skillsHome 会明确报错，不假装已回滚。错误映射（F7）：快照不存在/非法 id → 404 `ROLLBACK_FAILED`；快照存在但恢复 I/O 失败 → 500 `ROLLBACK_RESTORE_FAILED`。
 - **gaps 无地图 = 400 NO_MAP 且不写 proposals**（R-7A）；目录不可达 fail-open 返回 items [] + error，仍写 proposals。
 - **档位与派发任务（S4，2026-11-28）**：settings 每次调用即时读取（改档不需要重启，工具描述仍静态）；force 只改归置自己的 `/draft` 与 `/dispatch` 输出与默认参数：`/draft` 必须解析到清单（无则 400 `PACK_REQUIRED`，不再生成扫描草稿）、`/dispatch` 只接受 `kind='pack'`（`kind='map'` 400 `FORCE_REQUIRES_PACK`）、`stow_status` 增加 `delegateMode` / `latestPack` / `nextAction`；**原生 subagent / 其他插件 / 关闭档旧行为不受影响**。`stow_dispatch.task` 只服务 `kind='pack'` 的 worker prompt（2000 码点截断 + warning；`kind='map'` 400 `TASK_ONLY_FOR_PACK`）。`stow_brief` 是常驻只读通道（关闭 / 强制都可用），**不在档位约束内**——档位只管 `/draft` 与 `/dispatch` 准入。
@@ -294,7 +352,7 @@ $DSH_HOME/skills/stow-<id>/SKILL.md   高级（可选）勾选安装技能时 ap
 
 ~~~bash
 node --test test/e2e.test.js     # 全链路验收（真实 /pack 提案入口 + R-6B/R-8A + S2 默认只导出 / opt-in 技能安装 / 回滚 + S4 计数 / force 档 / 旧快照安全）：13/13 通过
-node --test test/*.test.js       # 全量：624/624 通过
+node --test test/*.test.js       # 全量：649/649 通过
 node --check lib/apply.js && node --check lib/routes.js && node --check lib/host.js && node --check lib/http.js && node --check lib/index.js && node --check client.js
 ~~~
 11. **（S3 实验性）worker 工具面诊断已真机实测**：`agent/created` → `agent.ctx.tools.restrict({ allow })` 在 DSH 0.2.2-rc.5 上调用成功，但 worker 实际可见工具仍为 67/67（未缩减；`report.visible` / `leaked` 为诊断证据）；`restrictableNames` 可见性、宿主是否采用预生成会话 id 仍以契约核对为准。v1 不承诺隔离 worker 工具面、不承诺严格 N 个工具、不承诺 token 成本下降；验收看 `report.visible` / worker 实际工具列表（§4.2-11），不要只看 `toolFaceApplied`。

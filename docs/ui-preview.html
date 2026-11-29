@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>归置面板 · 静态视觉预览（非真实面板）</title>
-<!-- 静态视觉预览：数据为示例，不参与插件运行、不被测试引用。真实面板由 client.js 注入样式并轮询 GET api/guizhi/state。 -->
+<link rel="icon" href="data:,">
+<title>归置 · UI 静态预览</title>
 <style>
 .gz-root{--gz-fb-bg:#ffffff;--gz-fb-card:#f7f8fa;--gz-fb-text:#1f2328;--gz-fb-text-2:#59606b;--gz-fb-text-3:#8b919c;--gz-fb-border:rgba(31,35,40,.16);--gz-fb-border-soft:rgba(31,35,40,.09);--gz-fb-hover:rgba(31,35,40,.055);--gz-fb-accent:#2563eb;--gz-fb-accent-ink:#ffffff;--gz-fb-focus:#2563eb;--gz-fb-mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;--gz-fb-ok:#15803d;--gz-fb-warn:#b45309;--gz-fb-danger:#b91c1c;--gz-bg:var(--dsw-alias-bg-base,var(--gz-fb-bg));--gz-card-bg:var(--gz-fb-card);--gz-text:var(--dsw-alias-label-primary,var(--gz-fb-text));--gz-text-2:var(--dsw-alias-label-secondary,var(--gz-fb-text-2));--gz-text-3:var(--dsw-alias-label-tertiary,var(--gz-fb-text-3));--gz-border:var(--dsw-alias-border-l2,var(--gz-fb-border));--gz-border-soft:var(--dsw-alias-border-l3,var(--gz-fb-border-soft));--gz-hover:var(--dsw-alias-interactive-bg-hover,var(--gz-fb-hover));--gz-tint:var(--gz-fb-hover);--gz-accent:var(--dsw-alias-state-business-primary,var(--gz-fb-accent));--gz-accent-ink:var(--dsw-alias-label-primary-inverted,var(--gz-fb-accent-ink));--gz-focus:var(--dsw-focus-ring-color,var(--gz-fb-focus));--gz-focus-w:var(--dsw-focus-ring-width,2px);--gz-radius-sm:var(--dsw-radius-sm,8px);--gz-radius-md:var(--dsw-radius-md,12px);--gz-mono:var(--ds-font-family-code,var(--gz-fb-mono));--gz-ease:var(--ds-ease-in-out,cubic-bezier(.2,.7,.3,1));--gz-ok:var(--gz-fb-ok);--gz-warn:var(--gz-fb-warn);--gz-danger:var(--gz-fb-danger);display:flex;flex-direction:column;box-sizing:border-box;height:100%;min-width:264px;padding:20px 22px 0;color:var(--gz-text);background:var(--gz-bg);overflow:auto;font:13px/1.5 var(--dsw-font-family,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif);container-type:inline-size;container-name:gz;scrollbar-width:thin;scrollbar-color:var(--dsw-alias-scrollbar-bg-l2,var(--gz-fb-border-soft)) transparent}
+@media (prefers-color-scheme:dark){.gz-root{--gz-fb-bg:#101216;--gz-fb-card:#171a21;--gz-fb-text:#e8eaed;--gz-fb-text-2:#a7aeb9;--gz-fb-text-3:#7f8794;--gz-fb-border:rgba(232,234,237,.18);--gz-fb-border-soft:rgba(232,234,237,.1);--gz-fb-hover:rgba(232,234,237,.07);--gz-fb-accent:#60a5fa;--gz-fb-accent-ink:#0b1220;--gz-fb-focus:#60a5fa;--gz-fb-ok:#4ade80;--gz-fb-warn:#fbbf24;--gz-fb-danger:#f87171}}
 .gz-root *{box-sizing:border-box}
 .gz-root ::selection{background:var(--gz-tint)}
-.gz-root .gz-ico{display:block;flex:0 0 auto}
+.gz-root .gz-ico{display:block;flex:0 0 auto;width:14px;height:14px}
 .gz-head{display:flex;flex-direction:column;gap:7px;padding-bottom:14px;border-bottom:1px solid var(--gz-border-soft);flex:0 0 auto}
 .gz-brandbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .gz-brand{display:flex;align-items:center;gap:10px;min-width:0}
@@ -28,11 +29,11 @@
 .gz-sub-note{color:var(--gz-text-3)}
 .gz-navrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;flex-wrap:wrap}
 .gz-tabs{position:relative;display:flex;align-items:stretch;gap:2px;padding:3px;border:1px solid var(--gz-border-soft);border-radius:12px;background:var(--gz-card-bg);flex:0 1 auto;min-width:0}
-.gz-tab{position:relative;z-index:1;flex:1 1 auto;min-width:58px;border:0;background:transparent;color:var(--gz-text-2);font:inherit;font-size:12.5px;font-weight:500;line-height:1.4;padding:6px 15px;border-radius:9px;cursor:pointer;transition:color 140ms var(--gz-ease)}
+.gz-tab{position:relative;z-index:1;flex:1 1 0;min-width:46px;border:0;background:transparent;color:var(--gz-text-2);font:inherit;font-size:12.5px;font-weight:500;line-height:1.4;padding:6px 10px;border-radius:9px;white-space:nowrap;cursor:pointer;transition:color 140ms var(--gz-ease)}
 .gz-tab:hover{color:var(--gz-text)}
 .gz-tab:focus-visible{outline:var(--gz-focus-w) solid var(--gz-focus);outline-offset:2px}
 .gz-tab-on{color:var(--gz-text);font-weight:650}
-.gz-tab-ind{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:9px;background:var(--gz-bg);border:1px solid var(--gz-border-soft);box-shadow:0 1px 2px rgba(0,0,0,.08);transition:transform 160ms var(--gz-ease)}
+.gz-tab-ind{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/4);border-radius:9px;background:var(--gz-bg);border:1px solid var(--gz-border-soft);box-shadow:0 1px 2px rgba(0,0,0,.08);transition:transform 160ms var(--gz-ease)}
 .gz-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .gz-badge{display:inline-flex;align-items:baseline;gap:5px;font-size:10.5px;line-height:1.7;color:var(--gz-text-2);background:var(--gz-card-bg);border:1px solid var(--gz-border-soft);border-radius:999px;padding:0 9px;white-space:nowrap}
 .gz-badge-num{font-size:12px;font-weight:650;color:var(--gz-text);font-variant-numeric:tabular-nums}
@@ -158,11 +159,17 @@
 .gz-evidence-key{font-size:10px;line-height:1.5;color:var(--gz-text-3);letter-spacing:.02em}
 .gz-evidence-val{font-size:11.5px;line-height:1.5;color:var(--gz-text-2);word-break:break-word}
 .gz-evidence-empty{margin:0;font-size:11.5px;color:var(--gz-text-3);padding:2px 0}
+.gz-advice{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--gz-border-soft);border-left:3px solid var(--gz-accent);border-radius:var(--gz-radius-sm);background:var(--gz-tint);animation:gz-fade 140ms var(--gz-ease)}
+.gz-advice-head{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:650;color:var(--gz-text)}
+.gz-advice-icon{display:inline-flex;color:var(--gz-accent)}
+.gz-advice-text{margin:0;font-size:11.5px;line-height:1.6;color:var(--gz-text-2);word-break:break-word}
+.gz-advice-hint{margin:0;font-size:10.5px;line-height:1.5;color:var(--gz-text-3)}
 .gz-actionbar{position:sticky;bottom:-4px;z-index:3;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-md);background:var(--gz-bg);box-shadow:0 -8px 20px -14px rgba(0,0,0,.3)}
 .gz-actionbar-main{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
 .gz-actionbar-snap{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding-top:8px;border-top:1px dashed var(--gz-border-soft)}
 .gz-actionbar-skill{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-top:8px;border-top:1px dashed var(--gz-border-soft)}
 .gz-skill-optin{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;line-height:1.5;color:var(--gz-text-2);cursor:pointer;user-select:none}
+.gz-quick-skill-optin{flex:1 1 240px;min-width:0}
 .gz-skill-optin input{margin:0;accent-color:var(--gz-accent)}
 .gz-snap-label{font-size:10.5px;color:var(--gz-text-3);letter-spacing:.02em;white-space:nowrap}
 .gz-result{border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-md);background:var(--gz-card-bg);padding:12px 14px;display:flex;flex-direction:column;gap:10px;animation:gz-fade 150ms var(--gz-ease)}
@@ -180,6 +187,25 @@
 .gz-result-item-title{flex:1 1 auto;min-width:0;word-break:break-word}
 .gz-result-effect{font-size:11px;color:var(--gz-text-3);word-break:break-word}
 .gz-result-meta{margin:0;font-size:11.5px;line-height:1.55;color:var(--gz-text-2);word-break:break-word}
+.gz-sources{display:flex;flex-direction:column;gap:6px;border:1px solid var(--gz-line,rgba(127,127,127,.24));border-radius:var(--gz-radius-md);padding:10px 12px;background:rgba(127,127,127,.04)}
+.gz-sources-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.gz-sources-head strong{font-size:12px;font-weight:650;color:var(--gz-text)}
+.gz-sources-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gz-sources-presets{display:flex;flex-direction:column;gap:6px}
+.gz-sources-input{flex:1 1 260px;min-width:0}
+.gz-progress{display:flex;align-items:center;gap:14px;border:1px solid var(--gz-line,rgba(127,127,127,.24));border-radius:var(--gz-radius-md);padding:12px;background:rgba(127,127,127,.05)}
+.gz-progress-ring{position:relative;display:flex;align-items:center;justify-content:center;width:72px;height:72px;flex:0 0 auto}
+.gz-progress-ring svg{position:absolute;inset:0}
+.gz-ring-track{stroke:rgba(127,127,127,.22)}
+.gz-ring-value{stroke:var(--gz-accent,#6c8cff);transition:stroke-dashoffset .4s ease}
+.gz-ring-num{position:relative;font-size:15px;font-weight:650;color:var(--gz-text)}
+.gz-progress-body{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 auto}
+.gz-progress-title{font-size:12.5px;font-weight:650;color:var(--gz-text)}
+.gz-progress-step{margin:0;font-size:11.5px;line-height:1.5;color:var(--gz-text-2);word-break:break-word}
+.gz-progress-list{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 10px}
+.gz-progress-list li{font-size:10.5px;color:var(--gz-text-3)}
+.gz-progress-list li[data-state="ok"]{color:#16a34a}
+.gz-progress-list li[data-state="warn"]{color:#d97706}
 .gz-hash{font-family:var(--gz-mono);font-size:11px;background:var(--gz-tint);border-radius:6px;padding:1px 6px;color:var(--gz-text-2);word-break:break-all}
 .gz-result-ok{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--gz-ok)}
 .gz-result-err{display:flex;align-items:flex-start;gap:6px;margin:0;font-size:11.5px;line-height:1.5;color:var(--gz-danger);word-break:break-word}
@@ -206,146 +232,432 @@
 @container gz (max-width:340px){.gz-card-hint{display:none}.gz-badge{padding:0 7px}.gz-btn{padding:6px 10px}.gz-actionbar{padding:9px 10px}.gz-snap-label{display:none}.gz-input-inline{max-width:none}.gz-cap{gap:6px;padding:5px 9px 5px 6px}.gz-cap-status{font-size:9.5px;padding:0 6px}.gz-stage-body{padding:10px 11px}.gz-stage-head{gap:6px}.gz-stage-count{display:none}.gz-evidence{margin-left:14px;padding-left:10px}}
 @container gz (max-width:440px){.gz-table th,.gz-table td{padding:8px 9px}.gz-card{padding:11px 11px 10px}.gz-title{font-size:19px}.gz-evidence-grid{gap:4px 12px}.gz-owner-chip{max-width:104px}.gz-usage{min-width:84px}.gz-table{font-size:12px}.gz-tool-name{font-size:11.5px}}
 @container gz (max-width:330px){.gz-table thead{display:none}.gz-table,.gz-table tbody{display:block}.gz-table tr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:8px 10px;border-bottom:1px solid var(--gz-border-soft)}.gz-table tbody tr:last-child{border-bottom:none}.gz-table tbody tr:hover{background:var(--gz-hover)}.gz-table td{display:block;border:0;padding:0}.gz-table td:nth-child(1){flex:1 1 auto;min-width:0}.gz-table td:nth-child(2){order:3;flex:1 1 100%}.gz-table td:nth-child(3){flex:0 0 auto}.gz-usage-bar{min-width:26px}}
+.gz-packs-mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-md);background:var(--gz-card-bg);padding:10px 12px}
+.gz-packs-mode-label{font-size:11.5px;font-weight:650;color:var(--gz-text-2);white-space:nowrap}
+.gz-seg{display:inline-flex;align-items:stretch;gap:2px;padding:2px;border:1px solid var(--gz-border-soft);border-radius:10px;background:var(--gz-bg)}
+.gz-seg-btn{position:relative;border:0;background:transparent;color:var(--gz-text-2);font:inherit;font-size:12px;line-height:1.4;padding:4px 14px;border-radius:8px;cursor:pointer;transition:background-color 140ms var(--gz-ease),color 140ms}
+.gz-seg-btn:hover:not(:disabled){background:var(--gz-hover);color:var(--gz-text)}
+.gz-seg-btn:focus-visible{outline:var(--gz-focus-w) solid var(--gz-focus);outline-offset:2px}
+.gz-seg-btn[aria-pressed=true]{background:var(--gz-bg);color:var(--gz-text);font-weight:650;box-shadow:inset 0 0 0 1px var(--gz-border),0 1px 2px rgba(0,0,0,.08)}
+.gz-seg-btn:disabled{opacity:.45;cursor:not-allowed}
+.gz-packs-save{font-size:11px;line-height:1.5;color:var(--gz-text-3);word-break:break-word}
+.gz-packs-save[data-tone=ok]{color:var(--gz-ok);font-weight:600}
+.gz-packs-save[data-tone=err]{color:var(--gz-danger);font-weight:600}
+.gz-packs-boundary{margin:0;font-size:11px;line-height:1.55;color:var(--gz-text-3)}
+.gz-pack-list{display:flex;flex-direction:column;gap:8px}
+.gz-pack-row{display:flex;flex-direction:column;gap:7px;border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-md);background:var(--gz-card-bg);padding:10px 12px;transition:border-color 140ms var(--gz-ease)}
+.gz-pack-row:hover{border-color:var(--gz-border)}
+.gz-pack-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 9px;min-width:0}
+.gz-pack-title{margin:0;font-size:13px;font-weight:650;line-height:1.45;color:var(--gz-text);word-break:break-word}
+.gz-pack-id{font-family:var(--gz-mono);font-size:10px;line-height:1.8;color:var(--gz-text-3);background:var(--gz-tint);border-radius:999px;padding:0 7px;white-space:nowrap}
+.gz-pack-badge{flex:0 0 auto;font-size:10px;font-weight:600;line-height:1.8;color:var(--gz-text-2);background:var(--gz-tint);border:1px solid var(--gz-border-soft);border-radius:999px;padding:0 7px;white-space:nowrap}
+.gz-pack-badge[data-tone=warn]{color:var(--gz-warn);border-color:rgba(217,119,6,.32);background:rgba(217,119,6,.1)}
+.gz-pack-meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;font-size:11px;line-height:1.55;color:var(--gz-text-3)}
+.gz-pack-meta > span{white-space:nowrap}
+.gz-pack-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gz-pack-actions .gz-btn{padding:5px 10px;font-size:11.5px}
+.gz-pack-brief{margin:0;max-height:320px;overflow:auto;padding:8px 10px;border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-sm);background:var(--gz-tint);color:var(--gz-text-2);font-family:var(--gz-mono);font-size:11px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.gz-pack-brief-error{margin:0;font-size:11px;line-height:1.55;color:var(--gz-danger);word-break:break-word}
+.gz-brief{display:flex;flex-direction:column;gap:10px;margin-top:2px;padding:12px 14px;border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-md);background:var(--gz-card-bg);max-height:470px;overflow:auto}
+.gz-brief-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.gz-brief-heading{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
+.gz-brief-title{margin:0;font-size:13.5px;font-weight:650;line-height:1.4;color:var(--gz-text);word-break:break-word}
+.gz-brief-id{font-family:var(--gz-mono);font-size:10px;line-height:1.8;color:var(--gz-text-3);background:var(--gz-tint);border-radius:999px;padding:0 7px;white-space:nowrap}
+.gz-brief-badges{display:flex;gap:5px;flex-wrap:wrap}
+.gz-brief-badge{font-size:10px;font-weight:600;line-height:1.8;color:var(--gz-text-2);background:var(--gz-tint);border:1px solid var(--gz-border-soft);border-radius:999px;padding:0 7px;white-space:nowrap}
+.gz-brief-badge[data-tone=muted]{color:var(--gz-text-3)}
+.gz-brief-sub{margin:0;font-size:11px;line-height:1.5;color:var(--gz-text-3)}
+.gz-brief-stages{display:flex;flex-direction:column;gap:8px}
+.gz-brief-stage{border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-sm);background:var(--gz-tint);padding:8px 10px}
+.gz-brief-stage-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gz-brief-stage-title{margin:0;font-size:12px;font-weight:650;line-height:1.45;color:var(--gz-text)}
+.gz-brief-stage-count{font-size:10px;color:var(--gz-text-3)}
+.gz-brief-caps{list-style:none;margin:7px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+.gz-brief-cap{display:flex;flex-direction:column;gap:4px}
+.gz-brief-cap-main{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gz-brief-status{flex:0 0 auto;font-size:10px;font-weight:650;line-height:1.7;border-radius:999px;padding:0 6px;border:1px solid var(--gz-border-soft);color:var(--gz-text-2);background:var(--gz-card-bg)}
+.gz-brief-status[data-tone=ok]{color:var(--gz-ok);border-color:rgba(22,163,74,.3);background:rgba(22,163,74,.08)}
+.gz-brief-status[data-tone=warn]{color:var(--gz-warn);border-color:rgba(217,119,6,.3);background:rgba(217,119,6,.08)}
+.gz-brief-status[data-tone=muted]{color:var(--gz-text-3);background:var(--gz-tint)}
+.gz-brief-cap-title{font-size:12px;font-weight:550;line-height:1.5;color:var(--gz-text);word-break:break-word}
+.gz-brief-pills{display:flex;flex-wrap:wrap;gap:4px}
+.gz-brief-pill{font-family:var(--gz-mono);font-size:10px;line-height:1.7;border-radius:6px;padding:0 6px;background:var(--gz-card-bg);border:1px solid var(--gz-border-soft);color:var(--gz-text-2)}
+.gz-brief-pill.is-skill{color:var(--gz-accent);border-color:rgba(52,120,246,.28);background:rgba(52,120,246,.06)}
+.gz-brief-none{font-size:10.5px;color:var(--gz-text-3)}
+.gz-brief-block{display:flex;flex-direction:column;gap:5px}
+.gz-brief-label{margin:0;font-size:11px;font-weight:650;letter-spacing:.02em;color:var(--gz-text-2)}
+.gz-brief-steps{margin:0;padding-left:18px;font-size:11.5px;line-height:1.65;color:var(--gz-text-2)}
+.gz-brief-checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:11.5px;line-height:1.6;color:var(--gz-text-2)}
+.gz-brief-checks li{display:flex;align-items:flex-start;gap:6px}
+.gz-brief-box{flex:0 0 auto;width:12px;height:12px;margin-top:3px;border:1px solid var(--gz-border);border-radius:3px;background:var(--gz-card-bg)}
+.gz-brief-soft{margin:0;font-size:11px;line-height:1.6;color:var(--gz-text-3)}
+.gz-btn-danger{border-color:rgba(220,38,38,.45);color:var(--gz-danger)}
+.gz-btn-danger:hover:not(:disabled){background:rgba(220,38,38,.08)}
+.gz-scope{display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.gz-scope-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gz-scope-stage{display:flex;flex-direction:column;gap:4px;border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-sm);background:var(--gz-bg);padding:7px 9px}
+.gz-scope-stage-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gz-scope-stage-title{font-size:12px;font-weight:650;color:var(--gz-text)}
+.gz-scope-caps{display:flex;flex-wrap:wrap;gap:4px 14px}
+.gz-scope-cap{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;line-height:1.5;color:var(--gz-text-2);cursor:pointer;user-select:none}
+.gz-scope-cap input{margin:0;accent-color:var(--gz-accent)}
+.gz-scope-stage-head .gz-btn{padding:3px 8px;font-size:10.5px}
+.gz-pack-row-recent{border-color:var(--gz-accent);box-shadow:inset 3px 0 0 var(--gz-accent)}
+.gz-pack-badge[data-tone=recent]{color:var(--gz-accent);border-color:rgba(52,120,246,.32);background:rgba(52,120,246,.1)}
+.gz-actionbar-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gz-actionbar-title .gz-input{max-width:240px}
+.gz-pack-unknown{color:var(--gz-text-3);background:var(--gz-tint);border:1px solid var(--gz-border-soft);border-radius:999px;padding:0 6px;cursor:help}
+.gz-packs-note{margin:0;font-size:10.5px;line-height:1.5;color:var(--gz-text-3);border-top:1px dashed var(--gz-border-soft);padding-top:8px}
 @media (prefers-reduced-motion:reduce){.gz-root,.gz-root *,.gz-root *::before,.gz-root *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
-[data-theme=dark] .gz-root{--gz-fb-bg:#101216;--gz-fb-card:#171a21;--gz-fb-text:#e8eaed;--gz-fb-text-2:#a7aeb9;--gz-fb-text-3:#7f8794;--gz-fb-border:rgba(232,234,237,.18);--gz-fb-border-soft:rgba(232,234,237,.1);--gz-fb-hover:rgba(232,234,237,.07);--gz-fb-accent:#60a5fa;--gz-fb-accent-ink:#0b1220;--gz-fb-focus:#60a5fa;--gz-fb-ok:#4ade80;--gz-fb-warn:#fbbf24;--gz-fb-danger:#f87171}
-html,body{margin:0;padding:0}
-body{--pv-page:#eef1f5;--pv-ink:#0f172a;--pv-muted:#64748b;background:var(--pv-page);color:var(--pv-ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
-body[data-theme=dark]{--pv-page:#0b0d12;--pv-ink:#e8eaed;--pv-muted:#94a3b8}
+
+
+/* Quiet workbench refresh: hierarchy first, decoration second. */
+.gz-root{
+  --gz-fb-bg:oklch(.985 .004 255);--gz-fb-card:oklch(1 0 0);--gz-fb-text:oklch(.25 .025 260);
+  --gz-fb-text-2:oklch(.46 .03 260);--gz-fb-text-3:oklch(.58 .025 260);
+  --gz-fb-border:oklch(.78 .025 260 / .72);--gz-fb-border-soft:oklch(.86 .018 260 / .72);
+  --gz-fb-hover:oklch(.94 .012 255);--gz-fb-accent:oklch(.55 .19 262);--gz-fb-accent-ink:oklch(.985 .004 255);
+  --gz-fb-focus:oklch(.55 .19 262);--gz-fb-ok:oklch(.52 .14 150);--gz-fb-warn:oklch(.57 .14 65);--gz-fb-danger:oklch(.55 .19 25);
+  --gz-accent-soft:color-mix(in oklab,var(--gz-accent) 9%,var(--gz-card-bg));
+  width:100%;max-width:1120px;margin:0 auto;padding:28px 32px 0;
+  font:14px/1.6 var(--dsw-font-family,"Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif);
+  letter-spacing:.002em;
+}
+.gz-root ::selection{background:var(--gz-accent-soft);color:var(--gz-text)}
+.gz-head{gap:10px;padding-bottom:20px;border-bottom:0}
+.gz-brandbar{gap:16px}
+.gz-brand{gap:12px}
+.gz-brand-mark{width:40px;height:40px;border-radius:12px;background:var(--gz-accent-soft);color:var(--gz-accent);border:1px solid color-mix(in oklab,var(--gz-accent) 18%,transparent);box-shadow:none}
+.gz-brand-mark .gz-ico{width:20px;height:20px}
+.gz-brand-text{gap:9px}
+.gz-title{font-size:24px;font-weight:700;letter-spacing:-.025em}
+.gz-wordmark{padding:0;border:0;font-size:10px;font-weight:650;letter-spacing:.18em;color:var(--gz-text-3)}
+.gz-head-actions{gap:14px}
+.gz-sys{padding:0;border:0;background:transparent;font-size:11.5px}
+.gz-sys-dot{width:6px;height:6px}
+.gz-sys-ready .gz-sys-dot,.gz-sys-loading .gz-sys-dot,.gz-sys-error .gz-sys-dot{box-shadow:none}
+.gz-sub{max-width:70ch;font-size:12.5px;line-height:1.65;color:var(--gz-text-2)}
+.gz-sub-note{color:var(--gz-text-3)}
+.gz-navrow{position:sticky;top:0;z-index:4;flex-wrap:nowrap;gap:24px;padding:0;border-bottom:1px solid var(--gz-border-soft);background:var(--gz-bg)}
+.gz-tabs{flex:0 1 440px;gap:0;padding:0;border:0;border-radius:0;background:transparent}
+.gz-tab{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:12px 8px 13px;border-radius:0;font-size:13px;font-weight:550;color:var(--gz-text-3);transition:color 160ms var(--gz-ease)}
+.gz-tab .gz-ico{opacity:.85}
+.gz-tab:hover{color:var(--gz-text);background:transparent}
+.gz-tab:focus-visible{outline-offset:-3px;border-radius:6px}
+.gz-tab-on{color:var(--gz-accent);font-weight:650}
+.gz-tab-ind{top:auto;bottom:-1px;height:2px;border:0;border-radius:2px;background:var(--gz-accent);box-shadow:none;transition:transform 180ms var(--gz-ease)}
+.gz-badges{gap:16px;margin-left:auto}
+.gz-badge{gap:5px;padding:0;border:0;background:transparent;font-size:11px;color:var(--gz-text-3)}
+.gz-badge-num{font-size:12.5px;font-weight:650;color:var(--gz-text-2)}
+.gz-body{gap:16px;padding:26px 0 18px}
+.gz-panel{gap:18px;animation:gz-refresh-enter 180ms var(--gz-ease)}
+.gz-section{gap:18px}
+.gz-section-head{align-items:flex-start;gap:16px}
+.gz-section-heading{display:flex;flex-direction:column;gap:4px;min-width:0}
+.gz-section-title{font-size:20px;line-height:1.35;font-weight:680;letter-spacing:-.015em}
+.gz-section-description{margin:0;max-width:68ch;font-size:12.5px;line-height:1.65;color:var(--gz-text-2)}
+.gz-meta{padding-top:4px;font-size:11.5px;white-space:nowrap}
+.gz-cards{gap:12px}
+.gz-card{gap:9px;padding:18px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg);box-shadow:0 1px 2px oklch(.25 .025 260 / .025)}
+.gz-card::before{display:none}
+.gz-card:hover{border-color:var(--gz-border);background:var(--gz-card-bg)}
+.gz-card-top{gap:8px}
+.gz-card-icon{order:2;width:28px;height:28px;margin-left:auto;border-radius:8px;background:var(--gz-accent-soft);color:var(--gz-accent)}
+.gz-card-icon .gz-ico{width:15px;height:15px}
+.gz-card-label{font-size:12px;font-weight:550;color:var(--gz-text-2)}
+.gz-card-num{font-size:34px;line-height:1.05;font-weight:690;letter-spacing:-.035em}
+.gz-card-hint{font-size:11.5px;line-height:1.5;color:var(--gz-text-3)}
+.gz-card[data-tone=warn] .gz-card-num{color:var(--gz-text)}
+.gz-card[data-tone=warn] .gz-card-icon{background:color-mix(in oklab,var(--gz-warn) 10%,var(--gz-card-bg));color:var(--gz-warn)}
+.gz-note{padding:10px 12px;border-color:color-mix(in oklab,var(--gz-warn) 22%,transparent);background:color-mix(in oklab,var(--gz-warn) 5%,var(--gz-card-bg));font-size:12px}
+.gz-table-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.gz-table-heading{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.gz-table-title{margin:0;font-size:14px;font-weight:650;color:var(--gz-text)}
+.gz-table-count{font-size:11.5px;color:var(--gz-text-3);font-variant-numeric:tabular-nums}
+.gz-search{position:relative;display:block;flex:0 1 280px;min-width:190px}
+.gz-search>.gz-ico{position:absolute;z-index:1;left:12px;top:50%;transform:translateY(-50%);color:var(--gz-text-3);pointer-events:none}
+.gz-search .gz-input{padding-left:35px;padding-right:12px;min-height:38px;background:var(--gz-card-bg)}
+.gz-table-card{border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg)}
+.gz-table-scroll{max-height:56vh}
+.gz-table{font-size:13px}
+.gz-table th{padding:12px 16px;font-size:10.5px;font-weight:650;letter-spacing:.06em;color:var(--gz-text-3);background:var(--gz-card-bg)}
+.gz-table td{padding:12px 16px}
+.gz-tool-name{font-size:12.5px;font-weight:550}
+.gz-owner-chip{max-width:230px;padding:2px 7px;border:0;border-radius:6px;background:var(--gz-hover);font-size:10.5px;line-height:1.55}
+.gz-usage{justify-content:flex-end;min-width:126px}
+.gz-usage-bar{flex:0 1 76px;height:5px;background:var(--gz-hover)}
+.gz-usage-fill{opacity:.9}
+.gz-usage-num{font-size:12.5px;color:var(--gz-text)}
+.gz-unknown{padding:1px 0;border:0;background:transparent;font-size:11.5px}
+.gz-empty{padding:30px 24px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg);font-size:13px}
+.gz-empty-compact{padding:24px}
+.gz-empty-icon{width:40px;height:40px;border-radius:12px;background:var(--gz-accent-soft);color:var(--gz-accent)}
+.gz-hint{font-size:11.5px;line-height:1.65}
+.gz-scenario-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gz-scenario-grid .gz-chip{position:relative;justify-content:flex-start;align-items:flex-start;gap:11px;min-height:92px;padding:16px;border-color:var(--gz-border-soft);border-radius:12px;background:var(--gz-card-bg);color:var(--gz-text);text-align:left;box-shadow:none;transition:border-color 160ms var(--gz-ease),background-color 160ms var(--gz-ease),transform 120ms var(--gz-ease)}
+.gz-scenario-grid .gz-chip:hover{border-color:var(--gz-border);background:var(--gz-card-bg);color:var(--gz-text)}
+.gz-scenario-grid .gz-chip:active{transform:scale(.99)}
+.gz-scenario-grid .gz-chip-icon{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 auto;border-radius:8px;background:var(--gz-hover);color:var(--gz-text-2)}
+.gz-scenario-grid .gz-chip-copy{display:flex;flex-direction:column;gap:3px;min-width:0;padding-right:10px}
+.gz-chip-title{font-size:13.5px;font-weight:620;line-height:1.45}
+.gz-chip-detail{font-size:11px;line-height:1.55;color:var(--gz-text-3)}
+.gz-scenario-grid .gz-chip-on{border-color:var(--gz-accent);background:var(--gz-accent-soft);color:var(--gz-text);box-shadow:0 0 0 1px color-mix(in oklab,var(--gz-accent) 18%,transparent)}
+.gz-scenario-grid .gz-chip-on .gz-chip-icon{background:color-mix(in oklab,var(--gz-accent) 13%,var(--gz-card-bg));color:var(--gz-accent)}
+.gz-scenario-grid .gz-chip-check{position:absolute;top:12px;right:12px;color:var(--gz-accent)}
+.gz-field{gap:8px;margin-top:2px}
+.gz-field-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.gz-field-label{font-size:12.5px;font-weight:620;color:var(--gz-text)}
+.gz-input{padding:10px 12px;border-color:var(--gz-border-soft);border-radius:10px;background:var(--gz-card-bg);font-size:13px;line-height:1.6}
+.gz-input:hover{border-color:var(--gz-border)}
+.gz-input-inline{min-height:36px;padding:7px 10px;font-size:12px}
+.gz-counter{font-size:11px}
+.gz-btn{min-height:36px;padding:8px 14px;border-color:var(--gz-border-soft);border-radius:9px;background:var(--gz-card-bg);font-size:12.5px;font-weight:570;box-shadow:0 1px 1px oklch(.25 .025 260 / .025);transition:background-color 150ms var(--gz-ease),border-color 150ms var(--gz-ease),color 150ms var(--gz-ease),transform 100ms var(--gz-ease)}
+.gz-btn:hover:not(:disabled){border-color:var(--gz-border);background:var(--gz-hover)}
+.gz-btn-primary{border-color:var(--gz-accent);background:var(--gz-accent);color:var(--gz-accent-ink);font-weight:650;box-shadow:none}
+.gz-btn-primary:hover:not(:disabled){border-color:var(--gz-accent);background:var(--gz-accent);filter:brightness(1.04)}
+.gz-btn-primary:disabled{border-color:var(--gz-border-soft);background:var(--gz-hover);color:var(--gz-text-3);opacity:1;filter:none;box-shadow:none;cursor:not-allowed}
+.gz-actions-flush{padding-top:16px;border-top:1px solid var(--gz-border-soft)}
+.gz-saved{font-size:11.5px;line-height:1.65;color:var(--gz-text-2)}
+.gz-map-meta{margin-top:-8px;font-size:12px;color:var(--gz-text-2)}
+.gz-timeline{gap:16px}
+.gz-stage{gap:12px;padding:0}
+.gz-stage-marker{width:30px;padding-top:16px}
+.gz-stage-marker::before{top:46px;bottom:-16px;width:1px;background:var(--gz-border-soft)}
+.gz-stage-num{width:28px;height:28px;border:1px solid color-mix(in oklab,var(--gz-accent) 17%,transparent);border-radius:9px;background:var(--gz-accent-soft);color:var(--gz-accent);font-size:11.5px}
+.gz-stage-body{gap:12px;padding:16px 18px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg)}
+.gz-stage-title{font-size:14px}
+.gz-stage-id{padding:1px 0;background:transparent;font-size:10px}
+.gz-stage-count{font-size:11px}
+.gz-caps{gap:0;border-top:1px solid var(--gz-border-soft)}
+.gz-cap-block{gap:0}
+.gz-cap-block+.gz-cap-block{border-top:1px solid var(--gz-border-soft)}
+.gz-cap{min-height:44px;padding:10px 6px;border:0;border-radius:8px;background:transparent;font-size:12.5px}
+.gz-cap:hover{border-color:transparent;background:var(--gz-hover)}
+.gz-cap[aria-expanded=true]{background:var(--gz-hover)}
+.gz-cap-icon{width:22px;height:22px;background:transparent}
+.gz-cap-status{padding:0;background:transparent;font-size:10.5px}
+.gz-cap-have .gz-cap-icon,.gz-cap-missing .gz-cap-icon{background:transparent}
+.gz-cap-have .gz-cap-status,.gz-cap-missing .gz-cap-status{background:transparent}
+.gz-evidence{margin:0 6px 12px 34px;padding:12px;border:0;border-radius:10px;background:var(--gz-hover);animation:gz-refresh-enter 140ms var(--gz-ease)}
+.gz-evidence-grid{gap:8px 20px}
+.gz-evidence-key{font-size:10.5px}
+.gz-evidence-val{font-size:12px}
+.gz-advice{margin:0 0 10px;padding:10px 12px;border:1px solid color-mix(in oklab,var(--gz-accent) 16%,transparent);border-radius:9px;background:var(--gz-accent-soft)}
+.gz-sources,.gz-progress{padding:14px 16px;border:1px solid var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg)}
+.gz-sources{gap:10px}
+.gz-sources-head strong{font-size:13px}
+.gz-source-preset{border-radius:8px;background:var(--gz-hover)}
+.gz-progress{align-items:stretch;gap:8px}
+.gz-progress-ring,.gz-progress-list{display:none}
+.gz-progress-body{gap:10px}
+.gz-progress-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.gz-progress-percent{flex:0 0 auto;color:var(--gz-accent);font-size:13px;font-weight:680;font-variant-numeric:tabular-nums}
+.gz-progress-track{position:relative;margin-top:2px}
+.gz-progress-track-line{position:absolute;top:15px;right:12.5%;left:12.5%;height:2px;border-radius:2px;background:var(--gz-hover);overflow:hidden}
+.gz-progress-track-fill{display:block;width:0;height:100%;border-radius:inherit;background:var(--gz-accent);transition:width 240ms var(--gz-ease)}
+.gz-progress-stages{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;margin:0;padding:0}
+.gz-progress-stage{display:flex;min-width:0;flex-direction:column;align-items:center;gap:7px;text-align:center}
+.gz-progress-node{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid var(--gz-border);border-radius:50%;background:var(--gz-card-bg);color:var(--gz-text-3);font-size:11px;font-weight:680;line-height:1;transition:border-color 180ms var(--gz-ease),background-color 180ms var(--gz-ease),color 180ms var(--gz-ease)}
+.gz-progress-stage-copy{display:flex;min-width:0;flex-direction:column;gap:1px}
+.gz-progress-stage-label{color:var(--gz-text-2);font-size:12px;font-weight:570;line-height:1.5;white-space:nowrap}
+.gz-progress-stage-state{color:var(--gz-text-3);font-size:10.5px;line-height:1.5}
+.gz-progress-stage[data-state=ok] .gz-progress-node,.gz-progress-stage[data-state=skip] .gz-progress-node{border-color:color-mix(in oklab,var(--gz-ok) 36%,var(--gz-card-bg));background:color-mix(in oklab,var(--gz-ok) 10%,var(--gz-card-bg));color:var(--gz-ok)}
+.gz-progress-stage[data-state=ok] .gz-progress-stage-state,.gz-progress-stage[data-state=skip] .gz-progress-stage-state{color:var(--gz-ok)}
+.gz-progress-stage[data-state=warn] .gz-progress-node{border-color:color-mix(in oklab,var(--gz-warn) 40%,var(--gz-card-bg));background:color-mix(in oklab,var(--gz-warn) 10%,var(--gz-card-bg));color:var(--gz-warn)}
+.gz-progress-stage[data-state=warn] .gz-progress-stage-state{color:var(--gz-warn)}
+.gz-progress-stage[data-state=running] .gz-progress-node{border-color:var(--gz-accent);background:var(--gz-accent-soft);color:var(--gz-accent);box-shadow:0 0 0 4px var(--gz-accent-soft)}
+.gz-progress-stage[data-state=running] .gz-progress-stage-label,.gz-progress-stage[data-state=running] .gz-progress-stage-state{color:var(--gz-accent)}
+.gz-progress-stage[data-state=failed] .gz-progress-node{border-color:var(--gz-danger);background:color-mix(in oklab,var(--gz-danger) 9%,var(--gz-card-bg));color:var(--gz-danger)}
+.gz-progress-stage[data-state=failed] .gz-progress-stage-state{color:var(--gz-danger)}
+.gz-progress-list li[data-state=ok],.gz-progress-list li[data-state=skip]{color:var(--gz-ok)}
+.gz-progress-list li[data-state=warn]{color:var(--gz-warn)}
+.gz-progress-list li[data-state=running]{color:var(--gz-accent)}
+@container gz (max-width:620px){
+  .gz-progress{align-items:center;gap:14px}
+  .gz-progress-ring{display:flex}
+  .gz-progress-track{display:none}
+  .gz-progress-list{display:flex}
+  .gz-progress-body{gap:4px}
+  .gz-progress-percent{display:none}
+}
+.gz-actionbar{position:static;bottom:auto;gap:10px;padding:14px 16px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-bg);box-shadow:0 14px 34px -20px oklch(.2 .03 260 / .45)}
+.gz-actionbar-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--gz-border-soft)}
+.gz-actionbar-heading strong{font-size:13px;font-weight:650;color:var(--gz-text)}
+.gz-actionbar-heading span{font-size:11px;color:var(--gz-text-3)}
+.gz-actionbar-main{gap:8px}
+.gz-actionbar-title{gap:8px 10px}
+.gz-actionbar-title .gz-input{max-width:260px}
+.gz-actionbar-snap,.gz-actionbar-skill{padding-top:10px}
+.gz-details{padding:0 2px;border:0;border-top:1px solid var(--gz-border-soft);border-radius:0;background:transparent}
+.gz-details[open]{padding-bottom:8px}
+.gz-details>summary{min-height:38px;padding:10px 0 6px;font-size:11.5px}
+.gz-result{padding:16px 18px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg)}
+.gz-result-title{font-size:13px}
+.gz-result-kicker{font-size:10px}
+.gz-result-icon{border-radius:8px;background:var(--gz-accent-soft);color:var(--gz-accent)}
+.gz-result-item{padding:9px 0}
+.gz-banner{border-radius:12px}
+.gz-packs-mode{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:12px 16px;padding:16px 18px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg)}
+.gz-packs-mode-label{font-size:12.5px;color:var(--gz-text)}
+.gz-seg{padding:3px;border:0;border-radius:10px;background:var(--gz-hover)}
+.gz-seg-btn{min-width:58px;padding:6px 14px;border-radius:8px;font-size:12px}
+.gz-seg-btn[aria-pressed=true]{background:var(--gz-card-bg);color:var(--gz-accent);box-shadow:0 1px 3px oklch(.25 .025 260 / .1)}
+.gz-packs-save{align-self:center;font-size:11.5px}
+.gz-packs-boundary{margin-top:-8px;font-size:11.5px}
+.gz-pack-list{gap:12px}
+.gz-pack-row{gap:12px;padding:18px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg)}
+.gz-pack-row-recent{border-color:color-mix(in oklab,var(--gz-accent) 45%,var(--gz-border-soft));box-shadow:none}
+.gz-pack-head{gap:6px 10px}
+.gz-pack-title{font-size:14px}
+.gz-pack-id{padding:1px 0;background:transparent;font-size:10px}
+.gz-pack-badge{border-radius:6px}
+.gz-pack-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 18px;margin:0;padding:14px 0;border-top:1px solid var(--gz-border-soft);border-bottom:1px solid var(--gz-border-soft)}
+.gz-pack-meta-item{display:flex;flex-direction:column;gap:2px;min-width:0;white-space:normal!important}
+.gz-pack-meta-label{font-size:10.5px;line-height:1.5;color:var(--gz-text-3)}
+.gz-pack-meta-value{font-size:12px;line-height:1.55;color:var(--gz-text);word-break:break-word;font-variant-numeric:tabular-nums}
+.gz-pack-actions{gap:8px}
+.gz-pack-actions .gz-btn{min-height:34px;padding:6px 11px;font-size:11.5px}
+.gz-pack-unknown{padding:0;border:0;background:transparent}
+.gz-packs-note{padding-top:8px;font-size:11px}
+.gz-brief{border-color:var(--gz-border-soft);border-radius:10px;background:var(--gz-hover)}
+.gz-brief-stage{background:var(--gz-card-bg)}
+.gz-status{min-height:42px;padding:16px 0 20px;font-size:11px}
+.gz-status-ver{font-size:10px}
+@keyframes gz-refresh-enter{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:none}}
+@container gz (max-width:760px){
+  .gz-root{padding:24px 24px 0}
+  .gz-cards,.gz-skel-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gz-scenario-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gz-pack-meta{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .gz-badges{display:none}
+  .gz-tabs{flex:1 1 auto;max-width:480px}
+}
+@container gz (max-width:520px){
+  .gz-root{padding:20px 16px 0}
+  .gz-head{padding-bottom:16px}
+  .gz-brand-mark{width:36px;height:36px}
+  .gz-title{font-size:22px}
+  .gz-head-actions{gap:10px}
+  .gz-sys{font-size:11px}
+  .gz-body{padding-top:22px}
+  .gz-section-head{gap:8px}
+  .gz-section-title{font-size:18px}
+  .gz-meta{white-space:normal}
+  .gz-card{padding:15px}
+  .gz-card-num{font-size:30px}
+  .gz-table-toolbar{align-items:stretch;flex-direction:column;gap:10px}
+  .gz-search{flex:0 0 auto;width:100%;min-width:0}
+  .gz-table th,.gz-table td{padding:10px 12px}
+  .gz-owner-chip{max-width:170px}
+  .gz-pack-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gz-packs-mode{grid-template-columns:auto 1fr}
+  .gz-packs-save{grid-column:1/-1}
+  .gz-actionbar{bottom:4px;padding:12px}
+  .gz-stage-body{padding:14px}
+  .gz-stage{gap:8px}
+  .gz-stage-marker{width:26px}
+}
+@container gz (max-width:340px){
+  .gz-root{min-width:264px;padding:16px 12px 0}
+  .gz-brandbar{align-items:flex-start}
+  .gz-brand{gap:8px}
+  .gz-wordmark{display:none}
+  .gz-head-actions{gap:8px}
+  .gz-sys-label{display:none}
+  .gz-head .gz-btn{padding:8px 10px;font-size:11.5px}
+  .gz-sub-note{display:block;margin-top:2px}
+  .gz-tab{gap:4px;padding:11px 4px 12px;font-size:12px}
+  .gz-tab .gz-ico{width:12px;height:12px}
+  .gz-cards,.gz-skel-cards,.gz-scenario-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gz-card{padding:12px;min-height:116px}
+  .gz-card-label{white-space:normal;font-size:11px}
+  .gz-card-icon{width:24px;height:24px}
+  .gz-card-num{font-size:27px}
+  .gz-card-hint{display:block;font-size:10px}
+  .gz-scenario-grid .gz-chip{min-height:104px;padding:12px;gap:8px;flex-direction:column}
+  .gz-scenario-grid .gz-chip-copy{padding-right:0}
+  .gz-chip-detail{font-size:10px}
+  .gz-scenario-grid .gz-chip-check{top:10px;right:10px}
+  .gz-stage-marker{display:none}
+  .gz-stage-body{padding:12px}
+  .gz-evidence{margin-left:6px}
+  .gz-cap-status{font-size:10px}
+  .gz-pack-row{padding:14px}
+  .gz-actionbar-main .gz-btn{flex:1 1 auto}
+}
+[data-theme=dark] .gz-root{
+  --gz-fb-bg:oklch(.19 .018 260);--gz-fb-card:oklch(.225 .018 260);--gz-fb-text:oklch(.92 .012 260);
+  --gz-fb-text-2:oklch(.76 .018 260);--gz-fb-text-3:oklch(.64 .02 260);--gz-fb-border:oklch(.52 .025 260 / .75);
+  --gz-fb-border-soft:oklch(.42 .022 260 / .65);--gz-fb-hover:oklch(.275 .02 260);--gz-fb-accent:oklch(.74 .13 255);
+  --gz-fb-accent-ink:oklch(.2 .035 260);--gz-fb-focus:oklch(.74 .13 255);--gz-fb-ok:oklch(.75 .15 150);
+  --gz-fb-warn:oklch(.78 .14 75);--gz-fb-danger:oklch(.72 .16 25);
+}
+@media (prefers-color-scheme:dark){
+  .gz-root{
+    --gz-fb-bg:oklch(.19 .018 260);--gz-fb-card:oklch(.225 .018 260);--gz-fb-text:oklch(.92 .012 260);
+    --gz-fb-text-2:oklch(.76 .018 260);--gz-fb-text-3:oklch(.64 .02 260);--gz-fb-border:oklch(.52 .025 260 / .75);
+    --gz-fb-border-soft:oklch(.42 .022 260 / .65);--gz-fb-hover:oklch(.275 .02 260);--gz-fb-accent:oklch(.74 .13 255);
+    --gz-fb-accent-ink:oklch(.2 .035 260);--gz-fb-focus:oklch(.74 .13 255);--gz-fb-ok:oklch(.75 .15 150);
+    --gz-fb-warn:oklch(.78 .14 75);--gz-fb-danger:oklch(.72 .16 25);
+  }
+}
+
+body[data-theme=light] .gz-root{--gz-fb-bg:oklch(.985 .004 255);--gz-fb-card:oklch(1 0 0);--gz-fb-text:oklch(.25 .025 260);--gz-fb-text-2:oklch(.46 .03 260);--gz-fb-text-3:oklch(.58 .025 260);--gz-fb-border:oklch(.78 .025 260 / .72);--gz-fb-border-soft:oklch(.86 .018 260 / .72);--gz-fb-hover:oklch(.94 .012 255);--gz-fb-accent:oklch(.55 .19 262);--gz-fb-accent-ink:oklch(.985 .004 255);--gz-fb-focus:oklch(.55 .19 262);--gz-fb-ok:oklch(.52 .14 150);--gz-fb-warn:oklch(.57 .14 65);--gz-fb-danger:oklch(.55 .19 25)}
 [hidden]{display:none!important}
-.pv-banner{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 18px;background:#111827;color:#f9fafb;font-size:12px;line-height:1.5;box-shadow:0 1px 0 rgba(255,255,255,.06)}
-body[data-theme=dark] .pv-banner{background:#161b22}
-.pv-badge{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:9.5px;font-weight:700;letter-spacing:.14em;color:#fbbf24;border:1px solid rgba(251,191,36,.55);border-radius:999px;padding:1px 8px;white-space:nowrap}
-.pv-banner strong{font-weight:600}
-.pv-banner .pv-spacer{flex:1 1 auto}
-.pv-controls{display:flex;gap:8px;flex-wrap:wrap}
-.pv-btn{border:1px solid rgba(255,255,255,.28);background:transparent;color:inherit;font:inherit;font-size:11.5px;line-height:1.4;padding:4px 11px;border-radius:999px;cursor:pointer;transition:background-color .14s ease,color .14s ease}
-.pv-btn:hover{background:rgba(255,255,255,.12)}
-.pv-btn:focus-visible{outline:2px solid #fbbf24;outline-offset:2px}
-.pv-btn[aria-pressed=true]{background:#f9fafb;color:#111827;font-weight:600;border-color:#f9fafb}
-.pv-stage{padding:18px 18px 4px}
-.pv-stage .gz-root{height:auto;min-height:780px;width:420px;max-width:420px;min-width:264px;margin:0 auto;padding-bottom:0;overflow:visible;border:1px solid rgba(15,23,42,.12);border-radius:18px;box-shadow:0 24px 60px -36px rgba(15,23,42,.55)}
-body[data-theme=dark] .pv-stage .gz-root{border-color:rgba(232,234,237,.14);box-shadow:0 24px 60px -30px rgba(0,0,0,.8)}
-.pv-stage.pv-narrow .gz-root{width:264px;max-width:264px;min-width:264px;min-height:900px;margin:0 auto}
-body{--pv-sidebar:#f3f5f8;--pv-sidebar-border:rgba(15,23,42,.12);--pv-sidebar-ink:#3f4a5a;--pv-sidebar-active:rgba(37,99,235,.12);--pv-sidebar-active-ink:#1d4ed8;--pv-sidebar-accent:#2563eb;--pv-tip-bg:#111827;--pv-tip-ink:#f9fafb}
-body[data-theme=dark]{--pv-sidebar:#151a21;--pv-sidebar-border:rgba(232,234,237,.12);--pv-sidebar-ink:#a7aeb9;--pv-sidebar-active:rgba(96,165,250,.16);--pv-sidebar-active-ink:#93c5fd;--pv-sidebar-accent:#60a5fa;--pv-tip-bg:#e5e7eb;--pv-tip-ink:#111827}
-.pv-rail{max-width:1120px;margin:24px auto 0;padding:0 18px}
-.pv-rail-head{max-width:840px;margin:0 auto 18px;text-align:center}
-.pv-rail-head h2{margin:0 0 5px;font-size:13px;font-weight:650;color:var(--pv-ink)}
-.pv-rail-head p{margin:0;font-size:11.5px;line-height:1.65;color:var(--pv-muted)}
-.pv-rail-cases{display:flex;gap:44px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
-.pv-rail-case{margin:0;display:flex;flex-direction:column;align-items:center;gap:9px}
-.pv-rail-case figcaption{max-width:270px;font-size:11px;line-height:1.55;color:var(--pv-muted);text-align:center}
-.pv-rail-rail,.pv-rail-side{box-sizing:border-box;background:var(--pv-sidebar);border:1px solid var(--pv-sidebar-border);border-radius:14px;color:var(--pv-sidebar-ink);box-shadow:0 16px 34px -26px rgba(15,23,42,.55)}
-.pv-rail-rail{width:56px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:8px}
-.pv-rail-side{width:226px;padding:10px 8px 12px;display:flex;flex-direction:column;gap:2px}
-.pv-rail-logo{flex:0 0 auto;width:26px;height:26px;border-radius:8px;background:#2563eb;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
-.pv-rail-btn{position:relative;width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--pv-sidebar-ink)}
-.pv-rail-ico{width:18px;height:18px;flex:0 0 auto}
-.pv-rail-btn.pv-on{background:var(--pv-sidebar-active);color:var(--pv-sidebar-active-ink)}
-.pv-rail-tip{position:absolute;left:44px;top:50%;transform:translateY(-50%);background:var(--pv-tip-bg);color:var(--pv-tip-ink);font-size:10.5px;line-height:1.6;padding:2px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 6px 16px -8px rgba(0,0,0,.5);z-index:2}
-.pv-rail-tip::before{content:"";position:absolute;left:-3px;top:50%;width:6px;height:6px;transform:translateY(-50%) rotate(45deg);background:var(--pv-tip-bg)}
-.pv-rail-brand{display:flex;align-items:center;gap:8px;padding:2px 6px 10px;font-size:12px;font-weight:600;color:var(--pv-sidebar-ink)}
-.pv-rail-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;font-size:12px;line-height:1.4;color:var(--pv-sidebar-ink)}
-.pv-rail-row .pv-rail-ico{width:16px;height:16px}
-.pv-rail-row.pv-on{background:var(--pv-sidebar-active);color:var(--pv-sidebar-active-ink);font-weight:600;box-shadow:inset 2px 0 0 var(--pv-sidebar-accent)}
-.pv-note{max-width:640px;margin:14px auto 30px;padding:0 4px;font-size:11.5px;line-height:1.7;color:var(--pv-muted);text-align:center}
-.pv-note code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px}
-.pv-stage{display:flex;justify-content:center;align-items:flex-start}
-@media (prefers-reduced-motion:reduce){.pv-btn{transition:none}}
+html,body{margin:0;min-width:280px;min-height:100%;background:oklch(.965 .008 255);color:oklch(.25 .025 260)}
+body{font-family:"Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+body[data-theme=dark]{background:oklch(.15 .018 260);color:oklch(.92 .012 260)}
+.pv-banner{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;max-width:1120px;margin:0 auto;padding:22px 24px 0}
+.pv-title{display:flex;flex-direction:column;gap:2px}
+.pv-title strong{font-size:13px;font-weight:650}
+.pv-title span{font-size:11px;color:#637083}
+body[data-theme=dark] .pv-title span{color:#9aa5b5}
+.pv-controls{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.pv-btn{min-height:36px;padding:7px 12px;border:1px solid rgba(100,116,139,.25);border-radius:9px;background:transparent;color:inherit;font:600 11.5px/1.4 inherit;cursor:pointer}
+.pv-btn:hover{background:rgba(100,116,139,.09)}
+.pv-btn:focus-visible{outline:2px solid #4f6ef7;outline-offset:2px}
+.pv-btn[aria-pressed=true]{background:#334155;color:#f8fafc;border-color:#334155}
+.pv-stage{display:flex;justify-content:center;align-items:flex-start;padding:20px 16px 8px}
+.pv-stage .gz-root{width:min(960px,calc(100vw - 32px));max-width:960px;min-height:780px;height:auto;margin:0;padding-bottom:0;overflow:visible;border:1px solid rgba(100,116,139,.18);border-radius:18px;box-shadow:0 22px 60px -40px rgba(30,41,59,.5)}
+.pv-stage.pv-medium .gz-root{width:420px;min-width:264px;max-width:420px}
+.pv-stage.pv-narrow .gz-root{width:264px;min-width:264px;max-width:264px}
+.pv-note{max-width:760px;margin:12px auto 28px;padding:0 20px;font-size:11px;line-height:1.7;color:#64748b;text-align:center}
+.pv-note code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.pv-live{min-height:20px;margin:0;font-size:11.5px;color:var(--gz-ok)}
+@media(max-width:600px){.pv-banner{padding:16px 16px 0}.pv-controls{margin-left:0}.pv-stage{padding:16px 8px 8px}.pv-stage .gz-root{width:calc(100vw - 16px);border-radius:14px}}
+@media(prefers-reduced-motion:reduce){.pv-btn{transition:none}}
 </style>
 </head>
 <body data-theme="light">
-<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true" focusable="false"><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.6 20 8l-8 4.4L4 8l8-4.4Z"></path><path d="M4 12.2 12 16.6l8-4.4"></path><path d="M4 16.2 12 20.6l8-4.4"></path></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"></rect></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.6 6.4a3.6 3.6 0 0 0-4.7 4.5L4 16.8 7.2 20l5.9-5.9a3.6 3.6 0 0 0 4.5-4.7l-2.2 2.2-2.4-.6-.6-2.4 2.2-2.2Z"></path></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.8 12.6 7.6 16.4 9.2 12.6 10.8 11 14.6 9.4 10.8 5.6 9.2 9.4 7.6 11 3.8Z"></path><path d="M17.4 13.6 18.3 15.7 20.4 16.6 18.3 17.5 17.4 19.6 16.5 17.5 14.4 16.6 16.5 15.7 17.4 13.6Z"></path></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path d="M12 7.4V12l3.1 2"></path></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"></path><path d="M20 4.4v4.8h-4.8"></path></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4.8 12.4 9 16.6 19.2 6.4"></path></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.4 20.4 19.2H3.6L12 4.4Z"></path><path d="M12 9.8v4.2"></path><circle cx="12" cy="16.7" r="0.8" fill="currentColor" stroke="none"></circle></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"></circle><path d="M12 11v5.2"></path><circle cx="12" cy="7.8" r="0.8" fill="currentColor" stroke="none"></circle></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="M7.6 9.8 12 14.2l4.4-4.4"></path></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20.2h4L19.4 8.8l-4.2-4.2L4 16.2v4Z"></path><path d="M13.4 6.4l4.2 4.2"></path></symbol><symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.2a8.8 8.8 0 0 0 0 17.6h1.4a2.4 2.4 0 0 0 1.1-4.5 1.9 1.9 0 0 1 1-3.6h1.9a3 3 0 0 0 3-3A8.8 8.8 0 0 0 12 3.2Z"></path><circle cx="8.2" cy="10.2" r="0.9" fill="currentColor" stroke="none"></circle><circle cx="12.2" cy="7.8" r="0.9" fill="currentColor" stroke="none"></circle><circle cx="15.8" cy="10.4" r="0.9" fill="currentColor" stroke="none"></circle></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="M9 7.4 4.4 12 9 16.6"></path><path d="M15 7.4 19.6 12 15 16.6"></path></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"></circle><path d="M15.8 15.8 20 20"></path></symbol><symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3.6" y="7.2" width="16.8" height="11.8" rx="2"></rect><path d="M9 7.2V5.6A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.6v1.6"></path><path d="M3.6 12.4h16.8"></path></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.6v2.2M12 19.2v2.2M4.4 12H2.2M21.8 12h-2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"></path></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3.4 20 7.8v8.4L12 20.6 4 16.2V7.8l8-4.4Z"></path><path d="M4 7.8 12 12.2l8-4.4M12 12.2v8.4"></path></symbol><symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"></circle></symbol><symbol id="i-stow" viewBox="0 0 24 24"><path d="M12 3.4v8.1"/><path d="M8.7 8.4 12 11.7l3.3-3.3"/><path d="M4 14h16"/><path d="M5 14v3.3c0 1.4 1.1 2.5 2.5 2.5h9c1.4 0 2.5-1.1 2.5-2.5V14"/><path d="M9.4 17.7h5.2"/></symbol></svg>
-<div class="pv-banner" role="note"><span class="pv-badge">STATIC PREVIEW</span><strong>静态预览 · 非真实面板 · 数据为示例</strong><span class="pv-spacer"></span><div class="pv-controls"><button type="button" class="pv-btn" id="pv-theme" aria-pressed="false">深色</button><button type="button" class="pv-btn" id="pv-width" aria-pressed="false">264px 窄栏</button></div></div>
-<section class="pv-rail" aria-label="DSH 左侧栏入口示意">
-  <div class="pv-rail-head">
-    <h2>DSH 左侧栏入口 · 产品记忆点</h2>
-    <p>DSH 左栏只承载入口行，面板内容在中央区展开；归置排在「定时」之后、「技能中心」之前（PANEL_ORDER 20），hover 由 shell tooltip 展示「归置」。</p>
-  </div>
-  <div class="pv-rail-cases">
-    <figure class="pv-rail-case">
-      <div class="pv-rail-rail" aria-hidden="true">
-        <span class="pv-rail-logo">D</span>
-        <span class="pv-rail-btn"><svg class="pv-rail-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-grid"></use></svg></span>
-        <span class="pv-rail-btn"><svg class="pv-rail-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-clock"></use></svg></span>
-        <span class="pv-rail-btn pv-on"><svg class="pv-rail-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-stow"></use></svg><span class="pv-rail-tip">归置</span></span>
-        <span class="pv-rail-btn"><svg class="pv-rail-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sparkles"></use></svg></span>
-      </div>
-      <figcaption>收起态 56px rail · 图标可辨 + 选中态 + shell tooltip「归置」</figcaption>
-    </figure>
-    <figure class="pv-rail-case">
-      <div class="pv-rail-side" aria-hidden="true">
-        <div class="pv-rail-brand"><span class="pv-rail-logo">D</span><span>DeepSeek</span></div>
-        <div class="pv-rail-row"><svg class="pv-rail-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-grid"></use></svg><span>插件</span></div>
-        <div class="pv-rail-row"><svg class="pv-rail-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-clock"></use></svg><span>定时</span></div>
-        <div class="pv-rail-row pv-on"><svg class="pv-rail-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-stow"></use></svg><span>归置</span></div>
-        <div class="pv-rail-row"><svg class="pv-rail-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sparkles"></use></svg><span>技能中心</span></div>
-      </div>
-      <figcaption>展开态入口行 · 图标 + 归置 + 宽栏高亮</figcaption>
-    </figure>
-  </div>
-</section>
-  <main class="pv-stage" id="pv-stage"><div class="gz-root" data-dsh-plugin="guizhi">
-<header class="gz-head"><div class="gz-brandbar"><div class="gz-brand"><span class="gz-brand-mark"><svg class="gz-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-stow"></use></svg></span><div class="gz-brand-text"><h1 class="gz-title">归置</h1><span class="gz-wordmark">Stow</span></div></div><div class="gz-head-actions"><span class="gz-sys gz-sys-ready" title="系统状态：就绪"><span class="gz-sys-dot"></span><span class="gz-sys-label">就绪</span></span><button type="button" class="gz-btn gz-btn-primary" title="重新扫描本机的插件 / 工具 / 技能 / 近 30 天用量（只读）"><svg class="gz-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-refresh"></use></svg>重新扫描</button></div></div><p class="gz-sub">把本机 DSH 的插件、工具、技能、场景与缺口整理清楚。<span class="gz-sub-note"> 只读扫描 + 写本机状态 · 不改 profile · 不代发。</span></p></header>
-<div class="gz-navrow"><nav class="gz-tabs" role="tablist" aria-label="归置三屏"><span class="gz-tab-ind" aria-hidden="true" style="transform:translateX(0%)"></span><button type="button" role="tab" id="gz-tab-clean" aria-selected="true" aria-controls="gz-panel-clean" class="gz-tab gz-tab-on">清爽</button><button type="button" role="tab" id="gz-tab-scenarios" aria-selected="false" aria-controls="gz-panel-scenarios" class="gz-tab">场景</button><button type="button" role="tab" id="gz-tab-map" aria-selected="false" aria-controls="gz-panel-map" class="gz-tab">地图</button></nav><div class="gz-badges" aria-label="家底汇总"><span class="gz-badge"><span>插件</span><span class="gz-badge-num">30</span></span><span class="gz-badge"><span>工具</span><span class="gz-badge-num">88</span></span><span class="gz-badge"><span>技能</span><span class="gz-badge-num">12</span></span></div></div>
-<div class="gz-body"><section class="gz-panel" role="tabpanel" id="gz-panel-clean" aria-labelledby="gz-tab-clean"><div class="gz-section"><div class="gz-section-head"><h2 class="gz-section-title">本机家底</h2><span class="gz-meta">扫描时间：2026-11-26T20:52:31+08:00</span></div><div class="gz-cards"><article class="gz-card"><div class="gz-card-top"><span class="gz-card-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-grid"></use></svg></span><span class="gz-card-label">插件</span></div><span class="gz-card-num">30</span><span class="gz-card-hint">npm 19 · patch 11</span></article><article class="gz-card" data-tone="accent"><div class="gz-card-top"><span class="gz-card-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-wrench"></use></svg></span><span class="gz-card-label">工具</span></div><span class="gz-card-num">88</span><span class="gz-card-hint">38 个已归因</span></article><article class="gz-card"><div class="gz-card-top"><span class="gz-card-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sparkles"></use></svg></span><span class="gz-card-label">技能</span></div><span class="gz-card-num">12</span><span class="gz-card-hint">全局技能目录</span></article><article class="gz-card" data-tone="warn"><div class="gz-card-top"><span class="gz-card-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-clock"></use></svg></span><span class="gz-card-label">近 30 天未用</span></div><span class="gz-card-num">7</span><span class="gz-card-hint">已知 0 次调用的工具</span></article></div><details class="gz-details"><summary><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-alert"></use></svg><span>扫描提示 2 条</span></summary><ul class="gz-warn-list"><li>8 个插件源码扫描截断（200 文件 / 1MB 上限）</li><li>50 个工具无法归因（不虚构来源）</li></ul></details><div class="gz-table-card"><div class="gz-table-scroll"><table class="gz-table"><thead><tr><th>工具</th><th>归属（owners）</th><th>近 30 天用量</th></tr></thead><tbody><tr><td class="gz-tool-name">read</td><td><span class="gz-owners"><span class="gz-owner-chip" title="@deepseek-ai/dsh-tools">@deepseek-ai/dsh-tools</span></span></td><td><div class="gz-usage"><span class="gz-usage-bar" aria-hidden="true"><span class="gz-usage-fill" style="width:82%"></span></span><span class="gz-usage-num">42</span></div></td></tr><tr><td class="gz-tool-name">write</td><td><span class="gz-owners"><span class="gz-owner-chip" title="@deepseek-ai/dsh-tools">@deepseek-ai/dsh-tools</span><span class="gz-owner-chip" title="dsh-doc-kit">dsh-doc-kit</span></span></td><td><div class="gz-usage"><span class="gz-usage-bar" aria-hidden="true"><span class="gz-usage-fill" style="width:33%"></span></span><span class="gz-usage-num">17</span></div></td></tr><tr><td class="gz-tool-name">grep</td><td><span class="gz-owners"><span class="gz-owner-chip" title="@deepseek-ai/dsh-tools">@deepseek-ai/dsh-tools</span></span></td><td><div class="gz-usage"><span class="gz-usage-bar" aria-hidden="true"><span class="gz-usage-fill" style="width:71%"></span></span><span class="gz-usage-num">36</span></div></td></tr><tr><td class="gz-tool-name">bash</td><td><span class="gz-owners"><span class="gz-owner-chip" title="@deepseek-ai/dsh-tools">@deepseek-ai/dsh-tools</span></span></td><td><div class="gz-usage"><span class="gz-usage-bar" aria-hidden="true"><span class="gz-usage-fill" style="width:100%"></span></span><span class="gz-usage-num">51</span></div></td></tr><tr><td class="gz-tool-name">web_search</td><td><span class="gz-owners"><span class="gz-owner-chip" title="dsh-web-search">dsh-web-search</span></span></td><td><div class="gz-usage"><span class="gz-usage-bar" aria-hidden="true"><span class="gz-usage-fill" style="width:18%"></span></span><span class="gz-usage-num">9</span></div></td></tr><tr><td class="gz-tool-name">browser</td><td><span class="gz-owners"><span class="gz-owner-chip" title="dsh-ego-browser">dsh-ego-browser</span></span></td><td><span class="gz-unknown" title="用量未知：宿主未提供近 30 天用量；未知不会显示成 0。">未知</span></td></tr><tr><td class="gz-tool-name">worktree</td><td><span class="gz-owners"><span class="gz-owner-chip" title="@deepseek-ai/dsh-experimental-tool-worktree">@deepseek-ai/dsh-experimental-tool-worktree</span></span></td><td><div class="gz-usage"><span class="gz-usage-bar" aria-hidden="true"><span class="gz-usage-fill" style="width:8%"></span></span><span class="gz-usage-num">2</span></div></td></tr></tbody></table></div></div><div class="gz-note"><svg class="gz-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-alert"></use></svg><span>用量统计部分可用：未知行显示灰色「未知」，绝不显示 0。</span></div><p class="gz-hint">扫描只读采集本机事实；用量未知（used30d = null）显示「未知」而不是 0。</p></div></section><section class="gz-panel" role="tabpanel" id="gz-panel-scenarios" aria-labelledby="gz-tab-scenarios" hidden><div class="gz-section"><div class="gz-section-head"><h2 class="gz-section-title">选场景</h2><span class="gz-meta">内置 6 个 · 可多选</span></div><p class="gz-hint">内置 6 个场景可多选；自定义一句话用于补充。保存只写本机状态，不生成工作流、不调用模型。</p><div class="gz-chips"><button type="button" class="gz-chip gz-chip-on" aria-pressed="true"><span class="gz-chip-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-pen"></use></svg></span><span>内容生产</span><span class="gz-chip-check"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-check"></use></svg></span></button><button type="button" class="gz-chip" aria-pressed="false"><span class="gz-chip-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-palette"></use></svg></span><span>视觉设计</span><span class="gz-chip-check"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-check"></use></svg></span></button><button type="button" class="gz-chip gz-chip-on" aria-pressed="true"><span class="gz-chip-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-code"></use></svg></span><span>研发</span><span class="gz-chip-check"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-check"></use></svg></span></button><button type="button" class="gz-chip" aria-pressed="false"><span class="gz-chip-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-search"></use></svg></span><span>调研</span><span class="gz-chip-check"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-check"></use></svg></span></button><button type="button" class="gz-chip" aria-pressed="false"><span class="gz-chip-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-briefcase"></use></svg></span><span>办公</span><span class="gz-chip-check"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-check"></use></svg></span></button><button type="button" class="gz-chip" aria-pressed="false"><span class="gz-chip-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sun"></use></svg></span><span>日常</span><span class="gz-chip-check"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-check"></use></svg></span></button></div><div class="gz-field"><textarea class="gz-input" rows="2" aria-label="自定义场景（一句话，200 字以内）">给研发团队做内部小工具</textarea><div class="gz-counter"><span>11 / 200</span></div></div><div class="gz-actions gz-actions-flush"><button type="button" class="gz-btn gz-btn-primary">保存场景</button><span class="gz-saved">已保存：内容生产、研发；自定义：给研发团队做内部小工具</span></div></div></section><section class="gz-panel" role="tabpanel" id="gz-panel-map" aria-labelledby="gz-tab-map" hidden><div class="gz-section"><div class="gz-section-head"><h2 class="gz-section-title">工作流地图</h2><span class="gz-meta">2 个阶段</span></div><p class="gz-map-meta">已选场景：内容生产、研发；自定义：给研发团队做内部小工具</p><ol class="gz-timeline"><li class="gz-stage"><span class="gz-stage-marker" aria-hidden="true"><span class="gz-stage-num">1</span></span><div class="gz-stage-body"><div class="gz-stage-head"><h3 class="gz-stage-title">理解需求</h3><span class="gz-stage-id">understand</span><span class="gz-stage-count">2 个能力点</span></div><div class="gz-caps"><div class="gz-cap-block"><button type="button" class="gz-cap gz-cap-have" aria-expanded="false"><span class="gz-cap-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-check"></use></svg></span><span class="gz-cap-title">读代码</span><span class="gz-cap-status">已有</span><span class="gz-cap-chevron"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron"></use></svg></span></button><div class="gz-evidence" hidden><dl class="gz-evidence-grid"><div class="gz-evidence-row"><dt class="gz-evidence-key">来源</dt><dd class="gz-evidence-val">scan</dd></div><div class="gz-evidence-row"><dt class="gz-evidence-key">工具</dt><dd class="gz-evidence-val">read、grep</dd></div><div class="gz-evidence-row"><dt class="gz-evidence-key">近 30 天用量</dt><dd class="gz-evidence-val">42</dd></div><div class="gz-evidence-row"><dt class="gz-evidence-key">最后使用</dt><dd class="gz-evidence-val">2026-11-25 08:00</dd></div></dl></div></div><div class="gz-cap-block"><button type="button" class="gz-cap gz-cap-have" aria-expanded="false"><span class="gz-cap-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-check"></use></svg></span><span class="gz-cap-title">本地检索</span><span class="gz-cap-status">已有</span><span class="gz-cap-chevron"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron"></use></svg></span></button><div class="gz-evidence" hidden><dl class="gz-evidence-grid"><div class="gz-evidence-row"><dt class="gz-evidence-key">来源</dt><dd class="gz-evidence-val">scan</dd></div><div class="gz-evidence-row"><dt class="gz-evidence-key">工具</dt><dd class="gz-evidence-val">grep、glob</dd></div><div class="gz-evidence-row"><dt class="gz-evidence-key">近 30 天用量</dt><dd class="gz-evidence-val">36</dd></div></dl></div></div></div></div></li><li class="gz-stage"><span class="gz-stage-marker" aria-hidden="true"><span class="gz-stage-num">2</span></span><div class="gz-stage-body"><div class="gz-stage-head"><h3 class="gz-stage-title">交付</h3><span class="gz-stage-id">deliver</span><span class="gz-stage-count">3 个能力点</span></div><div class="gz-caps"><div class="gz-cap-block"><button type="button" class="gz-cap gz-cap-missing" aria-expanded="true"><span class="gz-cap-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-alert"></use></svg></span><span class="gz-cap-title">联网搜索</span><span class="gz-cap-status">缺</span><span class="gz-cap-chevron"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron"></use></svg></span></button><div class="gz-evidence"><dl class="gz-evidence-grid"><div class="gz-evidence-row"><dt class="gz-evidence-key">来源</dt><dd class="gz-evidence-val">catalog</dd></div><div class="gz-evidence-row"><dt class="gz-evidence-key">匹配</dt><dd class="gz-evidence-val">无</dd></div><div class="gz-evidence-row"><dt class="gz-evidence-key">说明</dt><dd class="gz-evidence-val">公共目录里没有匹配 dsh-web-search 的插件</dd></div><div class="gz-evidence-row"><dt class="gz-evidence-key">近 30 天用量</dt><dd class="gz-evidence-val">未知</dd></div></dl></div></div><div class="gz-cap-block"><button type="button" class="gz-cap gz-cap-have" aria-expanded="false"><span class="gz-cap-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-check"></use></svg></span><span class="gz-cap-title">写文档</span><span class="gz-cap-status">已有</span><span class="gz-cap-chevron"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron"></use></svg></span></button><div class="gz-evidence" hidden><dl class="gz-evidence-grid"><div class="gz-evidence-row"><dt class="gz-evidence-key">来源</dt><dd class="gz-evidence-val">scan</dd></div><div class="gz-evidence-row"><dt class="gz-evidence-key">工具</dt><dd class="gz-evidence-val">write</dd></div><div class="gz-evidence-row"><dt class="gz-evidence-key">近 30 天用量</dt><dd class="gz-evidence-val">0</dd></div></dl></div></div><div class="gz-cap-block"><button type="button" class="gz-cap gz-cap-redundant" aria-expanded="false"><span class="gz-cap-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-dot"></use></svg></span><span class="gz-cap-title">笔记</span><span class="gz-cap-status">冗余</span><span class="gz-cap-chevron"><svg class="gz-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron"></use></svg></span></button><div class="gz-evidence" hidden><dl class="gz-evidence-grid"><div class="gz-evidence-row"><dt class="gz-evidence-key">来源</dt><dd class="gz-evidence-val">scan</dd></div><div class="gz-evidence-row"><dt class="gz-evidence-key">说明</dt><dd class="gz-evidence-val">未发现使用记录</dd></div></dl></div></div></div></div></li></ol><section class="gz-result" data-tone="info"><div class="gz-result-head"><span class="gz-result-icon"><svg class="gz-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-info"></use></svg></span><div class="gz-result-headings"><span class="gz-result-kicker">操作结果</span><h3 class="gz-result-title">预览：将应用 2 条</h3></div></div><p class="gz-result-meta">hash：<code class="gz-hash">a3f19c2e7b4d1068…</code></p><ul class="gz-result-list"><li class="gz-result-item"><span class="gz-kind-chip">安装</span><span class="gz-result-item-title">dsh-web-search</span><span class="gz-result-effect">安装提案（v1 只预览，不安装）</span></li><li class="gz-result-item"><span class="gz-kind-chip">装配清单</span><span class="gz-result-item-title">归置装配清单</span><span class="gz-result-effect">默认导出 packs/&lt;id&gt;.json；勾选「应用时安装工作流技能」时才写技能目录</span></li></ul><p class="gz-hint">点「应用」会按这批条目执行；应用前会先建快照。</p></section><div class="gz-actionbar" role="group" aria-label="地图操作"><div class="gz-actionbar-main"><button type="button" class="gz-btn">查缺补漏</button><button type="button" class="gz-btn">生成装配清单</button><button type="button" class="gz-btn">预览变更</button><button type="button" class="gz-btn gz-btn-primary">应用</button><button type="button" class="gz-btn">生成派单草稿</button></div><div class="gz-actionbar-skill"><label class="gz-skill-optin"><input type="checkbox"> <span>应用时安装工作流技能（写入 $DSH_HOME/skills，默认不装，可回滚）</span></label><span class="gz-hint">未勾选：应用时只导出 packs/&lt;id&gt;.json，不安装技能</span></div><div class="gz-actionbar-snap"><label class="gz-snap-label" for="pv-snapshot">快照 id</label><input id="pv-snapshot" class="gz-input gz-input-inline" placeholder="快照 id（应用后自动填入）" aria-label="快照 id"><button type="button" class="gz-btn">回滚</button></div></div></div></section></div>
-<footer class="gz-status" aria-live="polite"><span class="gz-status-ok">扫描完成</span><span class="gz-hint">更新于 20:52:41</span><span class="gz-status-ver">v0.1.0</span></footer>
-</div></main>
-<p class="pv-note">本页是 <code>docs/ui-preview.html</code> 静态视觉预览：三屏 Tab、场景 chip、能力点证据展开均可点击，仅用于肉眼验收版式与配色；数据全部为示例。真实面板的行为与样式以 <code>client.js</code> 为准（真机渲染 not-run）。右上「深色」预览宿主深色主题下的自适应；面板按桌面侧栏面板宽度 420px 绘制，可切到「264px 窄栏」预览最小宽度下的布局（本版不做移动端适配）。上方为 DSH 左侧栏入口示意：收起态 56px rail 与展开态入口行；左栏只承载入口行，面板内容在中央区展开。</p>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.6 20 8l-8 4.4L4 8l8-4.4Z"/><path d="m4 12.2 8 4.4 8-4.4"/><path d="m4 16.2 8 4.4 8-4.4"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.6 6.4a3.6 3.6 0 0 0-4.7 4.5L4 16.8 7.2 20l5.9-5.9a3.6 3.6 0 0 0 4.5-4.7l-2.2 2.2-2.4-.6-.6-2.4 2.2-2.2Z"/></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m11 3.8 1.6 3.8 3.8 1.6-3.8 1.6-1.6 3.8-1.6-3.8-3.8-1.6 3.8-1.6Z"/><path d="m17.4 13.6.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9Z"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.4V12l3.1 2"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M20 4.4v4.8h-4.8"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m4.8 12.4 4.2 4.2 10.2-10.2"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.4 20.4 19.2H3.6Z"/><path d="M12 9.8v4.2"/><circle cx="12" cy="16.7" r=".8" fill="currentColor" stroke="none"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2"/><circle cx="12" cy="7.8" r=".8" fill="currentColor" stroke="none"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7.6 9.8 4.4 4.4 4.4-4.4"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20.2h4L19.4 8.8l-4.2-4.2L4 16.2Z"/><path d="m13.4 6.4 4.2 4.2"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.2a8.8 8.8 0 0 0 0 17.6h1.4a2.4 2.4 0 0 0 1.1-4.5 1.9 1.9 0 0 1 1-3.6h1.9a3 3 0 0 0 3-3A8.8 8.8 0 0 0 12 3.2Z"/><circle cx="8.2" cy="10.2" r=".9" fill="currentColor" stroke="none"/><circle cx="12.2" cy="7.8" r=".9" fill="currentColor" stroke="none"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="M9 7.4 4.4 12 9 16.6"/><path d="m15 7.4 4.6 4.6-4.6 4.6"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4.2 4.2"/></symbol><symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3.6" y="7.2" width="16.8" height="11.8" rx="2"/><path d="M9 7.2V5.6A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.6v1.6"/><path d="M3.6 12.4h16.8"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M4.4 12H2.2M21.8 12h-2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3.4 8 4.4v8.4l-8 4.4-8-4.4V7.8Z"/><path d="m4 7.8 8 4.4 8-4.4M12 12.2v8.4"/></symbol><symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></symbol><symbol id="i-stow" viewBox="0 0 24 24"><path d="M12 3.4v8.1"/><path d="m8.7 8.4 3.3 3.3 3.3-3.3"/><path d="M4 14h16"/><path d="M5 14v3.3c0 1.4 1.1 2.5 2.5 2.5h9c1.4 0 2.5-1.1 2.5-2.5V14"/><path d="M9.4 17.7h5.2"/></symbol></svg>
+<header class="pv-banner"><div class="pv-title"><strong>归置 · UI 静态预览</strong><span>示例数据，不连接本机 DSH，不执行真实操作</span></div><div class="pv-controls"><button type="button" class="pv-btn" id="pv-theme" aria-pressed="false">深色</button><button type="button" class="pv-btn" data-width="wide" aria-pressed="true">宽面板</button><button type="button" class="pv-btn" data-width="medium" aria-pressed="false">420px</button><button type="button" class="pv-btn" data-width="narrow" aria-pressed="false">264px</button></div></header>
+<main class="pv-stage" id="pv-stage"><div class="gz-root" data-dsh-plugin="guizhi">
+<header class="gz-head"><div class="gz-brandbar"><div class="gz-brand"><span class="gz-brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico" width="18" height="18"><use href="#i-stow"/></svg></span><div class="gz-brand-text"><h1 class="gz-title">归置</h1><span class="gz-wordmark">Stow</span></div></div><div class="gz-head-actions"><span class="gz-sys gz-sys-ready"><span class="gz-sys-dot"></span><span class="gz-sys-label">就绪</span></span><button type="button" class="gz-btn gz-btn-primary" id="demo-scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico" width="14" height="14"><use href="#i-refresh"/></svg>重新扫描</button></div></div><p class="gz-sub">把插件、工具和技能，按你的工作流归置清楚。<span class="gz-sub-note"> 只读扫描 · 本机保存 · 不改 profile。</span></p></header>
+<div class="gz-navrow"><nav class="gz-tabs" role="tablist" aria-label="归置四屏"><span class="gz-tab-ind" aria-hidden="true" style="width:calc((100% - 6px)/4);transform:translateX(0%)"></span><button type="button" role="tab" id="gz-tab-clean" aria-selected="true" aria-controls="gz-panel-clean" class="gz-tab gz-tab-on" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico" width="14" height="14"><use href="#i-layers"/></svg><span>整理</span></button><button type="button" role="tab" id="gz-tab-scenarios" aria-selected="false" aria-controls="gz-panel-scenarios" class="gz-tab" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico" width="14" height="14"><use href="#i-sparkles"/></svg><span>场景</span></button><button type="button" role="tab" id="gz-tab-map" aria-selected="false" aria-controls="gz-panel-map" class="gz-tab" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico" width="14" height="14"><use href="#i-grid"/></svg><span>工作流</span></button><button type="button" role="tab" id="gz-tab-packs" aria-selected="false" aria-controls="gz-panel-packs" class="gz-tab" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico" width="14" height="14"><use href="#i-box"/></svg><span>清单</span></button></nav><div class="gz-badges"><span class="gz-badge">插件 <span class="gz-badge-num">30</span></span><span class="gz-badge">工具 <span class="gz-badge-num">88</span></span><span class="gz-badge">技能 <span class="gz-badge-num">12</span></span></div></div>
+<div class="gz-body">
+<section class="gz-panel" role="tabpanel" id="gz-panel-clean" aria-labelledby="gz-tab-clean"><div class="gz-section"><div class="gz-section-head"><div class="gz-section-heading"><h2 class="gz-section-title">本机家底</h2><p class="gz-section-description">看清已经装了什么，以及哪些工具真正被使用。</p></div><span class="gz-meta">扫描时间：2026-11-30 09:41</span></div><div class="gz-cards"><article class="gz-card"><div class="gz-card-top"><span class="gz-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-grid"/></svg></span><span class="gz-card-label">插件</span></div><span class="gz-card-num">30</span><span class="gz-card-hint">本机已安装插件</span></article><article class="gz-card"><div class="gz-card-top"><span class="gz-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-wrench"/></svg></span><span class="gz-card-label">工具</span></div><span class="gz-card-num">88</span><span class="gz-card-hint">本次扫描可见工具</span></article><article class="gz-card"><div class="gz-card-top"><span class="gz-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-sparkles"/></svg></span><span class="gz-card-label">技能</span></div><span class="gz-card-num">12</span><span class="gz-card-hint">已发现的技能</span></article><article class="gz-card" data-tone="warn"><div class="gz-card-top"><span class="gz-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-clock"/></svg></span><span class="gz-card-label">近 30 天未用</span></div><span class="gz-card-num">7</span><span class="gz-card-hint">已知 0 次调用的工具</span></article></div><div class="gz-table-toolbar"><div class="gz-table-heading"><h3 class="gz-table-title">工具明细</h3><span class="gz-table-count" id="tool-count">显示 7 / 7 个</span></div><label class="gz-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico" width="14" height="14"><use href="#i-search"/></svg><input class="gz-input" id="tool-search" type="search" placeholder="搜索工具或归属插件" aria-label="搜索工具或归属插件"></label></div><div class="gz-empty gz-empty-compact" id="tool-empty" hidden><span class="gz-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico" width="20" height="20"><use href="#i-search"/></svg></span><p><strong>没有匹配的工具。</strong></p><p>换一个工具名或归属插件关键词试试。</p><button type="button" class="gz-btn" id="tool-clear">清除搜索</button></div><div class="gz-table-card" id="tool-table"><div class="gz-table-scroll"><table class="gz-table"><thead><tr><th>工具</th><th>归属（owners）</th><th>近 30 天用量</th></tr></thead><tbody><tr data-search="read deepseek dsh-tools"><td class="gz-tool-name">read</td><td><span class="gz-owners"><span class="gz-owner-chip">@deepseek-ai/dsh-tools</span></span></td><td><div class="gz-usage"><span class="gz-usage-bar"><span class="gz-usage-fill" style="width:82%"></span></span><span class="gz-usage-num">42</span></div></td></tr><tr data-search="write deepseek dsh-tools dsh-doc-kit"><td class="gz-tool-name">write</td><td><span class="gz-owners"><span class="gz-owner-chip">@deepseek-ai/dsh-tools</span><span class="gz-owner-chip">dsh-doc-kit</span></span></td><td><div class="gz-usage"><span class="gz-usage-bar"><span class="gz-usage-fill" style="width:33%"></span></span><span class="gz-usage-num">17</span></div></td></tr><tr data-search="grep deepseek dsh-tools"><td class="gz-tool-name">grep</td><td><span class="gz-owners"><span class="gz-owner-chip">@deepseek-ai/dsh-tools</span></span></td><td><div class="gz-usage"><span class="gz-usage-bar"><span class="gz-usage-fill" style="width:71%"></span></span><span class="gz-usage-num">36</span></div></td></tr><tr data-search="bash deepseek dsh-tools"><td class="gz-tool-name">bash</td><td><span class="gz-owners"><span class="gz-owner-chip">@deepseek-ai/dsh-tools</span></span></td><td><div class="gz-usage"><span class="gz-usage-bar"><span class="gz-usage-fill" style="width:100%"></span></span><span class="gz-usage-num">51</span></div></td></tr><tr data-search="web_search dsh-web-search"><td class="gz-tool-name">web_search</td><td><span class="gz-owners"><span class="gz-owner-chip">dsh-web-search</span></span></td><td><div class="gz-usage"><span class="gz-usage-bar"><span class="gz-usage-fill" style="width:18%"></span></span><span class="gz-usage-num">9</span></div></td></tr><tr data-search="browser dsh-ego-browser"><td class="gz-tool-name">browser</td><td><span class="gz-owners"><span class="gz-owner-chip">dsh-ego-browser</span></span></td><td><span class="gz-unknown">未知</span></td></tr><tr data-search="worktree deepseek experimental"><td class="gz-tool-name">worktree</td><td><span class="gz-owners"><span class="gz-owner-chip">@deepseek-ai/dsh-worktree</span></span></td><td><div class="gz-usage"><span class="gz-usage-bar"><span class="gz-usage-fill" style="width:8%"></span></span><span class="gz-usage-num">2</span></div></td></tr></tbody></table></div></div><p class="gz-hint">扫描只读采集本机事实；用量未知显示「未知」而不是 0。</p></div></section>
+<section class="gz-panel" role="tabpanel" id="gz-panel-scenarios" aria-labelledby="gz-tab-scenarios" hidden><div class="gz-section"><div class="gz-section-head"><div class="gz-section-heading"><h2 class="gz-section-title">选场景</h2><p class="gz-section-description">从常见工作方式出发，再用一句话补足你的具体需求。</p></div><span class="gz-meta" id="scenario-count">已选 2 / 6</span></div><p class="gz-hint">场景可多选。保存只写本机状态，不生成工作流、不调用模型。</p><div class="gz-chips gz-scenario-grid"><button type="button" class="gz-chip gz-chip-on" aria-pressed="true"><span class="gz-chip-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-pen"/></svg></span><span class="gz-chip-copy"><span class="gz-chip-title">内容生产</span><span class="gz-chip-detail">写作、改写与内容发布</span></span><span class="gz-chip-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-check"/></svg></span></button><button type="button" class="gz-chip" aria-pressed="false"><span class="gz-chip-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-palette"/></svg></span><span class="gz-chip-copy"><span class="gz-chip-title">视觉设计</span><span class="gz-chip-detail">界面、图形与视觉资产</span></span><span class="gz-chip-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-check"/></svg></span></button><button type="button" class="gz-chip gz-chip-on" aria-pressed="true"><span class="gz-chip-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-code"/></svg></span><span class="gz-chip-copy"><span class="gz-chip-title">研发</span><span class="gz-chip-detail">编码、调试与项目交付</span></span><span class="gz-chip-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-check"/></svg></span></button><button type="button" class="gz-chip" aria-pressed="false"><span class="gz-chip-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-search"/></svg></span><span class="gz-chip-copy"><span class="gz-chip-title">调研</span><span class="gz-chip-detail">搜索、整理与形成结论</span></span><span class="gz-chip-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-check"/></svg></span></button><button type="button" class="gz-chip" aria-pressed="false"><span class="gz-chip-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-briefcase"/></svg></span><span class="gz-chip-copy"><span class="gz-chip-title">办公</span><span class="gz-chip-detail">文档、表格与日常协作</span></span><span class="gz-chip-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-check"/></svg></span></button><button type="button" class="gz-chip" aria-pressed="false"><span class="gz-chip-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-sun"/></svg></span><span class="gz-chip-copy"><span class="gz-chip-title">日常</span><span class="gz-chip-detail">个人事务与效率管理</span></span><span class="gz-chip-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-check"/></svg></span></button></div><div class="gz-field"><div class="gz-field-head"><label class="gz-field-label" for="custom-scenario">补充一句你的实际工作方式</label><span class="gz-meta">可选</span></div><textarea class="gz-input" id="custom-scenario" rows="3" maxlength="200">给研发团队做内部小工具</textarea><div class="gz-counter"><span id="custom-count">11 / 200</span></div></div><div class="gz-actions gz-actions-flush"><button type="button" class="gz-btn gz-btn-primary" id="scenario-save">保存场景</button><span class="gz-saved" id="scenario-saved">已保存：内容生产、研发；自定义：给研发团队做内部小工具</span></div></div></section>
+<section class="gz-panel" role="tabpanel" id="gz-panel-map" aria-labelledby="gz-tab-map" hidden><div class="gz-section"><div class="gz-section-head"><div class="gz-section-heading"><h2 class="gz-section-title">工作流</h2><p class="gz-section-description">按阶段查看能力点，先处理缺口与冗余，再生成可交接的装配清单。</p></div><span class="gz-meta">2 个阶段</span></div><div class="gz-actionbar gz-quick-pipeline" id="gz-quick-pipeline" role="group" aria-label="快速整理"><div class="gz-actionbar-heading"><strong>快速整理</strong><span>整理只到预览；AI 精简需单独授权删除</span></div><div class="gz-actionbar-main"><button type="button" class="gz-btn" id="gz-quick-pipeline-run" data-demo-action="一键整理已到预览，未写入文件">一键整理</button><label class="gz-skill-optin gz-quick-skill-optin" for="gz-quick-install-skill"><input id="gz-quick-install-skill" type="checkbox"><span>应用时安装工作流技能</span></label><button type="button" class="gz-btn gz-btn-primary" id="gz-quick-pipeline-apply" data-demo-action="静态预览不执行真实应用" title="先勾选「应用时安装工作流技能」" disabled>一键应用</button><label class="gz-skill-optin gz-quick-prune-optin" for="gz-quick-prune-allow-delete"><input id="gz-quick-prune-allow-delete" type="checkbox"><span>允许 AI 删除（本次）</span></label><button type="button" class="gz-btn gz-btn-danger" id="gz-quick-prune" title="先勾选「允许 AI 删除（本次）」" disabled>一键精简</button></div><p class="gz-hint" id="quick-prune-hint">一键精简默认禁用；只有勾选「允许 AI 删除（本次）」才可派单。</p><p class="gz-hint" id="quick-skill-hint">本次预览 2 条。勾选「应用时安装工作流技能」后才能一键应用：会导出清单并安装技能（可回滚）。只需导出清单时，请用下方普通「应用」。</p></div><div class="gz-progress" role="status" aria-live="polite" aria-label="一键整理进度 100%" data-state="done"><div class="gz-progress-ring"><svg viewBox="0 0 72 72" width="72" height="72" aria-hidden="true"><circle class="gz-ring-track" cx="36" cy="36" r="30" fill="none" stroke-width="6"></circle><circle class="gz-ring-value" cx="36" cy="36" r="30" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="188.496" stroke-dashoffset="0" transform="rotate(-90 36 36)"></circle></svg><span class="gz-ring-num">100%</span></div><div class="gz-progress-body"><div class="gz-progress-head"><strong class="gz-progress-title">一键整理完成</strong><span class="gz-progress-percent">100%</span></div><div class="gz-progress-track"><div class="gz-progress-track-line" aria-hidden="true"><span class="gz-progress-track-fill" style="width:100%"></span></div><ol class="gz-progress-stages" aria-label="整理阶段"><li class="gz-progress-stage" data-step="scan" data-state="skip"><span class="gz-progress-node" aria-hidden="true">✓</span><span class="gz-progress-stage-copy"><span class="gz-progress-stage-label">检查扫描</span><span class="gz-progress-stage-state">已复用</span></span></li><li class="gz-progress-stage" data-step="gaps" data-state="ok"><span class="gz-progress-node" aria-hidden="true">✓</span><span class="gz-progress-stage-copy"><span class="gz-progress-stage-label">查缺补漏</span><span class="gz-progress-stage-state">已完成</span></span></li><li class="gz-progress-stage" data-step="pack" data-state="ok"><span class="gz-progress-node" aria-hidden="true">✓</span><span class="gz-progress-stage-copy"><span class="gz-progress-stage-label">生成清单</span><span class="gz-progress-stage-state">已完成</span></span></li><li class="gz-progress-stage" data-step="preview" data-state="ok"><span class="gz-progress-node" aria-hidden="true">✓</span><span class="gz-progress-stage-copy"><span class="gz-progress-stage-label">预览变更</span><span class="gz-progress-stage-state">已完成</span></span></li></ol></div><ul class="gz-progress-list"><li data-state="skip">✓ 检查扫描（已复用）</li><li data-state="ok">✓ 查缺补漏</li><li data-state="ok">✓ 生成清单</li><li data-state="ok">✓ 预览变更</li></ul></div></div><p class="gz-map-meta">已选场景：内容生产、研发；自定义：给研发团队做内部小工具</p><ol class="gz-timeline"><li class="gz-stage"><span class="gz-stage-marker"><span class="gz-stage-num">1</span></span><div class="gz-stage-body"><div class="gz-stage-head"><h3 class="gz-stage-title">理解需求</h3><span class="gz-stage-id">understand</span><span class="gz-stage-count">2 个能力点</span></div><div class="gz-caps"><div class="gz-cap-block"><button type="button" class="gz-cap gz-cap-have" aria-expanded="false"><span class="gz-cap-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-check"/></svg></span><span class="gz-cap-title">读代码</span><span class="gz-cap-status">已有</span><span class="gz-cap-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-chevron"/></svg></span></button><div class="gz-evidence" hidden><dl class="gz-evidence-grid"><div class="gz-evidence-row"><dt class="gz-evidence-key">工具</dt><dd class="gz-evidence-val">read、grep</dd></div><div class="gz-evidence-row"><dt class="gz-evidence-key">近 30 天用量</dt><dd class="gz-evidence-val">42</dd></div></dl></div></div><div class="gz-cap-block"><button type="button" class="gz-cap gz-cap-have" aria-expanded="false"><span class="gz-cap-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-check"/></svg></span><span class="gz-cap-title">本地检索</span><span class="gz-cap-status">已有</span><span class="gz-cap-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-chevron"/></svg></span></button><div class="gz-evidence" hidden><dl class="gz-evidence-grid"><div class="gz-evidence-row"><dt class="gz-evidence-key">工具</dt><dd class="gz-evidence-val">grep、glob</dd></div></dl></div></div></div></div></li><li class="gz-stage"><span class="gz-stage-marker"><span class="gz-stage-num">2</span></span><div class="gz-stage-body"><div class="gz-stage-head"><h3 class="gz-stage-title">交付</h3><span class="gz-stage-id">deliver</span><span class="gz-stage-count">3 个能力点</span></div><div class="gz-caps"><div class="gz-cap-block"><button type="button" class="gz-cap gz-cap-missing" aria-expanded="true"><span class="gz-cap-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-alert"/></svg></span><span class="gz-cap-title">联网搜索</span><span class="gz-cap-status">缺</span><span class="gz-cap-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-chevron"/></svg></span></button><div class="gz-evidence"><dl class="gz-evidence-grid"><div class="gz-evidence-row"><dt class="gz-evidence-key">来源</dt><dd class="gz-evidence-val">catalog</dd></div><div class="gz-evidence-row"><dt class="gz-evidence-key">说明</dt><dd class="gz-evidence-val">公共目录里没有匹配的插件</dd></div></dl></div></div><div class="gz-cap-block"><button type="button" class="gz-cap gz-cap-have" aria-expanded="false"><span class="gz-cap-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-check"/></svg></span><span class="gz-cap-title">写文档</span><span class="gz-cap-status">已有</span><span class="gz-cap-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-chevron"/></svg></span></button><div class="gz-evidence" hidden><p class="gz-evidence-empty">工具：write</p></div></div><div class="gz-cap-block"><button type="button" class="gz-cap gz-cap-redundant" aria-expanded="false"><span class="gz-cap-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-dot"/></svg></span><span class="gz-cap-title">笔记</span><span class="gz-cap-status">冗余</span><span class="gz-cap-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-chevron"/></svg></span></button><div class="gz-evidence" hidden><p class="gz-evidence-empty">未发现使用记录</p></div></div></div></div></li></ol><div class="gz-sources"><div class="gz-sources-head"><strong>目录源</strong><span class="gz-hint">查缺补漏用 · 第三方目录只作为数据读取</span></div><div class="gz-actions gz-actions-flush gz-sources-scout"><button type="button" class="gz-btn" id="gz-source-scout" title="静态预览仅演示入口，不会真实派发">让 AI 查缺补漏</button><label class="gz-skill-optin gz-source-install-optin" for="gz-source-install-allowed"><input id="gz-source-install-allowed" type="checkbox"><span>允许安装核验通过的候选（本次）</span></label><span class="gz-hint" id="source-scout-hint">可寻找目录、插件或技能；默认只给候选，不自动保存或安装。</span></div><div class="gz-chips"><button type="button" class="gz-chip gz-source-preset" data-source="https://dshopen.org/index.json">dshopen 开放市场</button><button type="button" class="gz-chip gz-source-preset" data-source="https://cdn.jsdelivr.net/npm/dsh-plugin-catalog/index.json">jsDelivr 精选索引</button></div><div class="gz-sources-row"><input class="gz-input gz-sources-input" id="source-url" type="url" value="https://dshopen.org/index.json" aria-label="目录源 URL"><button type="button" class="gz-btn" id="source-save">保存</button><button type="button" class="gz-btn" id="source-clear">清空</button></div><p class="pv-live" id="source-live" aria-live="polite"></p></div><section class="gz-result" data-tone="info" id="map-result"><div class="gz-result-head"><span class="gz-result-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gz-ico"><use href="#i-info"/></svg></span><div class="gz-result-headings"><span class="gz-result-kicker">操作结果</span><h3 class="gz-result-title" id="map-result-title">预览：将应用 2 条</h3></div></div><p class="gz-result-meta">hash：<code class="gz-hash">a3f19c2e7b4d1068…</code></p><ul class="gz-result-list"><li class="gz-result-item"><span class="gz-kind-chip">安装</span><span class="gz-result-item-title">dsh-web-search</span><span class="gz-result-effect">安装提案（只预览，不安装）</span></li><li class="gz-result-item"><span class="gz-kind-chip">装配清单</span><span class="gz-result-item-title">研发协作装配清单</span><span class="gz-result-effect">默认导出 packs/&lt;id&gt;.json</span></li></ul></section><div class="gz-actionbar"><div class="gz-actionbar-heading"><strong>生成与应用</strong><span>先预览，确认后再应用 · 写入前自动创建快照</span></div><div class="gz-actionbar-main"><button type="button" class="gz-btn" data-demo-action="查缺补漏完成">查缺补漏</button><button type="button" class="gz-btn" data-demo-action="已生成示例装配清单">生成装配清单</button><button type="button" class="gz-btn" data-demo-action="已刷新变更预览">预览变更</button><button type="button" class="gz-btn" id="gz-normal-apply" data-demo-action="静态预览不执行真实应用；普通应用只导出清单">应用</button><button type="button" class="gz-btn" data-demo-action="已生成示例派单草稿">生成派单草稿</button><button type="button" class="gz-btn" data-demo-action="静态预览不会派发 worker">派发 worker（实验性）</button></div><div class="gz-actionbar-title"><label class="gz-snap-label" for="pack-title">清单标题</label><input id="pack-title" class="gz-input gz-input-inline" value="研发协作装配清单"><span class="gz-hint">同一标题 + 同一组阶段会复用同一份清单。</span></div><details class="gz-details"><summary>生成范围：已选 5 / 5 个能力点</summary><div class="gz-scope"><div class="gz-scope-stage"><div class="gz-scope-stage-head"><span class="gz-scope-stage-title">理解需求</span><span class="gz-hint">2 / 2</span></div><div class="gz-scope-caps"><label class="gz-scope-cap"><input type="checkbox" checked>读代码</label><label class="gz-scope-cap"><input type="checkbox" checked>本地检索</label></div></div></div></details><details class="gz-details" id="gz-skill-advanced"><summary>高级（可选）：把清单编译成工作流技能</summary><div class="gz-actionbar-skill"><label class="gz-skill-optin" for="gz-install-skill"><input id="gz-install-skill" type="checkbox">应用时安装工作流技能（默认不装，可回滚）</label><span class="gz-hint" id="advanced-skill-hint">未勾选时只导出清单 JSON。</span></div></details><div class="gz-actionbar-snap"><label class="gz-snap-label" for="snapshot">快照 id</label><input id="snapshot" class="gz-input gz-input-inline" placeholder="应用后自动填入"><button type="button" class="gz-btn" data-demo-action="静态预览不执行真实回滚">回滚</button></div></div></div></section>
+<section class="gz-panel" role="tabpanel" id="gz-panel-packs" aria-labelledby="gz-tab-packs" hidden><div class="gz-section"><div class="gz-section-head"><div class="gz-section-heading"><h2 class="gz-section-title">装配清单</h2><p class="gz-section-description">查看、复用或删除已生成的清单，并统一管理派单模式。</p></div><span class="gz-meta">2 份</span></div><div class="gz-packs-mode"><span class="gz-packs-mode-label">派单模式</span><div class="gz-seg" role="group" aria-label="派单模式"><button type="button" class="gz-seg-btn" aria-pressed="true" data-mode="关闭">关闭</button><button type="button" class="gz-seg-btn" aria-pressed="false" data-mode="强制">强制</button></div><span class="gz-packs-save" id="mode-save">当前：关闭</span></div><p class="gz-packs-boundary">只对归置的派单入口生效；原生子代理不受影响。</p><div class="gz-pack-list"><article class="gz-pack-row gz-pack-row-recent" id="pack-row"><div class="gz-pack-head"><h3 class="gz-pack-title">研发协作装配清单</h3><span class="gz-pack-id">pack-7f3a21</span><span class="gz-pack-badge" data-tone="recent">最新</span></div><div class="gz-pack-meta"><span class="gz-pack-meta-item"><span class="gz-pack-meta-label">阶段</span><span class="gz-pack-meta-value">3</span></span><span class="gz-pack-meta-item"><span class="gz-pack-meta-label">工具</span><span class="gz-pack-meta-value">12</span></span><span class="gz-pack-meta-item"><span class="gz-pack-meta-label">技能</span><span class="gz-pack-meta-value">2</span></span><span class="gz-pack-meta-item"><span class="gz-pack-meta-label">JSON 体积</span><span class="gz-pack-meta-value">4.8 KB</span></span><span class="gz-pack-meta-item"><span class="gz-pack-meta-label">使用次数</span><span class="gz-pack-meta-value">6 次</span></span><span class="gz-pack-meta-item"><span class="gz-pack-meta-label">最近使用</span><span class="gz-pack-meta-value">2026-11-30 09:42</span></span><span class="gz-pack-meta-item"><span class="gz-pack-meta-label">生成于</span><span class="gz-pack-meta-value">2026-11-29 18:20</span></span></div><div class="gz-pack-actions"><button type="button" class="gz-btn" id="brief-copy">复制执行简报</button><button type="button" class="gz-btn" id="brief-toggle" aria-expanded="false">查看分项</button><button type="button" class="gz-btn gz-btn-danger" id="pack-delete">删除</button><button type="button" class="gz-btn gz-btn-danger" id="pack-delete-confirm" hidden>确认删除</button><button type="button" class="gz-btn" id="pack-delete-cancel" hidden>取消</button></div><p class="pv-live" id="pack-live" aria-live="polite"></p><div class="gz-brief" id="brief-detail" hidden><div class="gz-brief-head"><div class="gz-brief-heading"><h4 class="gz-brief-title">研发协作装配清单</h4><span class="gz-brief-id">pack-7f3a21</span></div><span class="gz-brief-badge">只读分项</span></div><div class="gz-brief-stages"><section class="gz-brief-stage"><div class="gz-brief-stage-head"><h5 class="gz-brief-stage-title">01 · 理解需求</h5><span class="gz-brief-stage-count">2 个能力点</span></div><ul class="gz-brief-caps"><li class="gz-brief-cap"><div class="gz-brief-cap-main"><span class="gz-brief-status" data-tone="ok">已有</span><span class="gz-brief-cap-title">读代码</span><span class="gz-brief-pills"><span class="gz-brief-pill">read</span><span class="gz-brief-pill">grep</span></span></div></li><li class="gz-brief-cap"><div class="gz-brief-cap-main"><span class="gz-brief-status" data-tone="ok">已有</span><span class="gz-brief-cap-title">本地检索</span><span class="gz-brief-pills"><span class="gz-brief-pill">glob</span></span></div></li></ul></section><section class="gz-brief-stage"><div class="gz-brief-stage-head"><h5 class="gz-brief-stage-title">02 · 交付</h5><span class="gz-brief-stage-count">1 个能力点</span></div><div class="gz-brief-block"><p class="gz-brief-label">验收清单</p><ul class="gz-brief-checks"><li><span class="gz-brief-box"></span>工具与技能均已写入清单</li><li><span class="gz-brief-box"></span>应用前已完成预览与快照</li></ul></div></section></div></div></article><article class="gz-pack-row"><div class="gz-pack-head"><h3 class="gz-pack-title">内容发布流程</h3><span class="gz-pack-id">pack-21b90c</span></div><div class="gz-pack-meta"><span class="gz-pack-meta-item"><span class="gz-pack-meta-label">阶段</span><span class="gz-pack-meta-value">4</span></span><span class="gz-pack-meta-item"><span class="gz-pack-meta-label">工具</span><span class="gz-pack-meta-value">8</span></span><span class="gz-pack-meta-item"><span class="gz-pack-meta-label">技能</span><span class="gz-pack-meta-value">1</span></span><span class="gz-pack-meta-item"><span class="gz-pack-meta-label">JSON 体积</span><span class="gz-pack-meta-value">3.2 KB</span></span></div><div class="gz-pack-actions"><button type="button" class="gz-btn" data-pack-note="已复制内容发布流程的示例简报">复制执行简报</button><button type="button" class="gz-btn" data-pack-note="请在新版真实面板中查看完整分项">查看分项</button></div></article></div><p class="gz-packs-note">删除先建快照；体积只是清单 JSON 的字节数，不是上下文成本。</p></div></section>
+</div><footer class="gz-status"><span class="gz-status-ok" id="footer-status">扫描完成</span><span class="gz-hint">更新于 09:42:18</span><span class="gz-status-ver">v0.3.1</span></footer></div></main>
+<p class="pv-note">本页与 <code>client.js</code> 共用同一份面板 CSS，仅用于版式、配色和交互预览；所有数据均为示例。</p>
 <script>
-(function () {
-  var tabs = Array.prototype.slice.call(document.querySelectorAll('.gz-tab'))
-  var ids = ['clean', 'scenarios', 'map']
-  var indicator = document.querySelector('.gz-tab-ind')
-  var stage = document.getElementById('pv-stage')
-  var themeBtn = document.getElementById('pv-theme')
-  var widthBtn = document.getElementById('pv-width')
-  function activate(id) {
-    tabs.forEach(function (btn) {
-      var on = btn.id === 'gz-tab-' + id
-      btn.classList.toggle('gz-tab-on', on)
-      btn.setAttribute('aria-selected', on ? 'true' : 'false')
-    })
-    ids.forEach(function (pid) {
-      var panel = document.getElementById('gz-panel-' + pid)
-      if (!panel) return
-      if (pid === id) panel.removeAttribute('hidden')
-      else panel.setAttribute('hidden', '')
-    })
-    indicator.style.transform = 'translateX(' + ids.indexOf(id) * 100 + '%)'
-  }
-  tabs.forEach(function (btn) { btn.addEventListener('click', function () { activate(btn.id.replace('gz-tab-', '')) }) })
-  document.querySelectorAll('.gz-chip').forEach(function (chipEl) {
-    chipEl.addEventListener('click', function () {
-      var on = chipEl.getAttribute('aria-pressed') === 'true'
-      chipEl.setAttribute('aria-pressed', on ? 'false' : 'true')
-      chipEl.classList.toggle('gz-chip-on', !on)
-    })
-  })
-  document.querySelectorAll('.gz-cap').forEach(function (cap) {
-    cap.addEventListener('click', function () {
-      var block = cap.parentElement
-      var evidence = block ? block.querySelector('.gz-evidence') : null
-      if (!evidence) return
-      var open = cap.getAttribute('aria-expanded') === 'true'
-      cap.setAttribute('aria-expanded', open ? 'false' : 'true')
-      if (open) evidence.setAttribute('hidden', '')
-      else evidence.removeAttribute('hidden')
-    })
-  })
-  themeBtn.addEventListener('click', function () {
-    var dark = document.body.getAttribute('data-theme') !== 'dark'
-    document.body.setAttribute('data-theme', dark ? 'dark' : 'light')
-    themeBtn.setAttribute('aria-pressed', dark ? 'true' : 'false')
-    themeBtn.textContent = dark ? '浅色' : '深色'
-  })
-  widthBtn.addEventListener('click', function () {
-    var narrow = !stage.classList.contains('pv-narrow')
-    stage.classList.toggle('pv-narrow', narrow)
-    widthBtn.setAttribute('aria-pressed', narrow ? 'true' : 'false')
-    widthBtn.textContent = narrow ? '420px 面板' : '264px 窄栏'
-  })
+(function(){
+  var ids=['clean','scenarios','map','packs'],tabs=Array.from(document.querySelectorAll('.gz-tab')),indicator=document.querySelector('.gz-tab-ind');
+  function activate(id,focus){var index=ids.indexOf(id);if(index<0)return;tabs.forEach(function(btn,i){var on=i===index;btn.classList.toggle('gz-tab-on',on);btn.setAttribute('aria-selected',String(on));btn.tabIndex=on?0:-1;if(on&&focus)btn.focus()});ids.forEach(function(pid,i){document.getElementById('gz-panel-'+pid).hidden=i!==index});indicator.style.transform='translateX('+index*100+'%)';window.scrollTo(0,0)}
+  tabs.forEach(function(btn,i){btn.addEventListener('click',function(){activate(ids[i])});btn.addEventListener('keydown',function(e){var next;if(e.key==='ArrowRight')next=(i+1)%ids.length;else if(e.key==='ArrowLeft')next=(i+ids.length-1)%ids.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=ids.length-1;else return;e.preventDefault();activate(ids[next],true)})});
+  var requested=new URLSearchParams(location.search).get('tab');if(ids.indexOf(requested)>=0)activate(requested);
+  var themeBtn=document.getElementById('pv-theme');themeBtn.addEventListener('click',function(){var dark=document.body.dataset.theme!=='dark';document.body.dataset.theme=dark?'dark':'light';themeBtn.setAttribute('aria-pressed',String(dark));themeBtn.textContent=dark?'浅色':'深色'});
+  document.querySelectorAll('[data-width]').forEach(function(btn){btn.addEventListener('click',function(){var stage=document.getElementById('pv-stage');stage.classList.toggle('pv-medium',btn.dataset.width==='medium');stage.classList.toggle('pv-narrow',btn.dataset.width==='narrow');document.querySelectorAll('[data-width]').forEach(function(other){other.setAttribute('aria-pressed',String(other===btn))})})});
+  document.getElementById('demo-scan').addEventListener('click',function(){document.getElementById('footer-status').textContent='示例扫描完成 · 刚刚'});
+  var search=document.getElementById('tool-search'),rows=Array.from(document.querySelectorAll('#tool-table tbody tr'));function filterTools(){var q=search.value.trim().toLowerCase(),count=0;rows.forEach(function(row){var show=row.dataset.search.toLowerCase().includes(q);row.hidden=!show;if(show)count++});document.getElementById('tool-count').textContent='显示 '+count+' / '+rows.length+' 个';document.getElementById('tool-table').hidden=count===0;document.getElementById('tool-empty').hidden=count!==0}search.addEventListener('input',filterTools);document.getElementById('tool-clear').addEventListener('click',function(){search.value='';filterTools();search.focus()});
+  var chips=Array.from(document.querySelectorAll('.gz-scenario-grid .gz-chip'));function updateScenarioCount(){var count=chips.filter(function(chip){return chip.getAttribute('aria-pressed')==='true'}).length;document.getElementById('scenario-count').textContent='已选 '+count+' / 6'}chips.forEach(function(chip){chip.addEventListener('click',function(){var on=chip.getAttribute('aria-pressed')==='true';chip.setAttribute('aria-pressed',String(!on));chip.classList.toggle('gz-chip-on',!on);updateScenarioCount()})});var custom=document.getElementById('custom-scenario');custom.addEventListener('input',function(){document.getElementById('custom-count').textContent=Array.from(custom.value).length+' / 200'});document.getElementById('scenario-save').addEventListener('click',function(){document.getElementById('scenario-saved').textContent='已保存本次示例选择 · 未写入本机'});
+  document.querySelectorAll('.gz-cap').forEach(function(cap){cap.addEventListener('click',function(){var evidence=cap.parentElement.querySelector('.gz-evidence'),open=cap.getAttribute('aria-expanded')==='true';cap.setAttribute('aria-expanded',String(!open));if(evidence)evidence.hidden=open})});
+  var quickInstall=document.getElementById('gz-quick-install-skill'),advancedInstall=document.getElementById('gz-install-skill'),quickApply=document.getElementById('gz-quick-pipeline-apply'),pruneAllow=document.getElementById('gz-quick-prune-allow-delete'),quickPrune=document.getElementById('gz-quick-prune'),sourceInstall=document.getElementById('gz-source-install-allowed');function setDemoInstallSkill(checked){quickInstall.checked=checked;advancedInstall.checked=checked;quickApply.disabled=!checked;quickApply.title=checked?'静态预览不执行真实应用':'先勾选「应用时安装工作流技能」';document.getElementById('advanced-skill-hint').textContent=checked?'已勾选：一键应用将安装技能；普通应用仍可只导出清单。':'未勾选时只导出清单 JSON。'}function setDemoPruneDelete(checked){pruneAllow.checked=checked;quickPrune.disabled=!checked;quickPrune.title=checked?'静态预览不执行真实精简或删除':'先勾选「允许 AI 删除（本次）」';document.getElementById('quick-prune-hint').textContent=checked?'已授权本次删除：真实面板仍会核对用量与依赖；静态预览不会删除。':'一键精简默认禁用；只有勾选「允许 AI 删除（本次）」才可派单。'}quickInstall.addEventListener('change',function(){setDemoInstallSkill(this.checked)});advancedInstall.addEventListener('change',function(){setDemoInstallSkill(this.checked)});pruneAllow.addEventListener('change',function(){setDemoPruneDelete(this.checked)});quickPrune.addEventListener('click',function(){setDemoPruneDelete(false);document.getElementById('quick-prune-hint').textContent='静态示例：只演示精简派单入口，未创建后台会话、未删除任何内容；授权已复位。'});sourceInstall.addEventListener('change',function(){document.getElementById('source-scout-hint').textContent=this.checked?'已授权本次安装：真实面板仅允许宿主现有安装能力并回读核验。':'可寻找目录、插件或技能；默认只给候选，不自动保存或安装。'});document.getElementById('gz-quick-pipeline-run').addEventListener('click',function(){setDemoInstallSkill(false)});quickApply.addEventListener('click',function(){setDemoInstallSkill(false)});document.getElementById('gz-normal-apply').addEventListener('click',function(){setDemoInstallSkill(false)});document.getElementById('gz-source-scout').addEventListener('click',function(){var allowed=sourceInstall.checked;sourceInstall.checked=false;document.getElementById('source-scout-hint').textContent='可寻找目录、插件或技能；默认只给候选，不自动保存或安装。';document.getElementById('source-live').textContent=allowed?'静态示例：只演示已授权安装的派单入口，未联网、未创建后台会话、未安装或删除任何内容；授权已复位。':'静态示例：只演示查缺补漏派单入口，未联网、未创建后台会话、未安装或保存目录源。'});
+  document.querySelectorAll('[data-source]').forEach(function(btn){btn.addEventListener('click',function(){document.getElementById('source-url').value=btn.dataset.source;document.getElementById('source-live').textContent='已填入，点击保存后生效'})});document.getElementById('source-save').addEventListener('click',function(){document.getElementById('source-live').textContent='示例目录源已保存'});document.getElementById('source-clear').addEventListener('click',function(){document.getElementById('source-url').value='';document.getElementById('source-live').textContent='示例目录源已清空'});document.querySelectorAll('[data-demo-action]').forEach(function(btn){btn.addEventListener('click',function(){document.getElementById('map-result-title').textContent=btn.dataset.demoAction;document.getElementById('map-result').scrollIntoView({block:'nearest',behavior:'smooth'})})});
+  document.querySelectorAll('[data-mode]').forEach(function(btn){btn.addEventListener('click',function(){document.querySelectorAll('[data-mode]').forEach(function(other){other.setAttribute('aria-pressed',String(other===btn))});document.getElementById('mode-save').textContent='当前：'+btn.dataset.mode+' · 示例已保存'})});
+  var brief=document.getElementById('brief-detail'),briefToggle=document.getElementById('brief-toggle');briefToggle.addEventListener('click',function(){brief.hidden=!brief.hidden;briefToggle.setAttribute('aria-expanded',String(!brief.hidden));briefToggle.textContent=brief.hidden?'查看分项':'收起分项'});document.getElementById('brief-copy').addEventListener('click',function(){var text='研发协作装配清单：理解需求 → 交付';if(navigator.clipboard)navigator.clipboard.writeText(text).catch(function(){});document.getElementById('pack-live').textContent='示例执行简报已复制'});document.querySelectorAll('[data-pack-note]').forEach(function(btn){btn.addEventListener('click',function(){document.getElementById('pack-live').textContent=btn.dataset.packNote;activate('packs')})});
+  var del=document.getElementById('pack-delete'),confirm=document.getElementById('pack-delete-confirm'),cancel=document.getElementById('pack-delete-cancel');del.addEventListener('click',function(){del.hidden=true;confirm.hidden=false;cancel.hidden=false;confirm.focus()});cancel.addEventListener('click',function(){del.hidden=false;confirm.hidden=true;cancel.hidden=true;del.focus()});confirm.addEventListener('click',function(){document.getElementById('pack-row').hidden=true;document.getElementById('pack-live').textContent='示例清单已删除'});
 })()
 </script>
-</body>
-</html>
+</body></html>
