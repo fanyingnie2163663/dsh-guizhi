@@ -476,6 +476,38 @@ test('e2e：scan → 场景 → 地图 → 缺口 → 包 → 预览 → 应用 
   assert.deepEqual(leftovers, [], '数据根里不得残留 .tmp 文件')
 })
 
+test('P0：pipeline 返回的预览条目可直接 apply，无需再次请求 preview', async () => {
+  const { home, skillsHome, call } = await createHarness('guizhi-e2e-pipeline-')
+  const map = mapWithUnderstandTools(['read'])
+  assert.equal((await call(ROUTE_PATHS.map, { map })).status, 200)
+
+  const pipelineResponse = await call(ROUTE_PATHS.pipeline, {})
+  assert.equal(pipelineResponse.status, 200, JSON.stringify(pipelineResponse.json))
+  const currentPreview = pipelineResponse.json.preview
+  assert.ok(Array.isArray(currentPreview.items), 'pipeline 必须携带本次预览的完整 items')
+  assert.equal(currentPreview.itemCount, currentPreview.items.length)
+  assert.equal(currentPreview.items.length, 1)
+  assert.equal(currentPreview.items[0].id, pipelineResponse.json.pack.id)
+  assert.equal(currentPreview.items[0].kind, 'pack')
+
+  const exportedPath = join(home, 'packs', currentPreview.items[0].id + '.json')
+  await assert.rejects(stat(exportedPath), { code: 'ENOENT' }, 'pipeline 自身不得自动导出')
+
+  // 不再调用 /preview：应用参数完全来自本次 pipeline 响应。
+  const ids = currentPreview.items.map((item) => item.id)
+  const applyResponse = await call(ROUTE_PATHS.apply, { ids })
+  assert.equal(applyResponse.status, 200, JSON.stringify(applyResponse.json))
+  assert.deepEqual(applyResponse.json.applied, ids)
+  assert.deepEqual(applyResponse.json.skills, [], '默认应用只导出，不安装工作流技能')
+  assert.deepEqual(await readJson(exportedPath), pipelineResponse.json.pack, '应用内容必须是本次 pipeline 生成的清单')
+  await assert.rejects(stat(join(skillsHome, 'stow-' + currentPreview.items[0].id)), { code: 'ENOENT' })
+
+  const rollbackResponse = await call(ROUTE_PATHS.rollback, { snapshotId: applyResponse.json.snapshotId })
+  assert.equal(rollbackResponse.status, 200, JSON.stringify(rollbackResponse.json))
+  assert.deepEqual(rollbackResponse.json, { restored: true })
+  await assert.rejects(stat(exportedPath), { code: 'ENOENT' }, '回滚必须删除本次导出的清单')
+})
+
 /** 同一组阶段但 understand 的工具声明不同：模拟「/pack 之后地图又变了」。 */
 function mapWithUnderstandTools(understandTools) {
   return createMap({
@@ -685,7 +717,7 @@ test('e2e（计数）：pipeline → preview → apply 后 built/previewed/appli
   const settingsResponse = await call(ROUTE_PATHS.settings, { delegate: { mode: 'force' } })
   assert.equal(settingsResponse.status, 200, JSON.stringify(settingsResponse.json))
 
-  // 一键整理 = scan → gaps → pack → preview（不 apply、不写 packs/ 文件）。
+  // 一键整理 = 复用有效 scan（此处没有则补扫）→ gaps → pack → preview（不 apply、不写 packs/ 文件）。
   const pipeline = await call(ROUTE_PATHS.pipeline, {})
   assert.equal(pipeline.status, 200, JSON.stringify(pipeline.json))
   const pack = pipeline.json.pack

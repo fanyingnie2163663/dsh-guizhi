@@ -369,6 +369,7 @@
 .gz-btn:hover:not(:disabled){border-color:var(--gz-border);background:var(--gz-hover)}
 .gz-btn-primary{border-color:var(--gz-accent);background:var(--gz-accent);color:var(--gz-accent-ink);font-weight:650;box-shadow:none}
 .gz-btn-primary:hover:not(:disabled){border-color:var(--gz-accent);background:var(--gz-accent);filter:brightness(1.04)}
+.gz-btn-primary:disabled{border-color:var(--gz-border-soft);background:var(--gz-hover);color:var(--gz-text-3);opacity:1;filter:none;box-shadow:none;cursor:not-allowed}
 .gz-actions-flush{padding-top:16px;border-top:1px solid var(--gz-border-soft)}
 .gz-saved{font-size:11.5px;line-height:1.65;color:var(--gz-text-2)}
 .gz-map-meta{margin-top:-8px;font-size:12px;color:var(--gz-text-2)}
@@ -400,6 +401,39 @@
 .gz-sources{gap:10px}
 .gz-sources-head strong{font-size:13px}
 .gz-source-preset{border-radius:8px;background:var(--gz-hover)}
+.gz-progress{align-items:stretch;gap:8px}
+.gz-progress-ring,.gz-progress-list{display:none}
+.gz-progress-body{gap:10px}
+.gz-progress-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.gz-progress-percent{flex:0 0 auto;color:var(--gz-accent);font-size:13px;font-weight:680;font-variant-numeric:tabular-nums}
+.gz-progress-track{position:relative;margin-top:2px}
+.gz-progress-track-line{position:absolute;top:15px;right:12.5%;left:12.5%;height:2px;border-radius:2px;background:var(--gz-hover);overflow:hidden}
+.gz-progress-track-fill{display:block;width:0;height:100%;border-radius:inherit;background:var(--gz-accent);transition:width 240ms var(--gz-ease)}
+.gz-progress-stages{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;margin:0;padding:0}
+.gz-progress-stage{display:flex;min-width:0;flex-direction:column;align-items:center;gap:7px;text-align:center}
+.gz-progress-node{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid var(--gz-border);border-radius:50%;background:var(--gz-card-bg);color:var(--gz-text-3);font-size:11px;font-weight:680;line-height:1;transition:border-color 180ms var(--gz-ease),background-color 180ms var(--gz-ease),color 180ms var(--gz-ease)}
+.gz-progress-stage-copy{display:flex;min-width:0;flex-direction:column;gap:1px}
+.gz-progress-stage-label{color:var(--gz-text-2);font-size:12px;font-weight:570;line-height:1.5;white-space:nowrap}
+.gz-progress-stage-state{color:var(--gz-text-3);font-size:10.5px;line-height:1.5}
+.gz-progress-stage[data-state=ok] .gz-progress-node,.gz-progress-stage[data-state=skip] .gz-progress-node{border-color:color-mix(in oklab,var(--gz-ok) 36%,var(--gz-card-bg));background:color-mix(in oklab,var(--gz-ok) 10%,var(--gz-card-bg));color:var(--gz-ok)}
+.gz-progress-stage[data-state=ok] .gz-progress-stage-state,.gz-progress-stage[data-state=skip] .gz-progress-stage-state{color:var(--gz-ok)}
+.gz-progress-stage[data-state=warn] .gz-progress-node{border-color:color-mix(in oklab,var(--gz-warn) 40%,var(--gz-card-bg));background:color-mix(in oklab,var(--gz-warn) 10%,var(--gz-card-bg));color:var(--gz-warn)}
+.gz-progress-stage[data-state=warn] .gz-progress-stage-state{color:var(--gz-warn)}
+.gz-progress-stage[data-state=running] .gz-progress-node{border-color:var(--gz-accent);background:var(--gz-accent-soft);color:var(--gz-accent);box-shadow:0 0 0 4px var(--gz-accent-soft)}
+.gz-progress-stage[data-state=running] .gz-progress-stage-label,.gz-progress-stage[data-state=running] .gz-progress-stage-state{color:var(--gz-accent)}
+.gz-progress-stage[data-state=failed] .gz-progress-node{border-color:var(--gz-danger);background:color-mix(in oklab,var(--gz-danger) 9%,var(--gz-card-bg));color:var(--gz-danger)}
+.gz-progress-stage[data-state=failed] .gz-progress-stage-state{color:var(--gz-danger)}
+.gz-progress-list li[data-state=ok],.gz-progress-list li[data-state=skip]{color:var(--gz-ok)}
+.gz-progress-list li[data-state=warn]{color:var(--gz-warn)}
+.gz-progress-list li[data-state=running]{color:var(--gz-accent)}
+@container gz (max-width:620px){
+  .gz-progress{align-items:center;gap:14px}
+  .gz-progress-ring{display:flex}
+  .gz-progress-track{display:none}
+  .gz-progress-list{display:flex}
+  .gz-progress-body{gap:4px}
+  .gz-progress-percent{display:none}
+}
 .gz-actionbar{position:static;bottom:auto;gap:10px;padding:14px 16px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-bg);box-shadow:0 14px 34px -20px oklch(.2 .03 260 / .45)}
 .gz-actionbar-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--gz-border-soft)}
 .gz-actionbar-heading strong{font-size:13px;font-weight:650;color:var(--gz-text)}
@@ -693,6 +727,7 @@
       '.gz-actionbar-snap{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding-top:8px;border-top:1px dashed var(--gz-border-soft)}',
       '.gz-actionbar-skill{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-top:8px;border-top:1px dashed var(--gz-border-soft)}',
       '.gz-skill-optin{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;line-height:1.5;color:var(--gz-text-2);cursor:pointer;user-select:none}',
+      '.gz-quick-skill-optin{flex:1 1 240px;min-width:0}',
       '.gz-skill-optin input{margin:0;accent-color:var(--gz-accent)}',
       '.gz-snap-label{font-size:10.5px;color:var(--gz-text-3);letter-spacing:.02em;white-space:nowrap}',
       '.gz-result{border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-md);background:var(--gz-card-bg);padding:12px 14px;display:flex;flex-direction:column;gap:10px;animation:gz-fade 150ms var(--gz-ease)}',
@@ -1063,6 +1098,11 @@
       var sourceDraft = sourceHook[0]
       var setSourceDraft = sourceHook[1]
 
+      /** One-dispatch permission: research is the default; installs are opt-in. */
+      var sourceInstallHook = useState(false)
+      var sourceInstallAllowed = sourceInstallHook[0]
+      var setSourceInstallAllowed = sourceInstallHook[1]
+
       var scenariosHook = useState({ selected: [], custom: '', touched: false })
       var scenarioDraft = scenariosHook[0]
       var setScenarioDraft = scenariosHook[1]
@@ -1091,6 +1131,11 @@
       var installSkillHook = useState(false)
       var installSkill = installSkillHook[0]
       var setInstallSkill = installSkillHook[1]
+
+      /** Destructive AI pruning requires a fresh, explicit opt-in per dispatch. */
+      var allowAiDeleteHook = useState(false)
+      var allowAiDelete = allowAiDeleteHook[0]
+      var setAllowAiDelete = allowAiDeleteHook[1]
 
       /** 清单标题：同一标题 + 同一组阶段会生成同一个确定性 pack id（更新同一份）。 */
       var packTitleHook = useState('归置装配清单')
@@ -1313,10 +1358,42 @@
         var savedUrl = sourcesDoc !== null && typeof sourcesDoc.url === 'string' ? sourcesDoc.url : ''
         var configured = draftUrl.trim() !== ''
         var dirty = draftUrl !== savedUrl
+        var dispatch = dispatchView()
+        var sourceScoutRunning = dispatch !== null && dispatch.state === 'running'
+        var sourceScoutSupported = !(data !== null && data !== undefined && data.dispatchSupported === false)
+        var sourceScoutDisabled = busy || sourceScoutRunning || !sourceScoutSupported
+        var sourceScoutHint = !sourceScoutSupported
+          ? '当前宿主不支持后台派单（缺少后台会话服务）。'
+          : sourceInstallAllowed
+            ? '已授权本次安装：仅使用宿主现有安装能力并回读核验；目录源仍不自动保存。'
+            : '可寻找目录、插件或技能；默认只给候选，不自动保存或安装。'
         return h('div', { className: 'gz-sources' },
           h('div', { className: 'gz-sources-head' },
             h('strong', {}, '目录源'),
-            h('span', { className: 'gz-hint' }, '查缺补漏用 · 目录格式见 README「目录源」'),
+            h('span', { className: 'gz-hint' }, '查缺补漏用 · AI 也可从市场或公开仓库寻找插件／技能'),
+          ),
+          h('div', { className: 'gz-actions gz-actions-flush gz-sources-scout' },
+            h('button', {
+              type: 'button',
+              id: 'gz-source-scout',
+              className: 'gz-btn',
+              disabled: sourceScoutDisabled,
+              title: sourceScoutSupported ? '派发独立后台会话，根据缺漏检索目录、插件或技能' : sourceScoutHint,
+              onClick: onDispatchSources,
+            }, '让 AI 查缺补漏'),
+            h('label', { className: 'gz-skill-optin gz-source-install-optin', htmlFor: 'gz-source-install-allowed' },
+              h('input', {
+                id: 'gz-source-install-allowed',
+                type: 'checkbox',
+                checked: sourceInstallAllowed,
+                disabled: sourceScoutDisabled,
+                onChange: function (event) {
+                  setSourceInstallAllowed(event !== null && event !== undefined && event.target !== null && event.target !== undefined && event.target.checked === true)
+                },
+              }),
+              h('span', {}, '允许安装核验通过的候选（本次）'),
+            ),
+            h('span', { className: 'gz-hint' }, sourceScoutHint),
           ),
           h('div', { className: 'gz-sources-presets' },
             h('span', { className: 'gz-hint' }, '推荐源（第三方 · 非官方）：点一下只填入输入框，不自动保存、不主动联网'),
@@ -1432,26 +1509,58 @@
         })
       }
 
-      /** One-click chain with live progress: poll the host pipeline status while the POST runs. */
+      function invalidatePreview() {
+        setPreview(null)
+      }
+
+      /** One-click chain: poll the real status route immediately, one request at a time. */
       function onPipeline() {
         if (action.busy !== '') return
+        setInstallSkill(false)
+        invalidatePreview()
         setAction({ busy: '一键整理', message: '', error: '', warnings: [] })
-        setPipeline({ status: 'running', percent: 0, step: { id: 'scan', label: '扫描本机' }, steps: [] })
-        var pollTimer = setInterval(function () {
-          apiRequest('pipelineStatus').then(function (progress) {
-            if (progress !== null && typeof progress === 'object' && typeof progress.status === 'string' && progress.status !== 'idle') setPipeline(progress)
-          }, function () {})
-        }, 350)
-        apiRequest('pipeline', { method: 'POST', body: {} }).then(function (payload) {
-          clearInterval(pollTimer)
+        setPipeline({ status: 'running', percent: 0, step: { id: 'scan', label: '检查扫描结果' }, steps: [] })
+        var pollTimer = null
+        var pollStopped = false
+        function stopPipelinePolling() {
+          pollStopped = true
+          if (pollTimer !== null) clearTimeout(pollTimer)
+          pollTimer = null
+        }
+        function pollPipelineProgress() {
+          if (pollStopped) return
+          pollTimer = null
+          apiRequest('pipeline/status').then(function (progress) {
+            // A previous run may still have status=done/failed before this POST
+            // initializes its progress. Only running updates belong in the ring;
+            // this run's own completion is committed by the POST handlers below.
+            if (!pollStopped && progress !== null && typeof progress === 'object' && progress.status === 'running') setPipeline(progress)
+          }, function () {
+            // A transient status failure must not fail the actual pipeline POST.
+          }).then(function () {
+            // Schedule only after the previous request settles: no overlapping
+            // polls and no late response overwriting a newer pipeline state.
+            if (!pollStopped) pollTimer = setTimeout(pollPipelineProgress, 150)
+          })
+        }
+        var pipelineRequest = apiRequest('pipeline', { method: 'POST', body: {} })
+        pollPipelineProgress()
+        pipelineRequest.then(function (payload) {
+          stopPipelinePolling()
           var pipelineWarnings = payload !== null && typeof payload === 'object' && Array.isArray(payload.warnings) ? payload.warnings : []
           if (payload !== null && typeof payload === 'object' && typeof payload.snapshotId === 'string' && payload.snapshotId !== '') setSnapshotId(payload.snapshotId)
+          if (payload !== null && typeof payload === 'object' && payload.preview !== null && typeof payload.preview === 'object' && Array.isArray(payload.preview.items)) {
+            setPreview(payload.preview)
+          }
+          if (payload !== null && typeof payload === 'object' && payload.pack !== null && typeof payload.pack === 'object' && typeof payload.pack.id === 'string' && payload.pack.id !== '') {
+            setRecentPackId(payload.pack.id)
+          }
           setPipeline({ status: 'done', percent: 100, step: null, steps: Array.isArray(payload.steps) ? payload.steps : [] })
           setResult({ kind: 'pipeline', payload: payload })
           setAction({ busy: '', message: '一键整理完成（已到预览，未写入文件）', error: '', warnings: pipelineWarnings })
           loadState()
         }, function (error) {
-          clearInterval(pollTimer)
+          stopPipelinePolling()
           var payload = error !== null && error !== undefined ? error.payload : null
           var warnings = payload !== null && typeof payload === 'object' && Array.isArray(payload.warnings) ? payload.warnings : []
           var details = payload !== null && typeof payload === 'object' && Array.isArray(payload.errors) && payload.errors.length > 0 ? '（' + payload.errors.join('；') + '）' : ''
@@ -1464,6 +1573,7 @@
         runAction('查缺补漏', function () {
           return apiRequest('gaps', { method: 'POST', body: {} })
         }, function (payload) {
+          invalidatePreview()
           setResult({ kind: 'gaps', payload: payload })
         })
       }
@@ -1514,6 +1624,7 @@
         runAction('生成装配清单', function () {
           return apiRequest('pack', { method: 'POST', body: { stageIds: stageIds, capabilityIds: capabilityIds, title: title } })
         }, function (payload) {
+          invalidatePreview()
           var generatedPack =
             payload !== null && typeof payload === 'object' && payload.pack !== null && typeof payload.pack === 'object' ? payload.pack : null
           // 新增/更新是服务端的事实（runPack 在写盘前判定），不再拿 ≤3s / ≤10 条的
@@ -1550,6 +1661,7 @@
             setSnapshotId(payload.snapshotId)
           }
           setResult({ kind: 'apply', payload: payload, installSkill: installSkill === true })
+          setInstallSkill(false)
           setPreview(null)
         })
       }
@@ -1567,6 +1679,7 @@
         runAction('回滚', function () {
           return apiRequest('rollback', { method: 'POST', body: { snapshotId: id } })
         }, function (payload) {
+          invalidatePreview()
           setResult({ kind: 'rollback', payload: payload })
         })
       }
@@ -1668,12 +1781,17 @@
         var started = dispatch !== null ? dispatchClock(dispatch.startedAt) : ''
         var finished = dispatch !== null ? dispatchClock(dispatch.finishedAt) : ''
         var error = dispatch !== null && typeof dispatch.error === 'string' && dispatch.error !== '' ? '：' + dispatch.error : ''
-        if (state === 'running') return '后台执行中…' + (started === '' ? '' : '（开始于 ' + started + '）')
-        if (state === 'done') return '已完成' + (finished === '' ? '' : '（' + finished + '）')
-        if (state === 'timeout') return '后台执行超时' + error
-        if (state === 'lost') return '后台会话已丢失' + error
-        if (state === 'failed') return '派单失败' + error
-        return '状态未知' + error
+        var prefix = dispatch !== null && dispatch.kind === 'sources'
+          ? 'AI 查缺补漏 · '
+          : dispatch !== null && dispatch.kind === 'prune'
+            ? 'AI 一键精简 · '
+            : ''
+        if (state === 'running') return prefix + '后台执行中…' + (started === '' ? '' : '（开始于 ' + started + '）')
+        if (state === 'done') return prefix + '已完成' + (finished === '' ? '' : '（' + finished + '）')
+        if (state === 'timeout') return prefix + '后台执行超时' + error
+        if (state === 'lost') return prefix + '后台会话已丢失' + error
+        if (state === 'failed') return prefix + '派单失败' + error
+        return prefix + '状态未知' + error
       }
 
       function onDispatch() {
@@ -1685,6 +1803,39 @@
           return apiRequest('dispatch', { method: 'POST', body: { kind: 'map' } })
         }, function (payload) {
           setResult({ kind: 'dispatch', payload: payload })
+        })
+      }
+
+      /** Panel-only gap scouting: install permission applies to this dispatch only. */
+      function onDispatchSources() {
+        if (data !== null && data !== undefined && data.dispatchSupported === false) {
+          setAction({ busy: '', message: '', error: '当前宿主不支持后台派单（缺少后台会话服务）。', warnings: [] })
+          return
+        }
+        var allowInstall = sourceInstallAllowed === true
+        runAction('AI 查缺补漏派单', function () {
+          return apiRequest('dispatch', { method: 'POST', body: { kind: 'sources', allowInstall: allowInstall } })
+        }, function (payload) {
+          setResult({ kind: 'dispatchSources', payload: payload, allowInstall: allowInstall })
+          setSourceInstallAllowed(false)
+        })
+      }
+
+      /** Panel-only pruning: destructive work requires an explicit per-run opt-in. */
+      function onDispatchPrune() {
+        if (data !== null && data !== undefined && data.dispatchSupported === false) {
+          setAction({ busy: '', message: '', error: '当前宿主不支持后台派单（缺少后台会话服务）。', warnings: [] })
+          return
+        }
+        if (!allowAiDelete) {
+          setAction({ busy: '', message: '', error: '先勾选「允许 AI 删除（本次）」，再使用一键精简。', warnings: [] })
+          return
+        }
+        runAction('AI 一键精简派单', function () {
+          return apiRequest('dispatch', { method: 'POST', body: { kind: 'prune', allowDelete: true } })
+        }, function (payload) {
+          setResult({ kind: 'dispatchPrune', payload: payload })
+          setAllowAiDelete(false)
         })
       }
 
@@ -1726,7 +1877,7 @@
         }
       }
 
-      /** Circular progress ring + current work item + per-step list for 一键整理. */
+      /** Responsive four-stage tracker + compact circular fallback for 一键整理. */
       function renderPipelineProgress() {
         if (pipeline === null || typeof pipeline !== 'object' || pipeline.status === 'idle') return null
         var percent = typeof pipeline.percent === 'number' && isFinite(pipeline.percent) ? Math.max(0, Math.min(100, Math.round(pipeline.percent))) : 0
@@ -1737,23 +1888,58 @@
         var current = pipeline.step !== null && typeof pipeline.step === 'object' ? pipeline.step : null
         var currentLabel = state === 'done' ? '全部完成' : state === 'failed' ? '执行失败' : current !== null && typeof current.label === 'string' ? current.label : '准备中'
         var stepList = Array.isArray(pipeline.steps) ? pipeline.steps : []
+        var stageDefs = [
+          { id: 'scan', label: '检查扫描' },
+          { id: 'gaps', label: '查缺补漏' },
+          { id: 'pack', label: '生成清单' },
+          { id: 'preview', label: '预览变更' },
+        ]
         var body = [
-          h('strong', { className: 'gz-progress-title' }, state === 'done' ? '一键整理完成' : state === 'failed' ? '一键整理失败' : '正在' + currentLabel),
+          h('div', { className: 'gz-progress-head' },
+            h('strong', { className: 'gz-progress-title' }, state === 'done' ? '一键整理完成' : state === 'failed' ? '一键整理失败' : '正在' + currentLabel),
+            h('span', { className: 'gz-progress-percent' }, String(percent) + '%'),
+          ),
         ]
         if (state === 'running') {
           body.push(h('p', { className: 'gz-progress-step' }, '当前：' + currentLabel + (current !== null && typeof current.detail === 'string' && current.detail !== '' ? ' · ' + current.detail : '')))
         } else if (state === 'failed' && typeof pipeline.error === 'string') {
           body.push(h('p', { className: 'gz-progress-step gz-status-error' }, pipeline.error))
         }
+        body.push(h('div', { className: 'gz-progress-track' },
+          h('div', { className: 'gz-progress-track-line', 'aria-hidden': 'true' },
+            h('span', { className: 'gz-progress-track-fill', style: { width: String(percent) + '%' } }),
+          ),
+          h('ol', { className: 'gz-progress-stages', 'aria-label': '整理阶段' }, stageDefs.map(function (definition, stageIndex) {
+            var step = null
+            for (var stepIndex = 0; stepIndex < stepList.length; stepIndex += 1) {
+              if (stepList[stepIndex] !== null && typeof stepList[stepIndex] === 'object' && stepList[stepIndex].id === definition.id) {
+                step = stepList[stepIndex]
+                break
+              }
+            }
+            var itemState = step !== null && typeof step.status === 'string' && ['ok', 'warn', 'skip', 'running'].indexOf(step.status) >= 0 ? step.status : 'pending'
+            if (state === 'done' && (itemState === 'pending' || itemState === 'running')) itemState = 'ok'
+            if (state === 'failed' && itemState === 'running') itemState = 'failed'
+            var statusLabel = itemState === 'ok' ? '已完成' : itemState === 'skip' ? '已复用' : itemState === 'warn' ? '有提醒' : itemState === 'running' ? '进行中' : itemState === 'failed' ? '已中断' : '待处理'
+            var mark = itemState === 'ok' || itemState === 'skip' ? '✓' : itemState === 'warn' || itemState === 'failed' ? '!' : itemState === 'running' ? '…' : String(stageIndex + 1)
+            return h('li', { key: 'pipeline-stage-' + definition.id, className: 'gz-progress-stage', 'data-step': definition.id, 'data-state': itemState },
+              h('span', { className: 'gz-progress-node', 'aria-hidden': 'true' }, mark),
+              h('span', { className: 'gz-progress-stage-copy' },
+                h('span', { className: 'gz-progress-stage-label' }, definition.label),
+                h('span', { className: 'gz-progress-stage-state' }, statusLabel),
+              ),
+            )
+          })),
+        ))
         if (stepList.length > 0) {
           body.push(h('ul', { className: 'gz-progress-list' }, stepList.map(function (step, stepIndex) {
             var itemState = step !== null && typeof step === 'object' && typeof step.status === 'string' ? step.status : 'running'
             var label = step !== null && typeof step === 'object' && typeof step.label === 'string' ? step.label : ''
-            var mark = itemState === 'ok' ? '✓ ' : itemState === 'warn' ? '! ' : itemState === 'skip' ? '– ' : '… '
-            return h('li', { key: 'pipeline-progress-' + stepIndex, 'data-state': itemState }, mark + label)
+            var mark = itemState === 'ok' || itemState === 'skip' ? '✓ ' : itemState === 'warn' ? '! ' : '… '
+            return h('li', { key: 'pipeline-progress-' + stepIndex, 'data-state': itemState }, mark + label + (itemState === 'skip' ? '（已复用）' : ''))
           })))
         }
-        return h('div', { className: 'gz-progress', role: 'status', 'aria-live': 'polite', 'aria-label': '一键整理进度 ' + String(percent) + '%' },
+        return h('div', { className: 'gz-progress', role: 'status', 'aria-live': 'polite', 'aria-label': '一键整理进度 ' + String(percent) + '%', 'data-state': state },
           h('div', { className: 'gz-progress-ring' },
             h('svg', { viewBox: '0 0 72 72', width: 72, height: 72, 'aria-hidden': 'true' },
               h('circle', { className: 'gz-ring-track', cx: 36, cy: 36, r: radius, fill: 'none', strokeWidth: 6 }),
@@ -2368,7 +2554,7 @@
           if (payload.stale === true) {
             gapChildren.push(h('p', { className: 'gz-status-warn' }, '目录刷新失败，当前使用过期缓存的结果'))
           }
-          return resultCard(payload.error ? 'warn' : 'info', '查缺补漏：' + String(gapItems.length) + ' 条安装提案', gapChildren)
+          return resultCard(payload.error ? 'warn' : 'info', '查缺补漏：' + String(gapItems.length) + ' 条提案', gapChildren)
         }
         if (result.kind === 'pack') {
           var pack = payload.pack !== null && typeof payload.pack === 'object' ? payload.pack : {}
@@ -2470,6 +2656,24 @@
             draftChildren.push(h('p', { className: 'gz-hint' }, '这是按装配清单生成的父→子软约束派单：只使用上述工具 / 技能；它不删工具 schema、不改变 worker 实际可见工具，也不承诺 token 成本下降；面板不会代发。'))
           }
           return resultCard('info', '派单草稿（面板不会代发）', draftChildren)
+        }
+        if (result.kind === 'dispatchSources') {
+          var sourceDispatch = payload.dispatch !== null && typeof payload.dispatch === 'object' ? payload.dispatch : {}
+          var sourceStarted = typeof sourceDispatch.startedAt === 'string' ? dispatchClock(sourceDispatch.startedAt) : ''
+          return resultCard('info', 'AI 查缺补漏已派单', [
+            h('p', { className: 'gz-result-meta' }, '后台会话：' + String(sourceDispatch.sessionId || '') + (sourceStarted === '' ? '' : '；开始于 ' + sourceStarted)),
+            h('p', { className: 'gz-hint' }, result.allowInstall === true
+              ? '这里只确认已派单，不代表已找到或安装。本次已允许 AI 使用宿主现有安装能力；后台结束后点「查看后台会话」，核对实际访问、安装与回读结果。目录源仍不会自动保存。'
+              : '这里只确认已派单，不代表搜索已完成。后台结束后点「查看后台会话」查看目录、插件或技能候选；本次只读，不自动保存、安装或修改配置。'),
+          ])
+        }
+        if (result.kind === 'dispatchPrune') {
+          var pruneDispatch = payload.dispatch !== null && typeof payload.dispatch === 'object' ? payload.dispatch : {}
+          var pruneStarted = typeof pruneDispatch.startedAt === 'string' ? dispatchClock(pruneDispatch.startedAt) : ''
+          return resultCard('info', 'AI 一键精简已派单', [
+            h('p', { className: 'gz-result-meta' }, '后台会话：' + String(pruneDispatch.sessionId || '') + (pruneStarted === '' ? '' : '；开始于 ' + pruneStarted)),
+            h('p', { className: 'gz-hint' }, '这里只确认已派单，不代表已经删除。本次已允许 AI 使用宿主现有卸载／删除能力；后台结束后点「查看后台会话」，核对保留、删除、跳过与回读结果。'),
+          ])
         }
         if (result.kind === 'dispatch') {
           var dispatchPayload = payload.dispatch !== null && typeof payload.dispatch === 'object' ? payload.dispatch : {}
@@ -2830,6 +3034,7 @@
         setBriefCopy({ busyId: '', message: '', error: '' })
         apiRequest('pack-delete', { method: 'POST', body: { packId: packId } })
           .then(function (payload) {
+            invalidatePreview()
             var deleteSnapshot = payload !== null && typeof payload === 'object' && typeof payload.snapshotId === 'string' && payload.snapshotId !== '' ? payload.snapshotId : '未知'
             var deleteWarnings = payload !== null && typeof payload === 'object' && Array.isArray(payload.warnings) ? payload.warnings : []
             var exportedDeleted = payload !== null && typeof payload === 'object' && payload.exportedFileDeleted === true
@@ -2847,6 +3052,85 @@
             setDeleteArm({ id: '', busy: false })
             setBriefCopy({ busyId: '', message: '', error: '删除清单失败：' + errorText(error) })
           })
+      }
+
+      function renderQuickPipeline(hasMap) {
+        var busy = action.busy !== ''
+        var hasPreview = preview !== null && typeof preview === 'object' && Array.isArray(preview.items)
+        var showApply = result !== null && typeof result === 'object' && result.kind === 'pipeline' && hasPreview
+        var previewCount = showApply ? preview.items.length : 0
+        var dispatch = dispatchView()
+        var pruneRunning = dispatch !== null && dispatch.state === 'running'
+        var pruneSupported = !(data !== null && data !== undefined && data.dispatchSupported === false)
+        var pruneControlsDisabled = busy || pruneRunning || !pruneSupported
+        var hint = '复用已有扫描（没有才重新扫描）、查缺补漏、生成清单并预览；整理只到预览，不会替你写入或安装技能。'
+        if (!hasMap) hint = '先让 Agent 后台拆解并保存工作流，再从这里一键整理。'
+        else if (showApply) hint = '本次预览 ' + String(previewCount) + ' 条。勾选「应用时安装工作流技能」后才能一键应用：会导出清单并安装技能（可回滚）。只需导出清单时，请用下方普通「应用」。'
+        return h('div', { className: 'gz-actionbar gz-quick-pipeline', id: 'gz-quick-pipeline', role: 'group', 'aria-label': '快速整理' },
+          h('div', { className: 'gz-actionbar-heading' },
+            h('strong', {}, '快速整理'),
+            h('span', {}, '整理只到预览；AI 精简需单独授权删除'),
+          ),
+          h('div', { className: 'gz-actionbar-main' },
+            h('button', {
+              type: 'button',
+              id: 'gz-quick-pipeline-run',
+              className: showApply ? 'gz-btn' : 'gz-btn gz-btn-primary',
+              disabled: busy || !hasMap,
+              onClick: onPipeline,
+            }, action.busy === '一键整理' ? '整理中…' : '一键整理'),
+            showApply
+              ? h('label', { className: 'gz-skill-optin gz-quick-skill-optin', htmlFor: 'gz-quick-install-skill' },
+                  h('input', {
+                    id: 'gz-quick-install-skill',
+                    type: 'checkbox',
+                    checked: installSkill,
+                    disabled: busy,
+                    onChange: onInstallSkillChange,
+                  }),
+                  h('span', {}, '应用时安装工作流技能'),
+                )
+              : null,
+            showApply
+              ? h('button', {
+                  type: 'button',
+                  id: 'gz-quick-pipeline-apply',
+                  className: 'gz-btn gz-btn-primary',
+                  disabled: busy || !installSkill,
+                  title: installSkill ? '导出本次清单并安装工作流技能（可回滚）' : '先勾选「应用时安装工作流技能」',
+                  onClick: onApply,
+                }, action.busy === '应用' ? '应用中…' : '一键应用')
+              : null,
+            h('label', { className: 'gz-skill-optin gz-quick-prune-optin', htmlFor: 'gz-quick-prune-allow-delete' },
+              h('input', {
+                id: 'gz-quick-prune-allow-delete',
+                type: 'checkbox',
+                checked: allowAiDelete,
+                disabled: pruneControlsDisabled,
+                onChange: function (event) {
+                  setAllowAiDelete(event !== null && event !== undefined && event.target !== null && event.target !== undefined && event.target.checked === true)
+                },
+              }),
+              h('span', {}, '允许 AI 删除（本次）'),
+            ),
+            h('button', {
+              type: 'button',
+              id: 'gz-quick-prune',
+              className: 'gz-btn gz-btn-danger',
+              disabled: pruneControlsDisabled || !allowAiDelete,
+              title: !pruneSupported
+                ? '当前宿主不支持后台派单（缺少后台会话服务）'
+                : allowAiDelete
+                  ? '授权本次后台 AI 判断并使用宿主现有卸载／删除能力'
+                  : '先勾选「允许 AI 删除（本次）」',
+              onClick: onDispatchPrune,
+            }, action.busy === 'AI 一键精简派单' ? '派单中…' : '一键精简'),
+          ),
+          h('p', { className: 'gz-hint' }, allowAiDelete
+            ? '已授权本次删除：AI 仍须核对真实用量与依赖；未知或不确定时保留，完成后回读核验。'
+            : '一键精简默认禁用；只有勾选「允许 AI 删除（本次）」才可派单。'),
+          h('p', { className: 'gz-hint' }, hint),
+        )
       }
 
       function renderMapActions() {
@@ -2868,11 +3152,10 @@
             h('span', {}, '先预览，确认后再应用 · 写入前自动创建快照'),
           ),
           h('div', { className: 'gz-actionbar-main' },
-            h('button', { type: 'button', className: 'gz-btn gz-btn-primary', disabled: busy, onClick: onPipeline }, '一键整理'),
             h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onGaps }, '查缺补漏'),
             h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onPack }, '生成装配清单'),
             h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onPreview }, '预览变更'),
-            h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onApply }, '应用'),
+            h('button', { type: 'button', className: 'gz-btn', disabled: busy || preview === null || typeof preview !== 'object' || !Array.isArray(preview.items), onClick: onApply }, '应用'),
             h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onDraft }, '生成派单草稿'),
             h('button', {
               type: 'button',
@@ -3083,10 +3366,11 @@
         return h('section', panelProps('map'),
           h('div', { className: 'gz-section' },
             renderSectionHead('工作流', String(stages.length) + ' 个阶段', '按阶段查看能力点，先处理缺口与冗余，再生成可交接的装配清单。'),
+            renderQuickPipeline(stages.length > 0),
+            renderPipelineProgress(),
             h('p', { className: 'gz-map-meta' }, meta),
             body,
             renderSources(),
-            renderPipelineProgress(),
             renderDispatchStatus(),
             renderResult(),
             renderMapActions(),

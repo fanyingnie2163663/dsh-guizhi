@@ -7,7 +7,7 @@
 <p align="center"><b>看清你装了什么，按你的工作流归置成可交接的装配清单与软派单载荷。</b></p>
 
 <p align="center">
-  <a href="https://github.com/fanyingnie2163663/dsh-guizhi/actions"><img src="https://img.shields.io/badge/tests-624%20passing-2ea44f" alt="tests"></a>
+  <a href="https://github.com/fanyingnie2163663/dsh-guizhi/actions"><img src="https://img.shields.io/badge/tests-649%20passing-2ea44f" alt="tests"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A524.9-339933" alt="node">
   <img src="https://img.shields.io/badge/DSH-%E2%89%A50.2.2-4d6bfe" alt="dsh">
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="license">
@@ -33,7 +33,7 @@
 
 ## 参与与支持
 
-- **欢迎 PR**：bug 修复、文档修正、新的场景与公共目录源，以及 [状态与已知限制](#状态与已知限制) 里 v1.1 backlog 的任何一项都欢迎。较大的改动建议先开 issue 对一下方向；提交前跑一遍 `node --test test/*.test.js`（624 个测试），保持全绿。
+- **欢迎 PR**：bug 修复、文档修正、新的场景与公共目录源，以及 [状态与已知限制](#状态与已知限制) 里 v1.1 backlog 的任何一项都欢迎。较大的改动建议先开 issue 对一下方向；提交前跑一遍 `node --test test/*.test.js`（649 个测试），保持全绿。
 - **点个 Star**：如果归置帮你理清了插件、工具和技能，欢迎给 [fanyingnie2163663/dsh-guizhi](https://github.com/fanyingnie2163663/dsh-guizhi) 点个 ⭐。对这类小工具来说，star 是「继续维护」最直接的信号，也能让更多需要它的人发现它。
 - **反馈问题**：用 [GitHub Issues](https://github.com/fanyingnie2163663/dsh-guizhi/issues) 提，附上 DSH 版本、`node -v`、复现步骤和截图更好；真机验收清单见 [`docs/DEMO.md`](docs/DEMO.md) §4。
 
@@ -64,7 +64,7 @@
 
 > **第四屏「清单」（2026-11-28 新增）**：列出装配清单的标题 / id / 阶段数 / 工具数 / 技能数 / JSON 体积 / 使用次数 / 最近使用，按创建时间倒序最多 10 条；空清单打「空清单」徽标，空态提示去工作流页生成。**使用次数 = 应用 + 草稿 + 派发**（tooltip 展开生成 / 预览 / 应用 / 草稿 / 派发五项明细），**只统计归置内触达**（生成 / 预览 / 应用 / 草稿 / 派发五个计数点），原生子代理 / 技能调用等归置外使用不可见；服务端没返回的字段显示「未知」，不写 0。**体积 = 清单 JSON 的字节数，不是上下文成本**；本页不统计 token 收益，也不承诺节省 token；清单行可「复制执行简报」（只读，≤3000 码点）。
 >
-> **派单档位（关闭 / 强制）**：清单页顶部的「派单模式」分段控件，默认 **关闭**；人从面板或 `POST /api/guizhi/settings` 修改（非乐观更新，保存失败保留原显示）。档位只做两档，**强制只对归置自己的 `/draft` 与 `/dispatch` 两个入口生效**：`stow_draft` 必须解析到一份装配清单（`packId` 可省略、取最近一份，没有清单返回 400 `PACK_REQUIRED`，不再生成扫描草稿）；`stow_dispatch` 只接受 `kind: 'pack'`（`kind: 'map'` 返回 400 `FORCE_REQUIRES_PACK`，面板的 map 拆解按钮同时禁用）；`stow_status` 在强制档额外返回 `delegateMode` / `latestPack` / `nextAction`。**原生 subagent 与其他插件不受影响；关闭档下旧行为不变，关闭也不影响清单的生成与展示。**
+> **派单档位（关闭 / 强制）**：清单页顶部的「派单模式」分段控件，默认 **关闭**；人从面板或 `POST /api/guizhi/settings` 修改（非乐观更新，保存失败保留原显示）。档位只做两档，**强制只约束归置自己的 `/draft` 与 `/dispatch` 的 map/pack 派发**：`stow_draft` 必须解析到一份装配清单（`packId` 可省略、取最近一份，没有清单返回 400 `PACK_REQUIRED`，不再生成扫描草稿）；`stow_dispatch` 在强制档只接受 `kind: 'pack'`（`kind: 'map'` 返回 400 `FORCE_REQUIRES_PACK`，面板的 map 拆解按钮同时禁用）；`stow_status` 在强制档额外返回 `delegateMode` / `latestPack` / `nextAction`。**面板专用 `/dispatch` 另有 `sources` / `prune` 两个独立后台分支，两档都可用**：`sources` 默认只读寻找目录、插件或技能候选，只有本次显式 `allowInstall: true` 才授权后台 agent 使用宿主现有安装能力；`prune` 必须带本次 `allowDelete: true`，才允许后台 agent 在宿主现有删除能力内精简。两者都不增加清单用量、不调用 restrict；目录源仍不自动保存，派单也不等于安装或删除完成。`stow_dispatch` 工具 schema 仍只暴露 map/pack，不暴露这两个分支及授权参数。**原生 subagent 与其他插件不受影响；关闭档下旧行为不变，关闭也不影响清单的生成与展示。**
 
 > **查看分项与删除（T13/T14）**：清单行的「查看分项」调 `POST /api/guizhi/brief`（只读）在行内展开阶段→能力点→工具 / 技能 / 步骤 / 验收，服务端按码点硬截断（文本末尾带截断说明，面板显示「文本已截断」徽标），再次点击「收起分项」且不重复请求。「删除」需要二次确认（确认删除 / 取消）：`POST /api/guizhi/pack-delete` body `{ packId }`，**先建快照（tag=`delete-pack`）**，再删 `packs.json` 里的清单、同 id 提案、`packUsage.json` 用量与导出的 `packs/<id>.json`；**已安装的 `$DSH_HOME/skills/stow-<id>/SKILL.md` 保留**（需要时用快照回滚）。未知 / 非法 packId 返回 400 `PACK_ID_INVALID` / `PACK_NOT_FOUND`；用量或导出文件删除失败只追加 warning，状态删除仍生效。
 
@@ -178,7 +178,7 @@ dsh plugin --profile <profile> add @fanyingnie/dsh-guizhi
 15. **清单**页点「查看分项」：对某份清单调 `POST /api/guizhi/brief`（只读）在行内展开**结构化分项卡片**：阶段 → 能力点（状态徽标 + 工具 / 技能 chips）、建议工具 / 技能、执行步骤与验收清单；不是一整段纯文本。服务端按码点硬截断（文本末尾带截断说明，面板显示「文本已截断」徽标），再次点击「收起分项」，只读、不重复请求、不改变任何状态。
 16. **清单**页点「删除」（破坏性，可回滚）：点「删除」后出现「确认删除 / 取消」，取消不做任何事；确认后调 `POST /api/guizhi/pack-delete`（body `{ packId }`）。服务端**先建快照（tag=`delete-pack`）**，再删 `packs.json` 里的清单、同 id 提案、`packUsage.json` 用量与导出的 `packs/<id>.json`，返回 `{ deleted, packId, snapshotId, proposalsRemoved, usageRemoved, exportedFileDeleted }`（+`warnings`）；**已安装的 `SKILL.md` 保留**，可用快照回滚。缺 / 非法 `packId` 400 `PACK_ID_INVALID`，未知清单 400 `PACK_NOT_FOUND`，`packs` / 提案不可用 400 `PACKS_INVALID` / `PROPOSALS_INVALID`；用量或导出文件删除失败只追加 warning。
 
-> **「一键整理」只到预览**：自动扫描 → 查缺补漏 → 生成装配清单（全部阶段）→ 预览；它**不会替用户应用**：不写 `packs/` 文件、也不安装技能，确认后仍需自己点「应用」（应用时默认只导出装配清单 JSON；技能安装是高级（可选）草稿）。空清单同样会告警。
+> **「一键整理」只到预览**：工作流页顶部的「快速整理」先检查已有扫描：通过 schema 校验就直接复用，不重复读取宿主清单或会话日志；没有、不可读或格式无效时才重新扫描（需刷新时仍可单独点「重新扫描」）。随后查缺补漏 → 生成装配清单（全部阶段）→ 预览；它**不会替用户应用**：不写 `packs/` 文件、也不安装技能。顶部与高级区的「应用时安装工作流技能」共用同一状态，**默认未勾选**；整理成功后出现的一键应用在未勾选时禁用，勾选后才可点击，并会**导出本次清单 + 安装非空工作流技能**（先快照、可回滚）。只需导出清单时，仍可用下方普通「应用」，它不受勾选禁用。一键整理、快捷应用与普通应用成功后都会把两处勾选复位为未勾选。没有工作流时「一键整理」禁用，下方仍保留完整高级操作区。空清单同样会告警。进度通过 `GET /api/guizhi/pipeline/status` 立即开始、逐次串行轮询真实阶段状态；空间充足时显示「检查扫描 → 查缺补漏 → 生成清单 → 预览变更」横向步骤条，复用扫描显示「已复用」，空间不足时回退为圆环与紧凑步骤列表。填充动画只跟随真实百分比，并尊重系统的减少动画设置。
 >
 > **v1 的装配清单产物是「JSON 声明 + 可选工作流技能」**：应用默认只导出 `packs/<id>.json`；技能安装是**高级（可选）草稿**（默认不装，勾选后才写 `$DSH_HOME/skills/stow-<id>/SKILL.md`，可回滚；默认 `disable-model-invocation: true`，不会被模型自动加载）；不安装插件、不改 profile、也不改变工具可见性；「派单草稿」同样只是文本建议。S3 新增实验性 worker 派发：把清单工具名作为 allowlist 调一次 `restrict` 并回传工具面诊断（`toolFace.report.visible` / `leaked`），真机实测 restrict 未改变 worker 可见工具（67/67），不承诺隔离 / 严格 N / token 成本下降。
 >
@@ -315,7 +315,7 @@ $DSH_HOME/skills/stow-<id>/SKILL.md   # 高级（可选）勾选安装技能时 
 ```bash
 pnpm install                    # 仅 yaml 运行时依赖
 npm run dev                     # 静态预览（示例数据）：无依赖静态服务器，默认 http://127.0.0.1:7100/
-node --test test/*.test.js      # 624 个测试
+node --test test/*.test.js      # 649 个测试
 node --check client.js lib/*.js # 语法检查（无构建步骤）
 ```
 
@@ -330,7 +330,7 @@ test/          node:test：单元 + 路由 + HTTP 适配 + e2e
 
 ## 状态与已知限制
 
-- **2026-11-30 视觉刷新（未发布，在 `v1` 分支工作区）**：四屏面板按「安静工作台」方向重做视觉与信息层级（详见 [四屏面板](#四屏面板)），并新增整理页工具搜索与空态、页签键盘导航、场景卡、清单元数据分栏；新增 [`docs/ui-preview.html`](docs/ui-preview.html) 静态预览与 [`scripts/dev.cjs`](scripts/dev.cjs)（`npm run dev`）；文本换行统一为 LF 并新增 `.gitattributes`。`npm test` 624/624 通过；**真实 DSH 宿主验收仍为 not-run**（需重载插件后按 [`docs/DEMO.md`](docs/DEMO.md) §4 复测），本 README 不宣称其已通过。
+- **2026-11-30 视觉刷新与一键整理修复（未发布，`v1` 分支）**：四屏面板按「安静工作台」方向重做视觉与信息层级（详见 [四屏面板](#四屏面板)），并新增整理页工具搜索与空态、页签键盘导航、场景卡、清单元数据分栏；新增 [`docs/ui-preview.html`](docs/ui-preview.html) 静态预览与 [`scripts/dev.cjs`](scripts/dev.cjs)（`npm run dev`）；文本换行统一为 LF 并新增 `.gitattributes`。一键整理已修正进度状态地址并复用有效扫描，避免 0% 直接跳 100% 与重复采集；进度展示新增宽屏四阶段横向步骤条与窄屏圆环回退，复用扫描显示「已复用」，动画只跟随真实百分比并支持减少动画设置。一键应用的技能安装勾选、AI 查缺补漏（含单次安装授权）与一键精简（显式删除授权）已闭合；当前分支 **649/649 测试通过**。本轮另修复 `dispatch.json` 终态不回写与禁用主按钮的视觉误导（自动化证据，真机 not-run）。静态预览实测了两处技能勾选同步、重新整理与应用后的复位、目录源只读／授权示例反馈、精简授权复位，以及 420px / 264px 无横向溢出；这些只是静态示例证据，**最新功能与视觉的真实 DSH 宿主验收仍为 not-run**（需重载插件后按 [`docs/DEMO.md`](docs/DEMO.md) §4 复测），本 README 不宣称其已通过。
 - **v0.3.1 已发布（2026-11-29）**：624/624 测试通过（含 S2「技能安装 opt-in」「按 pack 生成派单草稿」、S3 实验性「worker 派发 + 工具面诊断」、S4 第四屏「清单」、派单档位「关闭 / 强制」、`packUsage` 使用计数与 `stow_dispatch.task`，T8–T11 的 `stow_brief` 只读执行简报、清单行「复制执行简报」与技能安装降级为「高级（可选）」草稿，以及 T13/T14 的装配清单**生成范围分项裁剪**（`capabilityIds`）、第 12 个工具 `stow_pack_delete`（可回滚删除）、清单行「查看分项」与「删除」二次确认；S1–S4 / T8–T16 改动随 `v0.3.0` 提交，发布前审查与 0.3.1 补齐随 `v0.3.1` 提交（`v1` 合并到 `main`，tag `v0.3.0` / `v0.3.1`）；npm `0.3.1` 为 0.x 早期版本）。
 - **2026-11-28 外部代码审查（GitHub 6 仓库）**：dsh-guizhi 报告 1×P1 + 4×P2 + 6×P3（审查快照为 commit a77934f / v0.2.0，未含本轮 S4 改动）。**已修**：P1 面板写路由 CSRF / 围栏回退（`lib/http.js`：同源 + JSON Content-Type + 围栏拒绝终局）、P3 `stow_status.usageUnknown` 零工具口径、P3 路由数量注释；测试 560→618（含审查修复、T8–T11 与 T13–T15；当前 **624/624**）。**待排期**：P2（catalog 拉取边界 / 总超时 / 重定向、preview 指纹不覆盖导出内容、dispatch 终态仍轮询读会话、回滚台账 realpath）、P3 原子写重复实现等。
 - **2026-11-29 发布前代码审查（Brooks-Lint，PR Review）**：对 0.3.0 工作区改动（18 改 + 5 新，约 4 千行）做服务端 / 前端 / 测试文档三路审查。**已修**：①`capabilityIds` 全选与省略在「零能力点阶段」上不等价（会静默丢阶段级工具 / 技能并改变 pack id，导致同标题再生成变成新增而非 upsert）；②`pack-delete` 快照之后写状态失败不返回 `snapshotId`（半删状态无法回滚）；③`stow_dispatch.packId` 工具描述把 off 档写成可省略（实际缺失返回 400 `PACK_ID_INVALID`）；④面板档位保存成功到下一次 state 确认之间仍按旧档位渲染（高亮与派发闸门短暂矛盾）；⑤删除成功漏展示服务端 `warnings` / `exportedFileDeleted`；⑥「查看分项」把「…等共 N 个」溢出标记当成工具名。同步修正注释与文档漂移（路由计数注释 / DNS-rebinding 注释 / 面板验收状态 / 工具计数），新增 2 条回归用例（620/620）。**0.3.1 补齐（2026-11-29）**：残留 4 项已全部处理——补 4 条回归用例（pack 派发 409/502 与 install 提案不计数、pack-delete 两条 best-effort 失败路径）至 624/624；`/pack` 响应新增 `existed` 服务端事实，面板不再用 ≤10 条 / ≤3s 的轮询缓存推断「已新增 / 已更新」，缺失时显示三态「未知」；删除面板里与 `lib/brief.js` 重复的 3000 码点二次截断死分支（client-sync 曾把它锁成契约）。**仍记录**：`packUsage` 读-改-写无锁（设计上接受单用户假设）；client-sync 仍有少量表达式级断言；真机 UI 项 not-run（见下）。
