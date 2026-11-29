@@ -1,7 +1,8 @@
 # 归置（Stow）· 演示脚本与 v1 验收记录
 
 - 日期：2026-11-26（S1–S4 / T8–T11 于 2026-11-28 更新；T13/T14 于 2026-11-29 更新）
-- 发布：2026-11-29 v0.3.1（npm `@fanyingnie/dsh-guizhi@0.3.1` / git tag `v0.3.1`；v0.3.0 同日先发布，0.3.1 补齐发布前审查遗留项后测试 624/624）
+- 发布：2026-11-30 v0.4.0（npm `@fanyingnie/dsh-guizhi@0.4.0` / git tag `v0.4.0`：四屏视觉刷新、一键整理/一键应用、AI 查缺补漏与一键精简、`dispatch.json` 终态回写与禁用态样式；`npm run verify` 649/649）
+- 上一版：2026-11-29 v0.3.1（npm `@fanyingnie/dsh-guizhi@0.3.1` / git tag `v0.3.1`；v0.3.0 同日先发布，0.3.1 补齐发布前审查遗留项后测试 624/624）
 - 分支：v1；Task 8 BASE：7a7c905；T8.5（R-PACK 闭合 pack 提案链）在 784960b 之后提交
 - 最终修复波：BASE 23c3754，F1-F7（R-6B 回滚数据丢失 / R-8A preview-apply 一致性 / DEMO format-1 / spec 承诺裁决 / 用量窗口下推 / HTTP 适配抽测 / client 文案与便宜 Minor）；内部修复记录不随仓库分发。
 - S1（2026-11-28）：能力包 → 装配清单命名与诚实文案；一键整理到预览即止（不再自动应用）；/pack 空清单告警；pack 从能力点 evidence 派生工具 / 技能。
