@@ -1,0 +1,5 @@
+# Store and check out text files with LF so diffs stay stable across platforms.
+# Windows batch scripts keep CRLF for cmd.exe.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
