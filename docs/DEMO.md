@@ -251,7 +251,7 @@
 
 ### 4.6 最新功能真机验收与遗留问题修复（2026-11-30）
 
-DSH 在 desktop profile 上以插件热重载加载当前工作区（HEAD `1848de0` + 未提交工作区），原始记录见仓库根的 `DSH_ACCEPTANCE_RESULTS_2026-11-30.md`。DSH 未执行的项（授权安装、实际删除、pipeline 失败路径、420px / 264px 窄宽、完整 DevTools 控制台）后由用户在本机自测，结果为用户自报（2026-11-30），仓库未收录逐项证据。
+DSH 在 desktop profile 上以插件热重载加载当前工作区（HEAD `1848de0` + 未提交工作区），原始记录见 `docs/archive/DSH_ACCEPTANCE_RESULTS_2026-11-30.md`。DSH 未执行的项（授权安装、实际删除、pipeline 失败路径、420px / 264px 窄宽、完整 DevTools 控制台）后由用户在本机自测，结果为用户自报（2026-11-30），仓库未收录逐项证据。
 
 | 项 | 结果 | 证据边界 |
 |---|---|---|
@@ -274,6 +274,25 @@ DSH 在 desktop profile 上以插件热重载加载当前工作区（HEAD `1848d
 
 **自动化复核**：`scripts/verify.cjs` → 51 个 JavaScript 文件语法检查通过，**649/649 测试通过**，0 失败，`git diff --check` 通过。**上述修复与本轮新功能已由用户于 2026-11-30 在真实宿主自测（用户自报通过；仓库未收录逐项证据）。**
 
+### 4.7 用户体验打磨与真机验收（2026-12-06 ~ 2026-12-07）
+
+基于四屏面板用户视角评测与两项产品决策（**决策 A2**：有有效预览即可点击「一键应用」导出清单，技能安装保持可选不阻塞导出；**决策 B1**：将「允许 AI 删除（本次）+ 一键精简」从工作流页顶部移至「整理」页默认折叠的风险抽屉 `#gz-clean-prune-drawer`），完成三批体验打磨与真机增量打磨：
+
+- **Batch 1（P0-1 / P0-2）**：工作流页聚焦「拆解工作流 → 一键整理到预览 → 确认应用」主链路，手动分步操作收纳进 `#gz-manual-actions`；清晰区分「按已保存目录匹配」（本地）与「让 AI 联网寻找补漏」（后台联网）；主视觉层去掉原始字段名、HTTP 错误码与内部协议术语，将其与探针细节统一折叠进 `<details>`。
+- **Batch 2（P1-1 ~ P1-4）**：清单页支持行内直接「生成派单草稿 / 按此派发（实验性）」、删除后回填快照 id 与一键「撤销删除（恢复状态）」、剪贴板失败自动展开只读文本框、按标题/id 搜索及 `GET /api/guizhi/packs` 展开全部；整理页顶部统计卡与分段切换支持查看并搜索「工具 / 插件 / 技能」明细；场景页新增「前往工作流 →」，`POST /api/guizhi/pipeline` 支持可选 `{ title, stageIds, capabilityIds }`（空请求体 `{}` 保持向后兼容），工作流页新增覆盖提醒与「改标题另存」。
+- **Batch 3（P2-1）与真机反馈 §7 打磨**：核查并测试 `dispatch.json` 终态（`done`/`timeout`/`lost`）回写；`scripts/verify.cjs` 在缺少 `git` 时输出明确警告并安全放行；刷新 `docs/assets/*.png`（含新增 `ui-packs.png`）；按真机验收建议区分删除无导出文件提示（「本无导出文件，无需清理」）、`apply` 技能结果 `existedBefore`（「新增」/「更新（重装）」）及应用多条清单明细拆解；整理根目录旧交接文档与截图至 `docs/archive/`。
+
+| 项 | 结果 | 证据边界 |
+|---|---|---|
+| 四屏联动、A2 统一应用、B1 折叠风险区与双回滚幂等 | PASS | DSH Desktop `0.2.2-rc.5` 热重载 `v0.4.0` 实测；不勾选技能直接导出 `packs/*.json`，勾选技能安装写入含 `disable-model-invocation: true` 的 `SKILL.md` 并可幂等回滚 |
+| 整理明细切换、场景跳工作流、自定义范围整理与覆盖提醒 | PASS | 实测插件/工具/技能三视图切换与搜索、能力点裁剪与覆盖提醒生效；无 `used30d === null` 工具数据，故空用量「未知」渲染标 `not-run` |
+| 清单行直接生成草稿、15 份检索展开、删除与撤销、§7 文案/口径 | PASS | 实测历史清单行直接生成草稿、>10 份展开/收起、删除无导出清单显示「本无导出文件，无需清理」、技能区分「新增/更新（重装）」与多条明细拆解 |
+| 后台 `sources` 只读派单与 `dispatch.json` 终态回写 | PASS | 实测后台会话完成后磁盘 `dispatch.json` 从 `running` 回写为 `done`（含历史遗留记录），`sources.json` 与 `packUsage.json` 保持未改 |
+| 宽屏 / 536px 响应式、浅/深色主题、键盘导航与 DevTools 控制台 | PASS | 1920px 与宿主最小宽度 536px 无横向溢出；主题跟随切换、Tab/Enter 导航正常；DevTools 清空后零插件新增 `error`/`warning` |
+| AI 授权删除/安装、实际 worker 派发、剪贴板拒绝态、420/264 原生宽度 | **not-run** | 生产 profile 不构造真实删除/安装/worker 派发；剪贴板正常未触发拒绝态；桌面宿主强制最小宽度 536px（静态预览已测 `light`/`dark` × `wide`/`536px`/`420px`/`264px` 共 40 项零溢出） |
+
+**最新自动化复核**：`node scripts/verify.cjs` → 52 个 JavaScript 文件语法检查通过，**664/664 测试通过**，0 失败。
+
 ---
 
 ## 5. 关键契约（给未来维护者）
@@ -283,7 +302,7 @@ DSH 在 desktop profile 上以插件热重载加载当前工作区（HEAD `1848d
 - 插件 id：guizhi；包名：@fanyingnie/dsh-guizhi。
 - 工具前缀：stow_，共 12 个业务工具（`stow_dispatch` 第 10 个、`stow_brief` 第 11 个、`stow_pack_delete` 第 12 个；另有宿主探针 `stow_probe` 为第 13 个 `stow_*`；见 §4.2-3）。
 - 路由前缀：/api/guizhi，root-absolute；客户端 fetch 必须 document-relative（api/guizhi/...，宿主以 <base href="./"> 部署）。
-- 路由（**17 条**，见 [routes.js](../lib/routes.js) ROUTE_PATHS）：GET state；POST settings；POST scan / scenarios / map / pack / pack-delete / gaps / preview / apply / rollback / draft / brief / dispatch / sources / pipeline（14 条）；另有 GET pipeline/status（loopback 围栏）。合计 2 条 GET（state / pipeline/status）+ 15 条 POST。
+- 路由（**18 条**，见 [routes.js](../lib/routes.js) ROUTE_PATHS）：GET state / packs / pipeline/status（3 条 GET）；POST settings / scan / scenarios / map / pack / pack-delete / gaps / preview / apply / rollback / draft / brief / dispatch / sources / pipeline（15 条 POST）。合计 3 条 GET + 15 条 POST。
 
 ### 5.2 数据根（D16 修订）
 
@@ -352,7 +371,7 @@ $DSH_HOME/skills/stow-<id>/SKILL.md   高级（可选）勾选安装技能时 ap
 
 ~~~bash
 node --test test/e2e.test.js     # 全链路验收（真实 /pack 提案入口 + R-6B/R-8A + S2 默认只导出 / opt-in 技能安装 / 回滚 + S4 计数 / force 档 / 旧快照安全）：13/13 通过
-node --test test/*.test.js       # 全量：649/649 通过
+node --test test/*.test.js       # 全量：664/664 通过
 node --check lib/apply.js && node --check lib/routes.js && node --check lib/host.js && node --check lib/http.js && node --check lib/index.js && node --check client.js
 ~~~
 11. **（S3 实验性）worker 工具面诊断已真机实测**：`agent/created` → `agent.ctx.tools.restrict({ allow })` 在 DSH 0.2.2-rc.5 上调用成功，但 worker 实际可见工具仍为 67/67（未缩减；`report.visible` / `leaked` 为诊断证据）；`restrictableNames` 可见性、宿主是否采用预生成会话 id 仍以契约核对为准。v1 不承诺隔离 worker 工具面、不承诺严格 N 个工具、不承诺 token 成本下降；验收看 `report.visible` / worker 实际工具列表（§4.2-11），不要只看 `toolFaceApplied`。

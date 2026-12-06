@@ -163,7 +163,7 @@ test('client.js（一键整理）：按钮、pipeline 路由与结果摘要（�
   )
 })
 
-test('client.js（快捷整理）：顶部主流程复用 pipeline/apply，技能安装勾选控制一键应用', async () => {
+test('client.js（快捷整理 A2 + P0-1）：主流程支持无条件一键应用，手动分步操作折叠', async () => {
   const source = await readClientSource()
   const quick = clientBlock(source, 'function renderQuickPipeline(hasMap) {', 'function renderMapActions() {', '顶部快速整理')
   assert.ok(quick.includes("result.kind === 'pipeline' && hasPreview"), '一键应用只能由本次 pipeline 成功结果与有效预览共同解锁')
@@ -171,10 +171,12 @@ test('client.js（快捷整理）：顶部主流程复用 pipeline/apply，技�
   assert.ok(quick.includes("id: 'gz-quick-pipeline-apply'"), '成功后必须出现一键应用按钮')
   assert.ok(quick.includes("id: 'gz-quick-install-skill'"), '一键应用旁必须出现技能安装勾选框')
   assert.ok(quick.includes('checked: installSkill') && quick.includes('onChange: onInstallSkillChange'), '快捷勾选框必须复用现有 installSkill 状态')
-  assert.ok(quick.includes('disabled: busy || !installSkill'), '未勾选安装技能时一键应用必须禁用')
+  assert.ok(quick.includes('disabled: busy || !hasPreview'), 'Decision A2：持有有效预览即可点击一键应用')
+  assert.equal(quick.includes('!installSkill'), false, 'Decision A2：未勾选安装技能不得阻塞顶部一键应用')
   assert.ok(quick.includes('onClick: onPipeline') && quick.includes('onClick: onApply'), '两个按钮必须复用现有状态链处理器')
   assert.ok(quick.includes('disabled: busy || !hasMap'), '没有工作流时不得发起 pipeline')
   assert.equal(quick.includes('apiRequest('), false, '快捷区不得另造请求或自动应用分支')
+  assert.equal(quick.includes('gz-quick-prune'), false, 'Decision B1：顶部快速整理不得再混放一键精简危险入口')
 
   const pipeline = clientBlock(source, 'function onPipeline() {', 'function onGaps()', 'onPipeline')
   assert.ok(pipeline.includes('setInstallSkill(false)'), '每次一键整理都必须重置技能安装勾选，不能沿用上轮选择')
@@ -186,13 +188,23 @@ test('client.js（快捷整理）：顶部主流程复用 pipeline/apply，技�
   assert.equal(actions.includes('onClick: onPipeline'), false, '下方高级操作区不得重复放置一键整理')
   assert.ok(actions.includes('onClick: onApply'), '完整操作区仍保留普通应用入口')
   assert.ok(actions.includes("disabled: busy || preview === null || typeof preview !== 'object' || !Array.isArray(preview.items), onClick: onApply"), '普通应用不得被技能安装勾选禁用')
+  assert.ok(actions.includes("h('details', { className: 'gz-details gz-manual-ops', id: 'gz-manual-actions' }"), '手动分步操作必须折叠在 #gz-manual-actions details 内')
+  assert.equal(actions.includes("id: 'gz-manual-actions', open: true"), false, '手动分步操作抽屉必须默认折叠')
+  assert.ok(actions.includes('高级 / 手动分步操作'), '手动分步操作抽屉标题必须清晰')
 
   const map = clientBlock(source, 'function renderMap() {', '/** 一条清单摘要', '工作流页')
   const headingAt = map.indexOf("renderSectionHead('工作流'")
   const quickAt = map.indexOf('renderQuickPipeline(stages.length > 0)')
   const progressAt = map.indexOf('renderPipelineProgress()')
+  const dispatchAt = map.indexOf('renderDispatchStatus()')
+  const resultAt = map.indexOf('renderResult()')
   const bodyAt = map.indexOf('body,')
-  assert.ok(headingAt >= 0 && quickAt > headingAt && progressAt > quickAt && bodyAt > progressAt, '快捷整理与进度必须位于工作流标题之后、阶段内容之前')
+  const sourcesAt = map.indexOf('renderSources()')
+  const actionsAt = map.indexOf('renderMapActions()')
+  assert.ok(
+    headingAt >= 0 && quickAt > headingAt && progressAt > quickAt && dispatchAt > progressAt && resultAt > dispatchAt && bodyAt > resultAt && sourcesAt > bodyAt && actionsAt > sourcesAt,
+    '主路径（快速整理、进度、派单状态、结果）必须位于阶段内容之前，目录源与折叠手动区位于其后',
+  )
 })
 
 test('client.js（禁用态）：主按钮禁用时降级为中性样式，不再以主色误导可点', async () => {
@@ -206,7 +218,7 @@ test('client.js（禁用态）：主按钮禁用时降级为中性样式，不�
 test('client.js（查缺补漏）：合并后的提案不得统称安装提案', async () => {
   const source = await readClientSource()
   const gaps = clientBlock(source, "if (result.kind === 'gaps') {", "if (result.kind === 'pack') {", '查缺补漏结果卡')
-  assert.ok(gaps.includes("'查缺补漏：' + String(gapItems.length) + ' 条提案'"), '结果卡标题必须使用中性提案计数')
+  assert.ok(gaps.includes("'按已保存目录匹配：' + String(gapItems.length) + ' 条提案'"), '结果卡标题必须使用中性提案计数')
   assert.equal(gaps.includes('条安装提案'), false, '保留的 pack 提案不得被误标为安装提案')
 })
 
@@ -232,7 +244,7 @@ test('client.js（P0 预览同步）：旧预览按时失效，pipeline 可直�
     ['function onGaps() {', 'function onPackTitleChange', 'onGaps'],
     ['function onPack() {', 'function onPreview()', 'onPack'],
     ['function onDeletePack(pack) {', 'function renderMapActions() {', 'onDeletePack'],
-    ['function onRollback() {', 'function onDraft()', 'onRollback'],
+    ['function onRollback(', 'function onDraft(', 'onRollback'],
   ]
   for (const [startMarker, endMarker, label] of successHandlers) {
     const handler = clientBlock(source, startMarker, endMarker, label)
@@ -260,7 +272,7 @@ test('client.js（技能安装 opt-in）：工作流操作区有安装复选框�
   assert.ok(source.includes('checked: installSkill'), '复选框必须绑定 installSkill 状态')
   assert.ok(source.includes('onChange: onInstallSkillChange'), '复选框必须绑定变更处理')
   assert.ok(
-    source.includes('应用时安装工作流技能（写入 $DSH_HOME/skills，默认不装，可回滚）'),
+    source.includes('应用时安装工作流技能（默认不装，可回滚）'),
     '复选框文案必须写明默认不装、可回滚',
   )
   const actionsStart = source.indexOf('function renderMapActions() {')
@@ -269,6 +281,8 @@ test('client.js（技能安装 opt-in）：工作流操作区有安装复选框�
   const block = source.slice(actionsStart, actionsEnd)
   assert.ok(block.includes('installSkill'), '复选框必须渲染在工作流操作区（renderMapActions）')
   assert.ok(block.includes('gz-install-skill'), '复选框必须有稳定 id')
+  assert.ok(block.includes('$DSH_HOME/skills/stow-<id>/SKILL.md'), '技术详情必须保留技能安装路径说明')
+  assert.ok(block.includes('disable-model-invocation: true'), '技术详情必须保留默认不进模型技能目录说明')
 })
 
 test('client.js（技能安装 opt-in）：onApply 把勾选状态作为 installSkill 布尔值传给 /apply', async () => {
@@ -301,7 +315,7 @@ test('client.js（技能安装 opt-in）：apply 结果卡按本次勾选状态�
   )
   assert.equal(block.includes('DSH 热加载'), false, '真机热加载 not-run，不得在结果卡宣称已热加载')
   const appliedAt = block.indexOf('已应用 ')
-  const snapshotAt = block.indexOf('快照 id（已填入回滚框）')
+  const snapshotAt = block.indexOf('快照编号（已自动填入回滚框）：')
   const skillsAt = block.indexOf('payload.skills')
   assert.ok(appliedAt >= 0 && snapshotAt > appliedAt, '必须先显示已应用条数与 snapshotId')
   assert.ok(skillsAt > snapshotAt, '技能结果必须排在 snapshotId 之后')
@@ -404,21 +418,24 @@ test('client.js（一键整理进度）：真实状态驱动宽屏步骤条与�
   assert.ok(preview.includes('data-state="skip"') && preview.includes('已复用'), '静态预览必须展示扫描复用态')
 })
 
-test('静态预览：技能勾选、AI 安装／删除授权与复位均有可测入口', async () => {
+test('静态预览：技能勾选 A2 统一应用、B1 整理页危险抽屉、AI 安装／删除授权与复位均有可测入口', async () => {
   const preview = await readFile(new URL('docs/ui-preview.html', ROOT), 'utf8')
   assert.ok(preview.includes('.gz-quick-skill-optin{flex:1 1 240px;min-width:0}'), '静态预览必须同步快捷勾选布局')
   assert.ok(preview.includes('<input id="gz-quick-install-skill" type="checkbox">'), '顶部勾选默认必须为 false')
   assert.ok(preview.includes('<input id="gz-install-skill" type="checkbox">'), '高级区必须有可联动的同状态复选框')
-  assert.ok(preview.includes('id="gz-quick-pipeline-apply" data-demo-action="静态预览不执行真实应用" title="先勾选「应用时安装工作流技能」" disabled'), '一键应用默认禁用')
-  assert.ok(preview.includes('function setDemoInstallSkill(checked)'), '两个复选框必须共用同步函数')
-  assert.ok(preview.includes('quickApply.disabled=!checked'), '勾选状态必须直接控制一键应用')
-  assert.ok(preview.includes("document.getElementById('gz-quick-pipeline-run').addEventListener('click',function(){setDemoInstallSkill(false)})"), '重新一键整理必须复位勾选')
-  assert.ok(preview.includes("quickApply.addEventListener('click',function(){setDemoInstallSkill(false)})"), '示例应用后必须复位勾选')
-  assert.ok(preview.includes('id="gz-normal-apply" data-demo-action="静态预览不执行真实应用；普通应用只导出清单"'), '普通应用保留独立可用入口')
-  assert.ok(preview.includes('id="gz-source-scout"') && preview.includes('让 AI 查缺补漏'))
+  assert.ok(preview.includes('id="gz-quick-pipeline-apply" data-demo-action="静态预览不执行真实应用" title="导出本次装配清单（默认不安装技能，可回滚）">一键应用</button>'), 'Decision A2：有预览时顶部一键应用可用，不被技能勾选禁用')
+  assert.ok(preview.includes('function setDemoInstallSkill(checked)') && preview.includes('quickApply.disabled=false'), 'Decision A2：两个复选框共用同步函数，且不禁用一键应用')
+  assert.equal(preview.includes('quickApply.disabled=!checked'), false, 'Decision A2：不得再由勾选状态禁用一键应用')
+  assert.ok(preview.includes("document.getElementById('gz-quick-pipeline-run').addEventListener('click',function(){setDemoInstallSkill(false);"), '重新一键整理必须复位勾选')
+  assert.ok(preview.includes('quickApply.addEventListener(\'click\',showDemoApplyResult)') && preview.includes('function showDemoApplyResult(){') && preview.includes('setDemoInstallSkill(false)}'), '示例应用后必须复位勾选')
+  assert.ok(preview.includes('id="gz-normal-apply" data-demo-action="静态预览不执行真实应用；默认只导出清单"'), '普通应用保留独立可用入口')
+  assert.ok(preview.includes('details class="gz-details gz-manual-ops" id="gz-manual-actions"'), 'P0-1：手动分步操作必须默认折叠（无 open）')
+  assert.ok(preview.includes('按已保存目录匹配'), 'P0-1：必须明确区分本地已保存目录匹配')
+  assert.ok(preview.includes('id="gz-source-scout"') && preview.includes('让 AI 联网寻找补漏'))
   assert.ok(preview.includes('<input id="gz-source-install-allowed" type="checkbox">'), 'AI 安装授权默认关闭')
   assert.ok(preview.includes('静态示例：只演示查缺补漏派单入口，未联网、未创建后台会话、未安装或保存目录源。'), '查缺补漏反馈不得冒充真实派发')
   assert.ok(preview.includes('静态示例：只演示已授权安装的派单入口，未联网、未创建后台会话、未安装或删除任何内容；授权已复位。'))
+  assert.ok(preview.includes('details class="gz-details gz-danger-drawer" id="gz-clean-prune-drawer"'), 'Decision B1：整理页必须包含默认折叠的 AI 精简危险抽屉')
   assert.ok(preview.includes('<input id="gz-quick-prune-allow-delete" type="checkbox">'), 'AI 删除授权默认关闭')
   assert.ok(preview.includes('id="gz-quick-prune" title="先勾选「允许 AI 删除（本次）」" disabled'), '一键精简默认禁用')
   assert.ok(preview.includes('function setDemoPruneDelete(checked)') && preview.includes('quickPrune.disabled=!checked'))
@@ -440,7 +457,10 @@ test('client.js（AI 查缺补漏）：可检索多类候选，安装授权仅�
   const source = await readClientSource()
   const sources = clientBlock(source, 'function renderSources() {', '/** Opt-in: install', '目录源区域')
   assert.ok(sources.includes("id: 'gz-source-scout'"), '目录源旁必须有 AI 查缺补漏按钮')
-  assert.ok(sources.includes('让 AI 查缺补漏'))
+  assert.ok(sources.includes('让 AI 联网寻找补漏'))
+  assert.ok(sources.includes('区分两种补漏方式'), '补漏区必须明确区分联网 AI 寻找与本地已保存目录匹配')
+  const actions = clientBlock(source, 'function renderMapActions() {', 'function renderMap() {', '手动匹配入口')
+  assert.ok(actions.includes('按已保存目录匹配'), '本地静态匹配必须使用区分后的名称「按已保存目录匹配」')
   assert.ok(sources.includes('onClick: onDispatchSources'))
   assert.ok(sources.includes('busy || sourceScoutRunning || !sourceScoutSupported'), '派发中、后台 running、宿主不支持时都必须禁用')
   assert.ok(sources.includes('当前宿主不支持后台派单（缺少后台会话服务）'), '宿主不支持时必须给出可读原因')
@@ -464,14 +484,23 @@ test('client.js（AI 查缺补漏）：可检索多类候选，安装授权仅�
   assert.ok(status.includes('onClick: function () { onOpenDispatchSession(dispatch.sessionId) }'), '只能在显式点击时打开后台会话')
 })
 
-test('client.js（AI 一键精简）：删除授权默认关闭、仅本次，派单不等于删除完成', async () => {
+test('client.js（AI 一键精简 B1）：整理页折叠危险抽屉，删除授权默认关闭、仅本次，派单不等于删除完成', async () => {
   const source = await readClientSource()
-  const quick = clientBlock(source, 'function renderQuickPipeline(hasMap) {', 'function renderMapActions() {', '快速精简区')
-  assert.ok(quick.includes("id: 'gz-quick-prune-allow-delete'"))
-  assert.ok(quick.includes('checked: allowAiDelete'))
-  assert.ok(quick.includes('允许 AI 删除（本次）'))
-  assert.ok(quick.includes('disabled: pruneControlsDisabled || !allowAiDelete'), '未授权时一键精简必须禁用')
-  assert.ok(quick.includes('onClick: onDispatchPrune'))
+  const quick = clientBlock(source, 'function renderQuickPipeline(hasMap) {', 'function renderMapActions() {', '顶部快速整理')
+  assert.equal(quick.includes('gz-quick-prune-allow-delete'), false, 'Decision B1：快速整理区不得包含 AI 删除授权勾选')
+  assert.equal(quick.includes('gz-quick-prune'), false, 'Decision B1：快速整理区不得包含一键精简危险按钮')
+  assert.equal(quick.includes('onDispatchPrune'), false, 'Decision B1：快速整理区不得绑定一键精简处理器')
+
+  const clean = clientBlock(source, 'function renderClean() {', '/** owners -> chips', '整理页精简危险抽屉')
+  assert.ok(clean.includes("id: 'gz-clean-prune-drawer'"), 'Decision B1：AI 精简危险抽屉必须位于整理页 renderClean 中')
+  assert.equal(clean.includes("id: 'gz-clean-prune-drawer', open: true"), false, '危险抽屉必须默认折叠')
+  assert.ok(clean.includes("id: 'gz-quick-prune-allow-delete'"))
+  assert.ok(clean.includes('checked: allowAiDelete'))
+  assert.ok(clean.includes('允许 AI 删除（本次）'))
+  assert.ok(clean.includes("id: 'gz-quick-prune'"))
+  assert.ok(clean.includes('disabled: pruneControlsDisabled || !allowAiDelete'), '未授权时一键精简必须禁用')
+  assert.ok(clean.includes('onClick: onDispatchPrune'))
+  assert.ok(clean.includes("dispatch.kind === 'prune' ? renderDispatchStatus() : null"), '精简派单状态必须可在整理页危险抽屉内查看')
 
   const handler = clientBlock(source, 'function onDispatchPrune() {', '/**\n       * S3: dispatch', 'AI 一键精简派单')
   assert.ok(handler.includes('if (!allowAiDelete)'), '处理器仍须再次检查授权')
@@ -532,12 +561,13 @@ test('client.js（按 pack 派单）：记住最近一次 pack id，onDraft 有 
   const packEnd = source.indexOf('function onPreview()', packStart)
   assert.ok(packStart >= 0 && packEnd > packStart, '必须能定位 onPack')
   assert.ok(source.slice(packStart, packEnd).includes('setLastPackId'), 'pack 成功时必须 setLastPackId')
-  const draftStart = source.indexOf('function onDraft() {')
+  const draftStart = source.indexOf('function onDraft(explicitPackId) {')
   const draftEnd = source.indexOf('function onCopyDraft()', draftStart)
   assert.ok(draftStart >= 0 && draftEnd > draftStart, '必须能定位 onDraft')
   const block = source.slice(draftStart, draftEnd)
   assert.ok(block.includes("var body = { kind: 'dispatch' }"), '无 pack 时保持旧的 dispatch body')
-  assert.ok(block.includes('body.packId = lastPackId'), '有最近 pack id 时 onDraft 必须把它传给 /draft')
+  assert.ok(block.includes("var targetPackId = typeof explicitPackId === 'string' ? explicitPackId : lastPackId"), '未传显式 packId 时回退到 lastPackId')
+  assert.ok(block.includes("if (targetPackId !== '') body.packId = targetPackId"), '有目标 packId 时 onDraft 必须把它传给 /draft')
   assert.ok(block.includes("apiRequest('draft'"), 'onDraft 必须调用 draft 路由')
 })
 
@@ -582,13 +612,13 @@ test('client.js（S3 worker 派发）：操作区「派发 worker（实验性）
   assert.ok(actions.includes("lastPackId === ''"), '无最近 pack id 时必须禁用 / 提示')
   assert.ok(actions.includes('先生成装配清单'), '无 pack 时必须提示先生成装配清单')
   assert.ok(actions.includes('12 个 stow_*'), '操作区文案必须同步 12 个 stow_* 工具')
-  const start = source.indexOf('function onDispatchPack() {')
+  const start = source.indexOf('function onDispatchPack(explicitPackId) {')
   const end = source.indexOf('function onOpenDispatchSession', start)
   assert.ok(start >= 0 && end > start, '必须能定位 onDispatchPack')
   const handler = source.slice(start, end)
   assert.ok(handler.includes("apiRequest('dispatch'"), '必须调用 dispatch 路由')
   assert.ok(handler.includes("body: { kind: 'pack', packId: packId }"), 'pack 派发 body 必须带 kind=pack 与 packId')
-  assert.ok(handler.includes('lastPackId'), 'packId 必须来自最近一次装配清单')
+  assert.ok(handler.includes("var targetPackId = typeof explicitPackId === 'string' ? explicitPackId : lastPackId"), '未传显式 packId 时取最近一次装配清单')
   assert.equal(handler.includes('openSession'), false, '派发处理不得自动打开会话')
 })
 
@@ -702,19 +732,19 @@ test('S3/T9/T11/T13/T16：客户端与 README/DEMO 工具面同步（12 个业�
     assert.ok(readme.includes('`' + name + '`'), 'README 工具表必须列出 ' + name)
     assert.ok(demo.includes(name), 'DEMO 必须列出 ' + name)
   }
-  // T16 最终口径：12 个业务工具（含第 12 个 stow_pack_delete）+ 第 13 个 stow_probe、17 条路由、测试 618。
+  // T16 最终口径：12 个业务工具（含第 12 个 stow_pack_delete）+ 第 13 个 stow_probe、18 条路由、上轮回归基线 649。
   assert.ok(readme.includes('12 个 `stow_*`'), 'README 必须写 12 个 stow_* 业务工具（T16 最终口径）')
   assert.ok(demo.includes('12 个 stow_*'), 'DEMO 必须写 12 个 stow_* 业务工具（T16 最终口径）')
   assert.ok(source.includes('12 个 stow_*'), 'client 文案必须同步 12 个 stow_* 工具')
   assert.ok(source.includes('stow_dispatch'), 'client 必须说明与 stow_dispatch 同一实现')
   // T16 最终口径：两份文档都要能查到路由数、新工具与分项裁剪契约。
   for (const [label, text] of [['README', readme], ['DEMO', demo]]) {
-    assert.ok(text.includes('17 条'), label + ' 必须写 17 条路由')
+    assert.ok(text.includes('18 条'), label + ' 必须写 18 条路由')
     assert.ok(text.includes('pack-delete'), label + ' 必须写 POST pack-delete 路由')
     assert.ok(text.includes('capabilityIds'), label + ' 必须写 /pack 的 capabilityIds 分项裁剪')
     assert.ok(text.includes('stow_pack_delete'), label + ' 必须列出 stow_pack_delete（第 12 个业务工具）')
     assert.ok(text.includes('stow_probe'), label + ' 必须区分宿主探针 stow_probe（第 13 个 stow_*）')
-    assert.ok(text.includes('618'), label + ' 必须同步测试计数 618')
+    assert.ok(text.includes('649'), label + ' 必须同步上轮回归基线计数 649')
   }
   // stow_brief 只读通道的文档契约（README + DEMO 都要可查到）。
   for (const [label, text] of [['README', readme], ['DEMO', demo]]) {
@@ -996,13 +1026,58 @@ test('client.js（高级折叠区）：技能安装移入 details「高级（可
   assertNoPromiseClaims(detailsBlock, '高级折叠区文案')
 })
 
-test('client.js（12 工具）：操作区/清单页同步 12 个 stow_* 数，且新增文案无承诺措辞', async () => {
+test('client.js（12 工具）：操作区技术详情同步 12 个 stow_* 数，且新增文案无承诺措辞', async () => {
   const source = await readClientSource()
-  assert.ok(source.includes('12 个 stow_*'), 'client 文案必须同步 12 个 stow_* 工具')
-  const occurrences = source.split('12 个 stow_*').length - 1
-  assert.ok(occurrences >= 2, '操作区两处提示都要同步 12 个，实际 ' + String(occurrences))
+  const actions = clientBlock(source, 'function renderMapActions() {', 'function renderMap() {', 'renderMapActions')
+  assert.ok(actions.includes('12 个 stow_*'), '操作区技术详情必须同步 12 个 stow_* 工具')
   assert.ok(source.includes('stow_dispatch'), 'client 必须说明与 stow_dispatch 同一实现')
   assertNoPromiseClaims(source, 'client.js')
+})
+
+test('client.js + 静态预览（P0-2 去黑话）：主表面通俗中文与诚实边界，工程字段与探针细节折叠进 details', async () => {
+  const source = await readClientSource()
+  const preview = await readFile(new URL('docs/ui-preview.html', ROOT), 'utf8')
+
+  // 1) renderClean：表头去 owners，原始字段口径与 stow_probe 折叠进 details
+  const clean = clientBlock(source, 'function renderClean() {', '/** owners -> chips', 'renderClean')
+  assert.equal(clean.includes('归属（owners）'), false, '整理页表头不得暴露原始字段名 owners')
+  assert.ok(clean.includes("h('th', {}, '归属插件')"), '整理页表头必须使用「归属插件」')
+  assert.ok(clean.includes('技术详情（字段与统计口径）'), 'owners 与 used30d = null 必须折叠进技术详情')
+  assert.ok(clean.indexOf('used30d = null') > clean.indexOf('技术详情（字段与统计口径）'), 'used30d = null 必须位于技术详情内')
+  assert.ok(clean.indexOf('stow_probe') > clean.indexOf('技术详情（排查方式）'), 'stow_probe 排查提示必须位于技术详情内')
+
+  // 2) renderSources：format-1 折叠进 details
+  const sources = clientBlock(source, 'function renderSources() {', '/** Opt-in: install', 'renderSources')
+  assert.ok(sources.indexOf('format-1 目录') > sources.indexOf('技术详情（目录格式、缓存与信任边界）'), 'format-1 必须折叠进目录源技术详情')
+
+  // 3) renderResult：dispatchPack 表面不暴露 toolFaceApplied / report.visible / leaked / 67/67，统一收进诊断详情
+  const dispatchPack = clientBlock(source, "if (result.kind === 'dispatchPack') {", 'return null', 'dispatchPack')
+  const diagAt = dispatchPack.indexOf('诊断详情（工具面与实测数据）')
+  const surfaceStart = dispatchPack.indexOf('var dispatchChildren = [')
+  const surfaceEnd = dispatchPack.indexOf('if (toolFaceReport !== null)')
+  assert.ok(diagAt > 0 && surfaceStart >= 0 && surfaceEnd > surfaceStart, '必须能定位 dispatchPack 表面与诊断详情')
+  const surfaceBlock = dispatchPack.slice(surfaceStart, surfaceEnd)
+  for (const jargon of ['toolFaceApplied', 'report.visible', 'leaked', '67/67', 'stow_dispatch']) {
+    assert.equal(surfaceBlock.includes(jargon), false, 'dispatchPack 主表面不得直接暴露工程术语「' + jargon + '」')
+    assert.ok(dispatchPack.slice(dispatchPack.indexOf('var diagDetails = ['), diagAt).includes(jargon), '诊断详情必须保留「' + jargon + '」')
+  }
+
+  // 4) renderMapActions 与 renderPacks：内部错误码、路径与 token 口径折叠进 details
+  const actions = clientBlock(source, 'function renderMapActions() {', 'function renderMap() {', 'renderMapActions')
+  assert.ok(actions.indexOf('400 PACK_REQUIRED') > actions.indexOf('技术详情（接口口径与工具面诊断）'), '400 PACK_REQUIRED 必须折叠进技术详情')
+  const packs = clientBlock(source, 'function renderPacks() {', 'function renderBody() {', 'renderPacks')
+  const packsTechAt = packs.indexOf('技术详情（文件路径与字段口径）')
+  assert.ok(packsTechAt > 0, '清单页必须有技术详情折叠区')
+  assert.ok(packs.indexOf('packs/<id>.json') > packsTechAt && packs.indexOf('SKILL.md') > packsTechAt, '清单页内部路径文件名必须折叠进技术详情')
+
+  // 5) 静态预览同步去黑话与禁用承诺守卫
+  assert.equal(preview.includes('归属（owners）'), false, '静态预览表头不得暴露 owners')
+  assert.ok(preview.includes('<th>归属插件</th>'), '静态预览表头必须使用「归属插件」')
+  assert.ok(preview.includes('技术详情（字段与统计口径）') && preview.includes('技术详情（接口口径与工具面诊断）') && preview.includes('技术详情（文件路径与字段口径）'), '静态预览必须同步各处技术详情 details')
+  for (const banned of ['已隔离工具', '严格只带', '热加载无需重启', '无需重启', '热加载已生效', '工具面已隔离', '派发受限子代理', '派发受限 worker', '自动应用', '应用即安装']) {
+    assert.equal(preview.includes(banned), false, '静态预览不得出现禁用承诺「' + banned + '」')
+  }
+  assertNoPromiseClaims(preview, 'docs/ui-preview.html')
 })
 
 /* ---------------------------------------------------------------------------
@@ -1015,7 +1090,7 @@ test('client.js（B2 force 档）：map 拆解按钮禁用 + 说明；结果卡�
   const source = await readClientSource()
 
   // 1) onDispatch 在强制档先拦截并给出可读说明；off 档仍保留 map 拆解（旧行为）
-  const dispatchBlock = clientBlock(source, '      function onDispatch() {', '      function onDispatchPack() {', 'onDispatch')
+  const dispatchBlock = clientBlock(source, '      function onDispatch() {', '      function onDispatchPack(explicitPackId) {', 'onDispatch')
   assert.ok(dispatchBlock.includes("if (effectiveDelegateMode === 'force')"), 'onDispatch 必须先判断强制档')
   assert.ok(dispatchBlock.includes(FORCE_MAP_HINT), '强制档点击 map 拆解必须给出可读说明')
   assert.ok(dispatchBlock.includes("body: { kind: 'map' }"), 'off 档必须保留 map 拆解请求（旧行为不变）')
@@ -1038,9 +1113,9 @@ test('client.js（B2 force 档）：map 拆解按钮禁用 + 说明；结果卡�
   assert.ok(modeTextBlock.includes("return '关闭'") && modeTextBlock.includes("return '强制'") && modeTextBlock.includes("return '未知'"), '档位文案必须是 关闭/强制/未知（未知不猜默认）')
 
   // 4) onDispatchPack：force 档允许省略 packId（字面量 body { kind: 'pack' }），off 档带显式 packId
-  const packBlock = clientBlock(source, '      function onDispatchPack() {', '/** Open the background Session only', 'onDispatchPack')
+  const packBlock = clientBlock(source, '      function onDispatchPack(explicitPackId) {', '/** Open the background Session only', 'onDispatchPack')
   assert.ok(packBlock.includes("var forceMode = effectiveDelegateMode === 'force'"))
-  assert.ok(packBlock.includes("if (!forceMode && lastPackId === '')"), 'off 档无 lastPackId 必须先给出可读错误')
+  assert.ok(packBlock.includes("if (!forceMode && targetPackId === '')"), 'off 档无 targetPackId 必须先给出可读错误')
   assert.ok(packBlock.includes('先生成装配清单：派发 worker 需要最近一次装配清单 id'), 'off 档缺 id 的错误文案必须保留')
   assert.ok(packBlock.includes("if (forceMode && packId === '')"), 'force 档允许省略 packId（取最近一份由服务端解析）')
   assert.ok(packBlock.includes("body: { kind: 'pack' }"), 'force 缺省路径必须只发 kind=pack')
@@ -1179,4 +1254,133 @@ test('client.js（T13/T14 删除）：二次确认（确认删除/取消）、PO
   )
   assertNoPromiseClaims(handler, '删除清单 handler')
   assertNoPromiseClaims(row, '删除二次确认文案')
+})
+
+/* ---------------------------------------------------------------------------
+ * Batch 2 (2026-12-06)：P1-1 ~ P1-4 客户端与静态预览同步契约
+ * ------------------------------------------------------------------------- */
+
+test('client.js + 静态预览（P1-1 清单复用与删除撤销）：行内草稿/派发 + 撤销删除横幅', async () => {
+  const source = await readClientSource()
+  const preview = await readFile(new URL('docs/ui-preview.html', ROOT), 'utf8')
+
+  const row = clientBlock(source, 'function renderPackRow(pack, index) {', '      /**', 'renderPackRow')
+  assert.ok(row.includes("'生成派单草稿'") && row.includes('onDraft(rowPackId)'), '清单行必须提供直接生成派单草稿入口')
+  assert.ok(row.includes("'按此派发（实验性）'") && row.includes('onDispatchPack(rowPackId)'), '清单行必须提供直接按此派发入口')
+  assert.ok(row.includes("rowPackId === '' || (data !== null && data !== undefined && data.dispatchSupported === false)"), '缺少 id 或宿主不支持后台派单时必须禁用按此派发')
+
+  const packs = clientBlock(source, 'function renderPacks() {', '      function renderBody() {', 'renderPacks')
+  assert.equal(packs.includes('apiRequest('), false, 'renderPacks 仍不得直接发请求')
+  assert.ok(packs.includes("dispatch !== null && dispatch.kind === 'pack' ? renderDispatchStatus() : null"), '清单页必须展示 worker 派单状态')
+  assert.ok(packs.includes('showPackResult ? renderResult() : null'), '清单页必须展示草稿/派发/回滚结果卡')
+  assert.ok(packs.includes("id: 'gz-pack-undo-banner'") && packs.includes("id: 'gz-pack-undo-delete'"), '删除后必须在清单页提供撤销删除横幅与按钮')
+  assert.ok(packs.includes("'撤销删除（恢复状态）'") && packs.includes('onRollback(deletedUndo.snapshotId)'), '撤销删除必须调用 onRollback(snapshotId)')
+  assert.ok(packs.includes('撤销可恢复清单状态、提案与用量记录；若此前已导出过清单文件，需在工作流页重新「应用」生成。'), '撤销删除必须如实说明导出 JSON 需重新应用')
+
+  const del = clientBlock(source, 'function onDeletePack(pack) {', 'function renderQuickPipeline(hasMap) {', 'onDeletePack')
+  assert.ok(del.includes('setSnapshotId(rawSnapshotId)') && del.includes('setDeletedUndo({ packId: packId, snapshotId: rawSnapshotId'), '删除成功后必须自动回填 snapshotId 并记录撤销态')
+  const rollback = clientBlock(source, 'function onRollback(explicitSnapshotId) {', 'function onDraft(explicitPackId) {', 'onRollback')
+  assert.ok(rollback.includes('setDeletedUndo(null)'), '回滚成功后必须清除撤销删除横幅')
+
+  assert.ok(preview.includes('data-pack-draft=') && preview.includes('data-pack-dispatch='), '静态预览清单行必须包含草稿与派发入口')
+  assert.ok(preview.includes('id="gz-pack-undo-banner"') && preview.includes('id="gz-pack-undo-delete"') && preview.includes('撤销删除（恢复状态）'), '静态预览必须同步撤销删除横幅')
+  assertNoPromiseClaims(row, 'P1-1 renderPackRow')
+  assertNoPromiseClaims(packs, 'P1-1 renderPacks')
+  assertNoPromiseClaims(del, 'P1-1 onDeletePack')
+  assertNoPromiseClaims(rollback, 'P1-1 onRollback')
+})
+
+test('client.js + 静态预览（P1-2 整理页明细切换）：工具/插件/技能三视图、卡片联动与未知降级', async () => {
+  const source = await readClientSource()
+  const preview = await readFile(new URL('docs/ui-preview.html', ROOT), 'utf8')
+
+  assert.ok(source.includes("var cleanViewHook = useState('tools')"), '整理页明细默认视图必须是 tools')
+  const clean = clientBlock(source, 'function renderClean() {', '/** owners -> chips', 'renderClean')
+  assert.ok(clean.includes("className: 'gz-card gz-card-btn'") && clean.includes("'aria-pressed': cleanView === card.view ? 'true' : 'false'"), '顶部插件/工具/技能卡片必须可点击切换视图')
+  for (const viewId of ['tools', 'plugins', 'skills']) {
+    assert.ok(clean.includes("'gz-clean-view-' + viewOption.id") && clean.includes("{ id: '" + viewId + "'"), '分段切换必须包含 ' + viewId)
+    assert.ok(preview.includes('id="gz-clean-view-' + viewId + '"') && preview.includes('data-clean-card="' + viewId + '"'), '静态预览必须同步 ' + viewId + ' 视图入口')
+  }
+  assert.ok(clean.includes('scan.plugins') && clean.includes('scan.skills'), '整理页必须复用 scan.plugins 与 scan.skills')
+  assert.ok(clean.includes('未返回插件明细列表，不伪造条目') && clean.includes('未返回技能明细列表，不伪造条目'), '明细缺失时必须诚实降级、不伪造条目')
+  assert.ok(clean.includes("h('th', {}, '版本')") && clean.includes("h('th', {}, '来源')"), '插件表必须渲染插件/版本/来源')
+  assert.ok(clean.includes("used30d != null") && clean.includes("'未知'"), '用量未知仍必须显示「未知」')
+  assert.ok(preview.includes('id="plugin-table"') && preview.includes('id="skill-table"'), '静态预览必须包含插件与技能明细表')
+  assertNoPromiseClaims(clean, 'P1-2 renderClean')
+})
+
+test('client.js + 静态预览（P1-3 场景直达工作流与一键整理范围一致）：携带 title/stageIds/capabilityIds', async () => {
+  const source = await readClientSource()
+  const preview = await readFile(new URL('docs/ui-preview.html', ROOT), 'utf8')
+
+  const scenarios = clientBlock(source, 'function renderScenarios() {', '/** One unified', 'renderScenarios')
+  assert.ok(scenarios.includes("id: 'gz-go-map'") && scenarios.includes("'前往工作流 →'") && scenarios.includes("changeTab('map')"), '场景页必须提供前往工作流引导按钮')
+
+  const pipeline = clientBlock(source, 'function onPipeline() {', 'function onGaps()', 'onPipeline')
+  assert.ok(pipeline.includes('var scopeInfo = computeSelectedScope()'), 'onPipeline 必须读取当前生成范围')
+  assert.ok(pipeline.includes("scopeInfo.totalCapabilities > 0 && scopeInfo.capabilityIds.length === 0"), '全不选能力点时必须在客户端拦截并给出可读错误')
+  assert.ok(pipeline.includes('pipelineBody.title = customTitle'), '非空标题必须传给 /pipeline')
+  assert.ok(pipeline.includes('pipelineBody.stageIds = scopeInfo.stageIds') && pipeline.includes('pipelineBody.capabilityIds = scopeInfo.capabilityIds'), '裁剪范围时必须传给 /pipeline')
+  assert.ok(pipeline.includes('setLastPackId(payload.pack.id)'), 'pipeline 成功后必须同步更新 lastPackId')
+
+  const quick = clientBlock(source, 'function renderQuickPipeline(hasMap) {', 'function renderMapActions() {', 'renderQuickPipeline')
+  assert.ok(quick.includes("id: 'gz-quick-scope-hint'") && quick.includes('hasMap && (hasCustomTitle || scopeInfo.hasExcluded)'), '自定义标题或裁剪范围时顶部必须显示整理范围提示')
+  assert.ok(preview.includes('id="gz-go-map"') && preview.includes('前往工作流 →') && preview.includes('id="gz-quick-scope-hint"'), '静态预览必须同步场景跳转与整理范围提示')
+  assertNoPromiseClaims(scenarios, 'P1-3 renderScenarios')
+  assertNoPromiseClaims(quick, 'P1-3 renderQuickPipeline')
+})
+
+test('client.js + 静态预览（P1-4 边界体验）：剪贴板降级文本框、清单搜索/展开全部与覆盖提醒', async () => {
+  const source = await readClientSource()
+  const preview = await readFile(new URL('docs/ui-preview.html', ROOT), 'utf8')
+
+  // 1) 剪贴板失败/不支持兜底
+  const copyBrief = clientBlock(source, 'function onCopyBrief(pack) {', '/** The polled dispatch view', 'onCopyBrief')
+  assert.ok(copyBrief.includes('setBriefFallback({ packId: packId, text: text'), '剪贴板失败或不支持时必须自动展开降级文本框')
+  const row = clientBlock(source, 'function renderPackRow(pack, index) {', '      /**', 'renderPackRow')
+  assert.ok(row.includes("className: 'gz-brief-fallback'") && row.includes("className: 'gz-input gz-brief-fallback-text'"), '清单行必须渲染可读只读 textarea')
+  assert.ok(row.includes("'全选'") && row.includes('area.select()') && row.includes("'收起'"), '降级文本框必须提供全选与收起按钮')
+
+  // 2) 清单搜索与展开全部（保留 PACK_LIST_LIMIT = 10，renderPacks 不直接请求）
+  assert.match(source, /var PACK_LIST_LIMIT = 10/, 'PACK_LIST_LIMIT 仍为 10')
+  const expandHandler = clientBlock(source, 'function onExpandAllPacks() {', '/** 清单行的一项元数据', 'onExpandAllPacks')
+  assert.ok(expandHandler.includes("apiRequest('packs')"), '展开全部必须通过独立回调请求 GET /api/guizhi/packs')
+  const packs = clientBlock(source, 'function renderPacks() {', '      function renderBody() {', 'renderPacks')
+  assert.ok(packs.includes("id: 'gz-pack-search'") && packs.includes("id: 'gz-packs-expand-all'") && packs.includes("id: 'gz-packs-collapse'"), '清单页必须有搜索框与展开全部/收起按钮')
+  assert.ok(packs.includes("'展开全部（共 ' + String(packTotal) + ' 份）'") && packs.includes("'收起到最近 10 份'"), '展开/收起按钮文案必须准确')
+
+  // 3) 能力点裁剪覆盖提醒与改标题另存
+  assert.ok(source.includes('function findPackCollision(') && source.includes('function suggestNonCollidingTitle('), '必须提供碰撞检测与建议新标题 helper')
+  const quick = clientBlock(source, 'function renderQuickPipeline(hasMap) {', 'function renderMapActions() {', 'renderQuickPipeline')
+  const actions = clientBlock(source, 'function renderMapActions() {', 'function renderMap() {', 'renderMapActions')
+  assert.ok(quick.includes("className: 'gz-overwrite-warn'") && quick.includes("'改标题另存'"), '快速整理区碰撞时必须显示覆盖提醒与改标题另存')
+  assert.ok(actions.includes("className: 'gz-overwrite-warn'") && actions.includes("id: 'gz-pack-rename-new'"), '手动操作区碰撞时必须显示覆盖提醒与 #gz-pack-rename-new')
+
+  for (const id of ['brief-fallback', 'brief-fallback-text', 'brief-fallback-select', 'brief-fallback-close', 'gz-pack-search', 'gz-packs-expand-all', 'gz-packs-collapse', 'gz-quick-overwrite-warn', 'gz-quick-rename-new', 'gz-manual-overwrite-warn', 'gz-pack-rename-new']) {
+    assert.ok(preview.includes('id="' + id + '"'), '静态预览缺少 #' + id)
+  }
+  assertNoPromiseClaims(copyBrief, 'P1-4 onCopyBrief')
+  assertNoPromiseClaims(actions, 'P1-4 renderMapActions')
+})
+
+test('client.js + 静态预览（真机验收 §7 #2/#3/#4）：删除区分本无导出文件、技能区分新增/重装、应用条数拆解', async () => {
+  const source = await readClientSource()
+  const preview = await readFile(new URL('docs/ui-preview.html', ROOT), 'utf8')
+
+  const del = clientBlock(source, 'function onDeletePack(pack) {', 'function renderQuickPipeline(hasMap) {', 'onDeletePack')
+  assert.ok(del.includes('本无导出文件，无需清理'), '删除清单无导出文件且无告警时必须明确提示「本无导出文件，无需清理」')
+  assert.ok(del.includes('导出的清单文件未能清理（见警告）'), '导出文件清理失败时必须提示见警告')
+  assert.equal(del.includes('未删除或状态未知'), false, '不再笼统提示「未删除或状态未知」')
+  assert.ok(source.includes('该清单原本没有导出文件'), '撤销横幅必须同步区分本无导出文件')
+
+  const applyResult = clientBlock(source, "result.kind === 'apply'", "result.kind === 'rollback'", 'applyResult')
+  assert.ok(applyResult.includes('含当前与既有清单提案'), '应用多条时必须解释包含当前与既有清单提案')
+  assert.ok(applyResult.includes('skill.existedBefore') && applyResult.includes("'更新（重装）'") && applyResult.includes("'新增'"), '技能结果必须区分新增与更新（重装）')
+  assert.ok(applyResult.includes('技术详情（应用明细'), '技术详情必须展示应用明细拆解')
+
+  assert.ok(preview.includes('本无导出文件，无需清理'), '静态预览必须同步删除区分文案')
+  assert.ok(preview.includes('含当前与既有清单提案') && preview.includes('新增') && preview.includes('更新（重装）'), '静态预览必须同步应用条数拆解与技能新增/重装')
+  assertNoPromiseClaims(del, '§7#2 onDeletePack')
+  assertNoPromiseClaims(applyResult, '§7#3/#4 applyResult')
+  assertNoPromiseClaims(preview, 'docs/ui-preview.html')
 })

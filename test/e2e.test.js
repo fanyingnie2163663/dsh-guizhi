@@ -419,7 +419,7 @@ test('e2e：scan → 场景 → 地图 → 缺口 → 包 → 预览 → 应用 
   // S2: apply 同时把非空装配清单安装成工作流技能（SKILL.md）
   const skillName = 'stow-' + expectedAppliedPack.id
   const skillPath = join(skillsHome, skillName, 'SKILL.md')
-  assert.deepEqual(applyResponse.json.skills, [{ name: skillName, path: skillPath }], 'S2：apply 响应必须带 skills')
+  assert.deepEqual(applyResponse.json.skills, [{ name: skillName, path: skillPath, existedBefore: false }], 'S2：apply 响应必须带 skills')
   const skillMarkdown = await readFile(skillPath, 'utf8')
   assert.match(skillMarkdown, /^---\nname: "stow-/)
   assert.match(skillMarkdown, new RegExp(packTitle))
@@ -595,7 +595,7 @@ test('S2：apply 安装工作流技能；覆盖旧 SKILL.md 后 rollback 恢复�
   await writeFile(target, oldBytes)
   const applied = await call(ROUTE_PATHS.apply, { ids: [pack.id], installSkill: true })
   assert.equal(applied.status, 200, JSON.stringify(applied.json))
-  assert.deepEqual(applied.json.skills, [{ name: skillName, path: target }])
+  assert.deepEqual(applied.json.skills, [{ name: skillName, path: target, existedBefore: true }])
   const written = await readFile(target, 'utf8')
   assert.notEqual(written, oldBytes.toString('utf8'))
   assert.match(written, /技能包/)
@@ -640,7 +640,7 @@ test('e2e：apply 默认只导出清单，installSkill=true 才安装技能；dr
   // opt-in：安装技能到 $DSH_HOME/skills，并可由 rollback 删除
   const optedIn = await call(ROUTE_PATHS.apply, { ids: [pack.id], installSkill: true })
   assert.equal(optedIn.status, 200, JSON.stringify(optedIn.json))
-  assert.deepEqual(optedIn.json.skills, [{ name: skillName, path: skillPath }])
+  assert.deepEqual(optedIn.json.skills, [{ name: skillName, path: skillPath, existedBefore: false }])
   assert.equal((await stat(skillPath)).isFile(), true)
   const rollback = await call(ROUTE_PATHS.rollback, { snapshotId: optedIn.json.snapshotId })
   assert.equal(rollback.status, 200, JSON.stringify(rollback.json))
@@ -890,4 +890,67 @@ test('e2e（state.packs.total，T5/§5.5）：真实 store 下 12 份清单 → 
     assert.equal(Object.hasOwn(item, 'items'), false, '摘要不得返回完整 pack 明细')
   }
   assert.ok(state.json.latestPack !== null, '有清单时 latestPack 不为 null')
+
+  const allPacks = await call(ROUTE_PATHS.packs, {})
+  assert.equal(allPacks.status, 200, JSON.stringify(allPacks.json))
+  assert.equal(allPacks.json.total, 12)
+  assert.equal(allPacks.json.items.length, 12, 'GET /api/guizhi/packs 返回全量 12 条摘要')
+  for (const item of allPacks.json.items) {
+    assert.equal(Object.hasOwn(item, 'rows'), false)
+    assert.equal(Object.hasOwn(item, 'items'), false)
+  }
+})
+
+test('e2e（P1-3）：pipeline 支持自定义 title / stageIds / capabilityIds 分项裁剪，空 {} 保持默认全量', async () => {
+  const { home, call } = await createHarness('guizhi-e2e-pipeline-scope-')
+  const map = createMap({
+    scenarios: ['dev'],
+    stages: [
+      {
+        id: 'understand',
+        title: '理解需求',
+        capabilities: [
+          { id: 'read-code', title: '读代码', status: 'have', evidence: { source: 'scan', tools: ['read'] } },
+          { id: 'grep-code', title: '搜代码', status: 'have', evidence: { source: 'scan', tools: ['grep'] } },
+        ],
+        tools: ['stage-only-tool'],
+        skills: ['brainstorming'],
+      },
+      {
+        id: 'deliver',
+        title: '交付',
+        capabilities: [
+          { id: 'write-doc', title: '写文档', status: 'have', evidence: { source: 'scan', tools: ['write'] } },
+        ],
+      },
+    ],
+  })
+  assert.equal((await call(ROUTE_PATHS.map, { map })).status, 200)
+
+  // 1) 空 {}：默认全量与默认标题
+  const defaultRun = await call(ROUTE_PATHS.pipeline, {})
+  assert.equal(defaultRun.status, 200, JSON.stringify(defaultRun.json))
+  assert.equal(defaultRun.json.pack.title, '归置装配清单')
+  assert.deepEqual(defaultRun.json.pack.stageIds, ['understand', 'deliver'])
+  assert.deepEqual(defaultRun.json.pack.tools, ['stage-only-tool', 'read', 'grep', 'write'])
+
+  // 2) 自定义标题 + 子集阶段 + 能力点裁剪 → 可直接 apply 导出对应 JSON
+  const scopedRun = await call(ROUTE_PATHS.pipeline, {
+    title: '极简读码包',
+    stageIds: ['understand', 'deliver'],
+    capabilityIds: ['read-code'],
+  })
+  assert.equal(scopedRun.status, 200, JSON.stringify(scopedRun.json))
+  const scopedPack = scopedRun.json.pack
+  assert.equal(scopedPack.title, '极简读码包')
+  assert.deepEqual(scopedPack.stageIds, ['understand'])
+  assert.deepEqual(scopedPack.rows.map((row) => row.capabilityId), ['read-code'])
+  assert.deepEqual(scopedPack.tools, ['read'])
+  assert.deepEqual(scopedPack.skills, [])
+  assert.equal(scopedRun.json.preview.items.some((item) => item.id === scopedPack.id), true)
+
+  const applied = await call(ROUTE_PATHS.apply, { ids: [scopedPack.id] })
+  assert.equal(applied.status, 200, JSON.stringify(applied.json))
+  const exported = await readJson(join(home, 'packs', scopedPack.id + '.json'))
+  assert.deepEqual(exported, scopedPack, '应用后导出的清单必须与裁剪版 pipeline 产出的清单完全一致')
 })
