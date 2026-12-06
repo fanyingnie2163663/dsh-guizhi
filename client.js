@@ -445,6 +445,24 @@
 .gz-details{padding:0 2px;border:0;border-top:1px solid var(--gz-border-soft);border-radius:0;background:transparent}
 .gz-details[open]{padding-bottom:8px}
 .gz-details>summary{min-height:38px;padding:10px 0 6px;font-size:11.5px}
+.gz-danger-drawer{padding:0 16px;border:1px solid color-mix(in oklab,var(--gz-danger) 28%,var(--gz-border-soft));border-radius:14px;background:color-mix(in oklab,var(--gz-danger) 4%,var(--gz-card-bg))}
+.gz-danger-drawer[open]{padding-bottom:14px}
+.gz-danger-drawer>summary{min-height:42px;padding:10px 0;font-size:12.5px;font-weight:620;color:var(--gz-danger)}
+.gz-danger-drawer>summary .gz-ico{color:var(--gz-danger)}
+.gz-danger-body{gap:10px;padding-top:2px}
+.gz-manual-ops{padding:0 16px;border:1px solid var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg)}
+.gz-manual-ops[open]{padding-bottom:16px}
+.gz-manual-ops>summary{min-height:42px;padding:10px 0;font-size:12.5px;font-weight:620;color:var(--gz-text-2)}
+.gz-manual-ops-body{gap:12px;padding-top:4px}
+.gz-card-btn{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.gz-card-btn[aria-pressed=true]{border-color:var(--gz-accent);box-shadow:0 0 0 1px color-mix(in oklab,var(--gz-accent) 22%,transparent)}
+.gz-card-btn:focus-visible{outline:var(--gz-focus-w) solid var(--gz-focus);outline-offset:2px}
+.gz-clean-tools-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gz-packs-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.gz-brief-fallback{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--gz-border-soft);border-radius:10px;background:var(--gz-hover)}
+.gz-brief-fallback-text{min-height:110px;font-family:var(--gz-mono);font-size:11px;line-height:1.55}
+.gz-overwrite-warn{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding:9px 12px;border:1px solid color-mix(in oklab,var(--gz-warn) 28%,transparent);border-radius:10px;background:color-mix(in oklab,var(--gz-warn) 6%,var(--gz-card-bg));font-size:12px;line-height:1.55;color:var(--gz-text-2)}
+.gz-overwrite-warn-text{flex:1 1 200px;min-width:0;word-break:break-word}
 .gz-result{padding:16px 18px;border-color:var(--gz-border-soft);border-radius:14px;background:var(--gz-card-bg)}
 .gz-result-title{font-size:13px}
 .gz-result-kicker{font-size:10px}
@@ -500,6 +518,7 @@
   .gz-card{padding:15px}
   .gz-card-num{font-size:30px}
   .gz-table-toolbar{align-items:stretch;flex-direction:column;gap:10px}
+  .gz-clean-tools-right,.gz-packs-toolbar{align-items:stretch;flex-direction:column;width:100%}
   .gz-search{flex:0 0 auto;width:100%;min-width:0}
   .gz-table th,.gz-table td{padding:10px 12px}
   .gz-owner-chip{max-width:170px}
@@ -537,7 +556,12 @@
   .gz-evidence{margin-left:6px}
   .gz-cap-status{font-size:10px}
   .gz-pack-row{padding:14px}
-  .gz-actionbar-main .gz-btn{flex:1 1 auto}
+  .gz-actionbar-main .gz-btn,.gz-sources-row .gz-btn{flex:1 1 auto}
+  .gz-danger-drawer,.gz-manual-ops{padding:0 12px}
+  .gz-danger-drawer[open],.gz-manual-ops[open]{padding-bottom:12px}
+  .gz-actionbar-title .gz-input,.gz-input-inline{max-width:100%;width:100%}
+  .gz-sources-input{flex:1 1 100%}
+  .gz-pack-actions .gz-btn{flex:1 1 auto}
 }
 [data-theme=dark] .gz-root{
   --gz-fb-bg:oklch(.19 .018 260);--gz-fb-card:oklch(.225 .018 260);--gz-fb-text:oklch(.92 .012 260);
@@ -619,9 +643,22 @@
       '.gz-details[open]{padding-bottom:8px}',
       '.gz-details>summary{display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none;padding:8px 0;font-size:11px;line-height:1.4;color:var(--gz-text-2)}',
       '.gz-details>summary::-webkit-details-marker{display:none}',
-      '.gz-details>summary .gz-ico{color:var(--gz-text-3);transition:transform 140ms var(--gz-ease)}',
+      '.gz-details>summary .gz-ico{flex:0 0 auto;color:var(--gz-text-3);transition:transform 140ms var(--gz-ease)}',
+      '.gz-details>summary>span{min-width:0;word-break:break-word}',
       '.gz-details[open]>summary .gz-ico{transform:rotate(180deg)}',
+      '.gz-details[open]>summary .gz-ico:first-child:not(:last-child){transform:none}',
+      '.gz-details>summary .gz-ico:last-child:not(:first-child){margin-left:auto}',
       '.gz-details>summary:focus-visible{outline:var(--gz-focus-w) solid var(--gz-focus);outline-offset:2px;border-radius:4px}',
+      '.gz-danger-drawer{border:1px solid rgba(220,38,38,.28);border-radius:var(--gz-radius-md);background:rgba(220,38,38,.03);padding:0 12px}',
+      '.gz-danger-drawer[open]{padding-bottom:10px}',
+      '.gz-danger-drawer>summary{font-weight:600;color:var(--gz-danger)}',
+      '.gz-danger-drawer>summary .gz-ico{color:var(--gz-danger)}',
+      '.gz-danger-body{display:flex;flex-direction:column;gap:8px;padding-top:4px}',
+      '.gz-manual-ops{border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-md);background:var(--gz-card-bg);padding:0 12px}',
+      '.gz-manual-ops[open]{padding-bottom:12px}',
+      '.gz-manual-ops>summary{font-weight:600;color:var(--gz-text-2)}',
+      '.gz-manual-ops-body{display:flex;flex-direction:column;gap:10px;padding-top:4px}',
+      '.gz-sources-split{display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px dashed var(--gz-border-soft)}',
       '.gz-warn-list{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:3px;font-size:11px;line-height:1.5;color:var(--gz-warn)}',
       '.gz-warn-list li{word-break:break-word}',
       '.gz-table-card{border:1px solid var(--gz-border-soft);border-radius:var(--gz-radius-md);overflow:hidden;background:var(--gz-card-bg)}',
@@ -1083,6 +1120,11 @@
       var toolQuery = toolQueryHook[0]
       var setToolQuery = toolQueryHook[1]
 
+      /** 整理页明细视图切换：tools / plugins / skills（默认 tools）。 */
+      var cleanViewHook = useState('tools')
+      var cleanView = cleanViewHook[0]
+      var setCleanView = cleanViewHook[1]
+
       function changeTab(next) {
         setTab(next)
         if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return
@@ -1188,6 +1230,25 @@
       var deleteArmHook = useState({ id: '', busy: false })
       var deleteArm = deleteArmHook[0]
       var setDeleteArm = deleteArmHook[1]
+
+      /** 清单行删除后的一键撤销上下文：{ packId, snapshotId, exportedDeleted }。 */
+      var deletedUndoHook = useState(null)
+      var deletedUndo = deletedUndoHook[0]
+      var setDeletedUndo = deletedUndoHook[1]
+
+      /** 剪贴板写入失败时行内展开可读可全选文本：{ packId, text, reason }。 */
+      var briefFallbackHook = useState({ packId: '', text: '', reason: '' })
+      var briefFallback = briefFallbackHook[0]
+      var setBriefFallback = briefFallbackHook[1]
+
+      /** 清单页标题/id 搜索与「展开全部（GET /api/guizhi/packs）」缓存。 */
+      var packQueryHook = useState('')
+      var packQuery = packQueryHook[0]
+      var setPackQuery = packQueryHook[1]
+
+      var allPacksHook = useState({ loading: false, loaded: false, items: null, total: null, error: '' })
+      var allPacks = allPacksHook[0]
+      var setAllPacks = allPacksHook[1]
 
       /** Build one inline stroke icon from ICON_SHAPES. */
       function icon(name, size) {
@@ -1365,12 +1426,12 @@
         var sourceScoutHint = !sourceScoutSupported
           ? '当前宿主不支持后台派单（缺少后台会话服务）。'
           : sourceInstallAllowed
-            ? '已授权本次安装：仅使用宿主现有安装能力并回读核验；目录源仍不自动保存。'
-            : '可寻找目录、插件或技能；默认只给候选，不自动保存或安装。'
+            ? '已授权本次安装：由后台 AI 联网寻找补漏，并仅使用宿主现有安装能力后回读核验；目录源仍不自动保存。'
+            : '让后台 AI 联网检索市场或公开仓库并推荐候选；只给建议，不自动保存或安装。'
         return h('div', { className: 'gz-sources' },
           h('div', { className: 'gz-sources-head' },
-            h('strong', {}, '目录源'),
-            h('span', { className: 'gz-hint' }, '查缺补漏用 · AI 也可从市场或公开仓库寻找插件／技能'),
+            h('strong', {}, '补漏与目录源'),
+            h('span', { className: 'gz-hint' }, '区分两种补漏方式：联网 AI 寻找候选 vs 按下方已保存目录本地匹配'),
           ),
           h('div', { className: 'gz-actions gz-actions-flush gz-sources-scout' },
             h('button', {
@@ -1378,9 +1439,9 @@
               id: 'gz-source-scout',
               className: 'gz-btn',
               disabled: sourceScoutDisabled,
-              title: sourceScoutSupported ? '派发独立后台会话，根据缺漏检索目录、插件或技能' : sourceScoutHint,
+              title: sourceScoutSupported ? '派发独立后台会话联网寻找目录、插件或技能补漏候选' : sourceScoutHint,
               onClick: onDispatchSources,
-            }, '让 AI 查缺补漏'),
+            }, '让 AI 联网寻找补漏'),
             h('label', { className: 'gz-skill-optin gz-source-install-optin', htmlFor: 'gz-source-install-allowed' },
               h('input', {
                 id: 'gz-source-install-allowed',
@@ -1395,39 +1456,44 @@
             ),
             h('span', { className: 'gz-hint' }, sourceScoutHint),
           ),
-          h('div', { className: 'gz-sources-presets' },
-            h('span', { className: 'gz-hint' }, '推荐源（第三方 · 非官方）：点一下只填入输入框，不自动保存、不主动联网'),
-            h('div', { className: 'gz-chips' }, SOURCE_PRESETS.map(function (preset) {
-              return h('button', {
-                key: preset.id,
-                type: 'button',
-                className: 'gz-chip gz-source-preset',
-                title: preset.url + ' —— ' + preset.note + '（点一下只填入，不自动保存）',
-                onClick: function () {
-                  applySourcePreset(preset)
-                },
-              }, preset.label)
-            })),
+          h('div', { className: 'gz-sources-split' },
+            h('div', { className: 'gz-sources-presets' },
+              h('span', { className: 'gz-hint' }, '已保存目录源（本地匹配用）· 推荐源（第三方 · 非官方）：点一下只填入输入框，不自动保存、不主动联网'),
+              h('div', { className: 'gz-chips' }, SOURCE_PRESETS.map(function (preset) {
+                return h('button', {
+                  key: preset.id,
+                  type: 'button',
+                  className: 'gz-chip gz-source-preset',
+                  title: preset.url + ' —— ' + preset.note + '（点一下只填入，不自动保存）',
+                  onClick: function () {
+                    applySourcePreset(preset)
+                  },
+                }, preset.label)
+              })),
+            ),
+            h('div', { className: 'gz-sources-row' },
+              h('input', {
+                className: 'gz-input gz-sources-input',
+                type: 'url',
+                inputMode: 'url',
+                placeholder: 'https://example.com/catalog.json',
+                value: sourceDraft.url,
+                onChange: onSourceChange,
+                'aria-label': '目录源 URL',
+              }),
+              h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onSaveSource }, '保存'),
+              h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onClearSource }, '清空'),
+            ),
+            h('p', { className: 'gz-hint' }, dirty
+              ? '已填入但未保存：点「保存」后才会在「按已保存目录匹配」或「一键整理」时生效。'
+              : configured
+                ? '已保存：点「一键整理」或手动「按已保存目录匹配」时，会按这份目录比对缺口（不可达时会明确提示）。'
+                : '仅支持 http(s) 链接；可点上方推荐源快速填入，或粘贴兼容的目录地址。保存后用于本地静态匹配。'),
+            h('details', { className: 'gz-details' },
+              h('summary', {}, icon('info', 12), h('span', {}, '技术详情（目录格式、缓存与信任边界）'), icon('chevron', 12)),
+              h('p', { className: 'gz-hint' }, '不内置默认目录源：推荐源只是快捷填入，外部目录需为 format-1 目录索引且只当数据读取，是否信任由你决定；缓存 6 小时（1MB 缓存上限内有效）。'),
+            ),
           ),
-          h('div', { className: 'gz-sources-row' },
-            h('input', {
-              className: 'gz-input gz-sources-input',
-              type: 'url',
-              inputMode: 'url',
-              placeholder: 'https://example.com/catalog.json',
-              value: sourceDraft.url,
-              onChange: onSourceChange,
-              'aria-label': '目录源 URL',
-            }),
-            h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onSaveSource }, '保存'),
-            h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onClearSource }, '清空'),
-          ),
-          h('p', { className: 'gz-hint' }, dirty
-            ? '已填入但未保存：点「保存」后才生效（推荐源只填入，不会自动保存，也不会主动联网）。'
-            : configured
-              ? '已保存；点「查缺补漏」或「一键整理」会使用该目录（缓存 6 小时，不可达会明确报错）。'
-              : '只接受 http(s) 链接；可点上方推荐源快速填入，或粘贴自己的 format-1 目录地址。保存后点「查缺补漏」或「一键整理」。'),
-          h('p', { className: 'gz-hint' }, '不内置默认目录源：推荐源只是快捷填入，外部目录只当数据读取，是否信任由你决定。'),
         )
       }
 
@@ -1516,6 +1582,18 @@
       /** One-click chain: poll the real status route immediately, one request at a time. */
       function onPipeline() {
         if (action.busy !== '') return
+        var scopeInfo = computeSelectedScope()
+        if (scopeInfo.totalCapabilities > 0 && scopeInfo.capabilityIds.length === 0) {
+          setAction({ busy: '', message: '', error: '至少选择一个能力点：生成范围里当前没有勾选任何能力点', warnings: [] })
+          return
+        }
+        var pipelineBody = {}
+        var customTitle = packTitle.trim()
+        if (customTitle !== '') pipelineBody.title = customTitle
+        if (scopeInfo.hasExcluded) {
+          pipelineBody.stageIds = scopeInfo.stageIds
+          pipelineBody.capabilityIds = scopeInfo.capabilityIds
+        }
         setInstallSkill(false)
         invalidatePreview()
         setAction({ busy: '一键整理', message: '', error: '', warnings: [] })
@@ -1543,7 +1621,7 @@
             if (!pollStopped) pollTimer = setTimeout(pollPipelineProgress, 150)
           })
         }
-        var pipelineRequest = apiRequest('pipeline', { method: 'POST', body: {} })
+        var pipelineRequest = apiRequest('pipeline', { method: 'POST', body: pipelineBody })
         pollPipelineProgress()
         pipelineRequest.then(function (payload) {
           stopPipelinePolling()
@@ -1553,12 +1631,14 @@
             setPreview(payload.preview)
           }
           if (payload !== null && typeof payload === 'object' && payload.pack !== null && typeof payload.pack === 'object' && typeof payload.pack.id === 'string' && payload.pack.id !== '') {
+            setLastPackId(payload.pack.id)
             setRecentPackId(payload.pack.id)
           }
           setPipeline({ status: 'done', percent: 100, step: null, steps: Array.isArray(payload.steps) ? payload.steps : [] })
           setResult({ kind: 'pipeline', payload: payload })
           setAction({ busy: '', message: '一键整理完成（已到预览，未写入文件）', error: '', warnings: pipelineWarnings })
           loadState()
+          if (allPacks.loaded) onExpandAllPacks()
         }, function (error) {
           stopPipelinePolling()
           var payload = error !== null && error !== undefined ? error.payload : null
@@ -1570,7 +1650,7 @@
       }
 
       function onGaps() {
-        runAction('查缺补漏', function () {
+        runAction('按已保存目录匹配', function () {
           return apiRequest('gaps', { method: 'POST', body: {} })
         }, function (payload) {
           invalidatePreview()
@@ -1635,6 +1715,7 @@
             setRecentPackId(generatedPack.id)
           }
           setResult({ kind: 'pack', payload: payload, existed: existed, title: title })
+          if (allPacks.loaded) onExpandAllPacks()
         })
       }
 
@@ -1654,15 +1735,24 @@
         }
         var ids = []
         for (var index = 0; index < preview.items.length; index += 1) ids.push(preview.items[index].id)
+        var appliedPreviewItems = preview.items.slice()
+        var currentPackId = lastPackId || recentPackId
         runAction('应用', function () {
           return apiRequest('apply', { method: 'POST', body: { ids: ids, installSkill: installSkill === true } })
         }, function (payload) {
           if (payload !== null && typeof payload === 'object' && typeof payload.snapshotId === 'string' && payload.snapshotId !== '') {
             setSnapshotId(payload.snapshotId)
           }
-          setResult({ kind: 'apply', payload: payload, installSkill: installSkill === true })
+          setResult({
+            kind: 'apply',
+            payload: payload,
+            installSkill: installSkill === true,
+            previewItems: appliedPreviewItems,
+            currentPackId: currentPackId,
+          })
           setInstallSkill(false)
           setPreview(null)
+          if (allPacks.loaded) onExpandAllPacks()
         })
       }
 
@@ -1670,8 +1760,8 @@
         setSnapshotId(event !== null && event !== undefined && event.target ? String(event.target.value) : '')
       }
 
-      function onRollback() {
-        var id = snapshotId.trim()
+      function onRollback(explicitSnapshotId) {
+        var id = (typeof explicitSnapshotId === 'string' ? explicitSnapshotId : snapshotId).trim()
         if (id === '') {
           setAction({ busy: '', message: '', error: '请先填写快照 id（应用成功后会自动填入）', warnings: [] })
           return
@@ -1680,14 +1770,23 @@
           return apiRequest('rollback', { method: 'POST', body: { snapshotId: id } })
         }, function (payload) {
           invalidatePreview()
+          setDeletedUndo(null)
+          setBriefCopy(function (previous) {
+            if (previous !== null && typeof previous === 'object' && typeof previous.message === 'string' && previous.message.indexOf('已删除清单') === 0) {
+              return { busyId: '', message: '已撤销删除并恢复清单状态。', error: '' }
+            }
+            return previous
+          })
           setResult({ kind: 'rollback', payload: payload })
+          if (allPacks.loaded) onExpandAllPacks()
         })
       }
 
-      function onDraft() {
+      function onDraft(explicitPackId) {
+        var targetPackId = typeof explicitPackId === 'string' ? explicitPackId : lastPackId
         var body = { kind: 'dispatch' }
-        if (lastPackId !== '') body.packId = lastPackId
-        var usedPackId = lastPackId
+        if (targetPackId !== '') body.packId = targetPackId
+        var usedPackId = targetPackId
         runAction('生成派单草稿', function () {
           return apiRequest('draft', { method: 'POST', body: body })
         }, function (payload) {
@@ -1719,7 +1818,7 @@
 
       /**
        * 清单行「复制执行简报」：POST api/guizhi/brief 取文本后写入剪贴板。
-       * 剪贴板不可用 / 写入失败时沿用 onCopyDraft 的降级提示，错误留在列表下方。
+       * 剪贴板不可用 / 写入失败时自动展开行内可读/可全选文本框，确保可手动复制。
        */
       function onCopyBrief(pack) {
         if (briefCopy.busyId !== '') return
@@ -1741,18 +1840,21 @@
               if (typeof navigator !== 'undefined' && navigator.clipboard !== undefined && typeof navigator.clipboard.writeText === 'function') {
                 navigator.clipboard.writeText(payload.text).then(
                   function () {
+                    setBriefFallback({ packId: '', text: '', reason: '' })
                     setBriefCopy({ busyId: '', message: '已复制「' + displayTitle + '」执行简报。', error: '' })
                   },
                   function () {
+                    setBriefFallback({ packId: packId, text: text, reason: '剪贴板未授权或不可用：已展开下方原文，点「全选」即可复制。' })
                     setBriefCopy({ busyId: '', message: '', error: '复制失败：浏览器未授权剪贴板，请打开执行简报文本手动复制。' })
                   },
                 )
                 return
               }
             } catch (error) {
-              // Fall through to the unsupported hint.
+              // Fall through to the unsupported fallback.
             }
-            setBriefCopy({ busyId: '', message: '', error: '当前环境不支持剪贴板：执行简报未能复制。' })
+            setBriefFallback({ packId: packId, text: text, reason: '当前环境不支持自动写入剪贴板：已展开下方原文，点「全选」即可复制。' })
+            setBriefCopy({ busyId: '', message: '', error: '当前环境不支持剪贴板：执行简报未能复制，请在下方手动复制。' })
           })
           .catch(function (error) {
             setBriefCopy({ busyId: '', message: '', error: '生成执行简报失败：' + errorText(error) })
@@ -1845,15 +1947,16 @@
        * never assumes the visible tool set changed: toolFaceApplied only means
        * restrict was called, and the real-machine reading stayed 67/67.
        */
-      function onDispatchPack() {
+      function onDispatchPack(explicitPackId) {
         var forceMode = effectiveDelegateMode === 'force'
-        // off 档保持旧行为：必须有最近一次 pack id；force 档允许省略，
-        // 由服务端解析最近一份装配清单（响应 400 PACK_REQUIRED 时照常展示可读错误）。
-        if (!forceMode && lastPackId === '') {
+        var targetPackId = typeof explicitPackId === 'string' ? explicitPackId : lastPackId
+        // off 档保持旧行为：必须有目标 pack id（来自行内按钮或最近一次生成）；
+        // force 档允许省略，由服务端解析最近一份装配清单（400 PACK_REQUIRED 照常展示）。
+        if (!forceMode && targetPackId === '') {
           setAction({ busy: '', message: '', error: '先生成装配清单：派发 worker 需要最近一次装配清单 id', warnings: [] })
           return
         }
-        var packId = lastPackId
+        var packId = targetPackId
         runAction('派发 worker（实验性）', function () {
           if (forceMode && packId === '') {
             return apiRequest('dispatch', { method: 'POST', body: { kind: 'pack' } })
@@ -2092,8 +2195,8 @@
         return Number.isNaN(time) ? null : time
       }
 
-      /** 按 createdAt 倒序（缺失的排最后）取最近 PACK_LIST_LIMIT 条。 */
-      function sortedPackItems(items) {
+      /** 按 createdAt 倒序排列清单摘要（不截断）。 */
+      function sortedAllPackItems(items) {
         if (!Array.isArray(items)) return []
         var rows = []
         for (var index = 0; index < items.length; index += 1) {
@@ -2108,7 +2211,31 @@
           if (rightAt === null) return -1
           return rightAt - leftAt
         })
-        return rows.slice(0, PACK_LIST_LIMIT)
+        return rows
+      }
+
+      /** 按 createdAt 倒序（缺失的排最后）取最近 PACK_LIST_LIMIT 条。 */
+      function sortedPackItems(items) {
+        return sortedAllPackItems(items).slice(0, PACK_LIST_LIMIT)
+      }
+
+      /** 只读加载完整清单摘要列表（GET /api/guizhi/packs），绝不在 renderPacks 内调用。 */
+      function onExpandAllPacks() {
+        if (allPacks.loading) return
+        setAllPacks(function (previous) {
+          return { loading: true, loaded: previous.loaded, items: previous.items, total: previous.total, error: '' }
+        })
+        apiRequest('packs')
+          .then(function (payload) {
+            var items = payload !== null && typeof payload === 'object' && Array.isArray(payload.items) ? payload.items : []
+            var total = payload !== null && typeof payload === 'object' && typeof payload.total === 'number' ? payload.total : items.length
+            setAllPacks({ loading: false, loaded: true, items: items, total: total, error: '' })
+          })
+          .catch(function (error) {
+            setAllPacks(function (previous) {
+              return { loading: false, loaded: previous.loaded, items: previous.items, total: previous.total, error: '加载全部清单失败：' + errorText(error) }
+            })
+          })
       }
 
       /** 清单行的一项元数据：缺失显示「未知」，绝不显示 0；空值由调用方传 '—'。 */
@@ -2325,11 +2452,15 @@
         var totals = scan.totals !== null && typeof scan.totals === 'object' ? scan.totals : {}
         var unknown = usageUnknown(scan)
         var cards = [
-          { key: 'plugins', label: '插件', value: totals.plugins, icon: 'grid', hint: '本机已安装插件' },
-          { key: 'tools', label: '工具', value: totals.tools, icon: 'wrench', hint: '本次扫描可见工具' },
-          { key: 'skills', label: '技能', value: totals.skills, icon: 'sparkles', hint: '已发现的技能' },
+          { key: 'plugins', label: '插件', value: totals.plugins, icon: 'grid', hint: '本机已安装插件（点击查看明细）', view: 'plugins' },
+          { key: 'tools', label: '工具', value: totals.tools, icon: 'wrench', hint: '本次扫描可见工具（点击查看明细）', view: 'tools' },
+          { key: 'skills', label: '技能', value: totals.skills, icon: 'sparkles', hint: '已发现的技能（点击查看明细）', view: 'skills' },
           { key: 'unused', label: '近 30 天未用', value: totals.unusedTools, icon: 'clock', hint: unknown ? '用量未知，只统计已知 0 次' : '已知 0 次调用的工具', tone: 'warn' },
         ]
+        var hasPluginArray = Array.isArray(scan.plugins)
+        var allPluginRows = hasPluginArray ? scan.plugins : []
+        var hasSkillArray = Array.isArray(scan.skills)
+        var allSkillRows = hasSkillArray ? scan.skills : []
         var allToolRows = Array.isArray(scan.tools) ? scan.tools : []
         var normalizedToolQuery = toolQuery.trim().toLocaleLowerCase()
         var toolRows = normalizedToolQuery === '' ? allToolRows : allToolRows.filter(function (tool) {
@@ -2338,7 +2469,24 @@
           var owners = Array.isArray(tool.owners) ? tool.owners.join(' ') : ''
           return (name + ' ' + owners).toLocaleLowerCase().indexOf(normalizedToolQuery) >= 0
         })
+        var pluginRows = normalizedToolQuery === '' ? allPluginRows : allPluginRows.filter(function (plugin) {
+          if (plugin === null || typeof plugin !== 'object') return false
+          var name = typeof plugin.name === 'string' ? plugin.name : ''
+          var version = typeof plugin.version === 'string' ? plugin.version : ''
+          var source = typeof plugin.source === 'string' ? plugin.source : ''
+          return (name + ' ' + version + ' ' + source).toLocaleLowerCase().indexOf(normalizedToolQuery) >= 0
+        })
+        var skillRows = normalizedToolQuery === '' ? allSkillRows : allSkillRows.filter(function (skill) {
+          if (skill === null || typeof skill !== 'object') return false
+          var name = typeof skill.name === 'string' ? skill.name : ''
+          var source = typeof skill.source === 'string' ? skill.source : ''
+          return (name + ' ' + source).toLocaleLowerCase().indexOf(normalizedToolQuery) >= 0
+        })
         var scanWarnings = Array.isArray(scan.warnings) ? scan.warnings : []
+        var dispatch = dispatchView()
+        var pruneRunning = dispatch !== null && dispatch.state === 'running'
+        var pruneSupported = !(data !== null && data !== undefined && data.dispatchSupported === false)
+        var pruneControlsDisabled = action.busy !== '' || pruneRunning || !pruneSupported
         var maxUsage = 0
         for (var index = 0; index < allToolRows.length; index += 1) {
           var row = allToolRows[index]
@@ -2347,19 +2495,169 @@
             if (isFinite(numeric) && numeric > maxUsage) maxUsage = numeric
           }
         }
+        var pluginsTotalNum = typeof totals.plugins === 'number' && isFinite(totals.plugins) ? totals.plugins : 0
+        var skillsTotalNum = typeof totals.skills === 'number' && isFinite(totals.skills) ? totals.skills : 0
+        var pluginsIncomplete = !hasPluginArray || (allPluginRows.length === 0 && pluginsTotalNum > 0)
+        var skillsIncomplete = !hasSkillArray || (allSkillRows.length === 0 && skillsTotalNum > 0)
+        var activeTitle = cleanView === 'plugins' ? '插件明细' : (cleanView === 'skills' ? '技能明细' : '工具明细')
+        var activeRows = cleanView === 'plugins' ? pluginRows : (cleanView === 'skills' ? skillRows : toolRows)
+        var activeTotalRows = cleanView === 'plugins' ? allPluginRows : (cleanView === 'skills' ? allSkillRows : allToolRows)
+        var searchPlaceholder = cleanView === 'plugins'
+          ? '搜索插件名、版本或来源'
+          : (cleanView === 'skills' ? '搜索技能名或来源' : '搜索工具或归属插件')
+        var cleanDetailBody
+        if (cleanView === 'plugins') {
+          if (pluginRows.length === 0) {
+            cleanDetailBody = h('div', { className: 'gz-empty' + (allPluginRows.length > 0 ? ' gz-empty-compact' : '') },
+              h('span', { className: 'gz-empty-icon' }, icon(allPluginRows.length > 0 ? 'search' : 'grid', 20)),
+              h('p', {}, h('strong', {}, allPluginRows.length > 0 ? '没有匹配的插件。' : (pluginsIncomplete ? '插件明细暂不可用。' : '扫描结果里没有插件。'))),
+              h('p', {}, allPluginRows.length > 0
+                ? '换一个插件名、版本或来源关键词试试。'
+                : (pluginsIncomplete
+                  ? '当前仅采集到插件汇总数（' + String(pluginsTotalNum) + ' 个），未返回插件明细列表，不伪造条目。'
+                  : '宿主没有返回已安装插件。')),
+              allPluginRows.length > 0
+                ? h('button', { type: 'button', className: 'gz-btn', onClick: function () { setToolQuery('') } }, '清除搜索')
+                : null,
+            )
+          } else {
+            cleanDetailBody = h('div', { className: 'gz-table-card' },
+              h('div', { className: 'gz-table-scroll' },
+                h('table', { className: 'gz-table' },
+                  h('thead', {}, h('tr', {},
+                    h('th', {}, '插件'),
+                    h('th', {}, '版本'),
+                    h('th', {}, '来源'),
+                  )),
+                  h('tbody', {}, pluginRows.map(function (plugin, pluginIndex) {
+                    var valid = plugin !== null && typeof plugin === 'object'
+                    var name = valid && typeof plugin.name === 'string' && plugin.name !== '' ? plugin.name : '未知'
+                    var version = valid && typeof plugin.version === 'string' && plugin.version !== '' ? plugin.version : '未知'
+                    var source = valid && typeof plugin.source === 'string' && plugin.source !== '' ? plugin.source : '未知'
+                    return h('tr', { key: 'plugin-' + pluginIndex },
+                      h('td', { className: 'gz-tool-name' }, name),
+                      h('td', {}, version === '未知' ? h('span', { className: 'gz-unknown' }, '未知') : version),
+                      h('td', {}, source === '未知' ? h('span', { className: 'gz-unknown' }, '未知') : h('span', { className: 'gz-owner-chip', title: source }, source)),
+                    )
+                  })),
+                ),
+              ),
+            )
+          }
+        } else if (cleanView === 'skills') {
+          if (skillRows.length === 0) {
+            cleanDetailBody = h('div', { className: 'gz-empty' + (allSkillRows.length > 0 ? ' gz-empty-compact' : '') },
+              h('span', { className: 'gz-empty-icon' }, icon(allSkillRows.length > 0 ? 'search' : 'sparkles', 20)),
+              h('p', {}, h('strong', {}, allSkillRows.length > 0 ? '没有匹配的技能。' : (skillsIncomplete ? '技能明细暂不可用。' : '扫描结果里没有技能。'))),
+              h('p', {}, allSkillRows.length > 0
+                ? '换一个技能名或来源关键词试试。'
+                : (skillsIncomplete
+                  ? '当前仅采集到技能汇总数（' + String(skillsTotalNum) + ' 个），未返回技能明细列表，不伪造条目。'
+                  : '当前未发现技能条目。')),
+              allSkillRows.length > 0
+                ? h('button', { type: 'button', className: 'gz-btn', onClick: function () { setToolQuery('') } }, '清除搜索')
+                : null,
+            )
+          } else {
+            cleanDetailBody = h('div', { className: 'gz-table-card' },
+              h('div', { className: 'gz-table-scroll' },
+                h('table', { className: 'gz-table' },
+                  h('thead', {}, h('tr', {},
+                    h('th', {}, '技能'),
+                    h('th', {}, '来源'),
+                  )),
+                  h('tbody', {}, skillRows.map(function (skill, skillIndex) {
+                    var valid = skill !== null && typeof skill === 'object'
+                    var name = valid && typeof skill.name === 'string' && skill.name !== '' ? skill.name : '未知'
+                    var source = valid && typeof skill.source === 'string' && skill.source !== '' ? skill.source : '未知'
+                    return h('tr', { key: 'skill-' + skillIndex },
+                      h('td', { className: 'gz-tool-name' }, name),
+                      h('td', {}, source === '未知' ? h('span', { className: 'gz-unknown' }, '未知') : h('span', { className: 'gz-owner-chip', title: source }, source)),
+                    )
+                  })),
+                ),
+              ),
+            )
+          }
+        } else if (toolRows.length === 0) {
+          cleanDetailBody = h('div', { className: 'gz-empty' + (allToolRows.length > 0 ? ' gz-empty-compact' : '') },
+            h('span', { className: 'gz-empty-icon' }, icon(allToolRows.length > 0 ? 'search' : 'box', 20)),
+            h('p', {}, h('strong', {}, allToolRows.length > 0 ? '没有匹配的工具。' : '扫描结果里没有工具。')),
+            h('p', {}, allToolRows.length > 0 ? '换一个工具名或归属插件关键词试试。' : '宿主工具服务当前可能不可用，暂未扫描到工具。'),
+            allToolRows.length === 0
+              ? h('details', { className: 'gz-details' },
+                  h('summary', {}, icon('info', 12), h('span', {}, '技术详情（排查方式）'), icon('chevron', 12)),
+                  h('p', { className: 'gz-hint' }, '宿主 tools 服务可能不可用；可以在会话里运行 stow_probe 进一步排查。'),
+                )
+              : null,
+            allToolRows.length > 0
+              ? h('button', { type: 'button', className: 'gz-btn', onClick: function () { setToolQuery('') } }, '清除搜索')
+              : null,
+          )
+        } else {
+          cleanDetailBody = h('div', { className: 'gz-table-card' },
+            h('div', { className: 'gz-table-scroll' },
+              h('table', { className: 'gz-table' },
+                h('thead', {}, h('tr', {},
+                  h('th', {}, '工具'),
+                  h('th', {}, '归属插件'),
+                  h('th', {}, '近 30 天用量'),
+                )),
+                h('tbody', {}, toolRows.map(function (tool, toolIndex) {
+                  var valid = tool !== null && typeof tool === 'object'
+                  var name = valid && typeof tool.name === 'string' ? tool.name : '(无效行)'
+                  var known = valid && tool.used30d != null // eslint-disable-line eqeqeq
+                  var usageCell
+                  if (!known) {
+                    usageCell = h('span', {
+                      className: 'gz-unknown',
+                      title: '用量未知：宿主未提供近 30 天用量；未知不会显示成 0。',
+                    }, '未知')
+                  } else {
+                    var usageNumber = Number(tool.used30d)
+                    var width = 0
+                    if (isFinite(usageNumber) && maxUsage > 0) width = Math.max(usageNumber > 0 ? 8 : 0, Math.round((usageNumber / maxUsage) * 100))
+                    usageCell = h('div', { className: 'gz-usage' },
+                      h('span', { className: 'gz-usage-bar', 'aria-hidden': 'true' },
+                        h('span', { className: 'gz-usage-fill', style: { width: String(width) + '%' } }),
+                      ),
+                      h('span', { className: 'gz-usage-num gz-num' }, String(usageText(valid ? tool : null))),
+                    )
+                  }
+                  return h('tr', { key: 'tool-' + toolIndex },
+                    h('td', { className: 'gz-tool-name' }, name),
+                    h('td', {}, ownerChips(valid ? tool.owners : null)),
+                    h('td', {}, usageCell),
+                  )
+                })),
+              ),
+            ),
+          )
+        }
         return h('section', panelProps('clean'),
           h('div', { className: 'gz-section' },
             renderSectionHead('本机家底', '扫描时间：' + (formatTimestamp(scan.generatedAt) || '未知'), '看清已经装了什么，以及哪些工具真正被使用。'),
             h('div', { className: 'gz-cards' }, cards.map(function (card) {
               var value = card.value === null || card.value === undefined ? '未知' : String(card.value)
-              return h('article', { className: 'gz-card', key: card.key, 'data-tone': card.tone || 'accent' },
-                h('div', { className: 'gz-card-top' },
+              var cardBody = [
+                h('div', { className: 'gz-card-top', key: 'top' },
                   h('span', { className: 'gz-card-icon' }, icon(card.icon, 13)),
                   h('span', { className: 'gz-card-label' }, card.label),
                 ),
-                h('span', { className: 'gz-card-num' }, value),
-                card.hint !== undefined ? h('span', { className: 'gz-card-hint' }, card.hint) : null,
-              )
+                h('span', { className: 'gz-card-num', key: 'num' }, value),
+                card.hint !== undefined ? h('span', { className: 'gz-card-hint', key: 'hint' }, card.hint) : null,
+              ]
+              if (card.view !== undefined) {
+                return h('button', {
+                  type: 'button',
+                  className: 'gz-card gz-card-btn',
+                  key: card.key,
+                  'data-tone': card.tone || 'accent',
+                  'aria-pressed': cleanView === card.view ? 'true' : 'false',
+                  onClick: function () { setCleanView(card.view) },
+                }, cardBody)
+              }
+              return h('article', { className: 'gz-card', key: card.key, 'data-tone': card.tone || 'accent' }, cardBody)
             })),
             unknown
               ? h('div', { className: 'gz-note' }, icon('alert', 13),
@@ -2367,74 +2665,95 @@
                 )
               : null,
             renderScanWarnings(scanWarnings),
-            allToolRows.length > 0
-              ? h('div', { className: 'gz-table-toolbar' },
-                  h('div', { className: 'gz-table-heading' },
-                    h('h3', { className: 'gz-table-title' }, '工具明细'),
-                    h('span', { className: 'gz-table-count' }, '显示 ' + String(toolRows.length) + ' / ' + String(allToolRows.length) + ' 个'),
-                  ),
-                  h('label', { className: 'gz-search' },
-                    icon('search', 14),
+            h('details', { className: 'gz-details gz-danger-drawer', id: 'gz-clean-prune-drawer' },
+              h('summary', {},
+                icon('alert', 13),
+                h('span', {}, '高危操作：让 AI 协助精简闲置工具（默认关闭）'),
+                icon('chevron', 12),
+              ),
+              h('div', { className: 'gz-danger-body' },
+                h('p', { className: 'gz-hint' }, '「近 30 天未用」仅统计已知调用为 0 次的工具；「未知」或 0 次都不代表一定无用。授权后将派发后台会话核对真实用量与依赖，再决定保留或卸载。'),
+                h('div', { className: 'gz-actionbar-main' },
+                  h('label', { className: 'gz-skill-optin gz-quick-prune-optin', htmlFor: 'gz-quick-prune-allow-delete' },
                     h('input', {
-                      className: 'gz-input',
-                      type: 'search',
-                      value: toolQuery,
-                      maxLength: 100,
-                      placeholder: '搜索工具或归属插件',
-                      onChange: onToolQueryChange,
-                      'aria-label': '搜索工具或归属插件',
+                      id: 'gz-quick-prune-allow-delete',
+                      type: 'checkbox',
+                      checked: allowAiDelete,
+                      disabled: pruneControlsDisabled,
+                      onChange: function (event) {
+                        setAllowAiDelete(event !== null && event !== undefined && event.target !== null && event.target !== undefined && event.target.checked === true)
+                      },
                     }),
+                    h('span', {}, '允许 AI 删除（本次）'),
                   ),
-                )
-              : null,
-            toolRows.length === 0
-              ? h('div', { className: 'gz-empty' + (allToolRows.length > 0 ? ' gz-empty-compact' : '') },
-                  h('span', { className: 'gz-empty-icon' }, icon(allToolRows.length > 0 ? 'search' : 'box', 20)),
-                  h('p', {}, h('strong', {}, allToolRows.length > 0 ? '没有匹配的工具。' : '扫描结果里没有工具。')),
-                  h('p', {}, allToolRows.length > 0 ? '换一个工具名或归属插件关键词试试。' : '宿主 tools 服务可能不可用；可以在会话里运行 stow_probe 进一步排查。'),
-                  allToolRows.length > 0
-                    ? h('button', { type: 'button', className: 'gz-btn', onClick: function () { setToolQuery('') } }, '清除搜索')
-                    : null,
-                )
-              : h('div', { className: 'gz-table-card' },
-                  h('div', { className: 'gz-table-scroll' },
-                    h('table', { className: 'gz-table' },
-                      h('thead', {}, h('tr', {},
-                        h('th', {}, '工具'),
-                        h('th', {}, '归属（owners）'),
-                        h('th', {}, '近 30 天用量'),
-                      )),
-                      h('tbody', {}, toolRows.map(function (tool, toolIndex) {
-                        var valid = tool !== null && typeof tool === 'object'
-                        var name = valid && typeof tool.name === 'string' ? tool.name : '(无效行)'
-                        var known = valid && tool.used30d != null // eslint-disable-line eqeqeq
-                        var usageCell
-                        if (!known) {
-                          usageCell = h('span', {
-                            className: 'gz-unknown',
-                            title: '用量未知：宿主未提供近 30 天用量；未知不会显示成 0。',
-                          }, '未知')
-                        } else {
-                          var usageNumber = Number(tool.used30d)
-                          var width = 0
-                          if (isFinite(usageNumber) && maxUsage > 0) width = Math.max(usageNumber > 0 ? 8 : 0, Math.round((usageNumber / maxUsage) * 100))
-                          usageCell = h('div', { className: 'gz-usage' },
-                            h('span', { className: 'gz-usage-bar', 'aria-hidden': 'true' },
-                              h('span', { className: 'gz-usage-fill', style: { width: String(width) + '%' } }),
-                            ),
-                            h('span', { className: 'gz-usage-num gz-num' }, String(usageText(valid ? tool : null))),
-                          )
-                        }
-                        return h('tr', { key: 'tool-' + toolIndex },
-                          h('td', { className: 'gz-tool-name' }, name),
-                          h('td', {}, ownerChips(valid ? tool.owners : null)),
-                          h('td', {}, usageCell),
-                        )
-                      })),
-                    ),
-                  ),
+                  h('button', {
+                    type: 'button',
+                    id: 'gz-quick-prune',
+                    className: 'gz-btn gz-btn-danger',
+                    disabled: pruneControlsDisabled || !allowAiDelete,
+                    title: !pruneSupported
+                      ? '当前宿主不支持后台派单（缺少后台会话服务）'
+                      : allowAiDelete
+                        ? '授权本次后台 AI 判断并使用宿主现有卸载／删除能力'
+                        : '先勾选「允许 AI 删除（本次）」',
+                    onClick: onDispatchPrune,
+                  }, action.busy === 'AI 一键精简派单' ? '派单中…' : '一键精简'),
                 ),
-            h('p', { className: 'gz-hint' }, '扫描只读采集本机事实；用量未知（used30d = null）显示「未知」而不是 0。'),
+                h('p', { className: 'gz-hint' }, !pruneSupported
+                  ? '当前宿主不支持后台派单（缺少后台会话服务）。'
+                  : allowAiDelete
+                    ? '已授权本次删除：AI 仍须核对真实用量与依赖；未知或不确定时保留，完成后回读核验。'
+                    : '一键精简默认禁用；只有勾选「允许 AI 删除（本次）」才可派单（仅本次有效，派单后立即复位）。'),
+                dispatch !== null && dispatch.kind === 'prune' ? renderDispatchStatus() : null,
+                result !== null && typeof result === 'object' && result.kind === 'dispatchPrune'
+                  ? h('p', { className: 'gz-hint' }, 'AI 一键精简已派单：这里只确认已派单，不代表已经删除。后台结束后请点「查看后台会话」，核对保留、删除、跳过与回读结果。')
+                  : null,
+              ),
+            ),
+            h('div', { className: 'gz-table-toolbar' },
+              h('div', { className: 'gz-table-heading' },
+                h('h3', { className: 'gz-table-title' }, activeTitle),
+                h('span', { className: 'gz-table-count' }, '显示 ' + String(activeRows.length) + ' / ' + String(activeTotalRows.length) + ' 个'),
+              ),
+              h('div', { className: 'gz-clean-tools-right' },
+                h('div', { className: 'gz-seg', role: 'group', 'aria-label': '切换明细视图' },
+                  [
+                    { id: 'tools', label: '工具' },
+                    { id: 'plugins', label: '插件' },
+                    { id: 'skills', label: '技能' },
+                  ].map(function (viewOption) {
+                    return h('button', {
+                      key: viewOption.id,
+                      id: 'gz-clean-view-' + viewOption.id,
+                      type: 'button',
+                      className: 'gz-seg-btn',
+                      'aria-pressed': cleanView === viewOption.id ? 'true' : 'false',
+                      onClick: function () { setCleanView(viewOption.id) },
+                    }, viewOption.label)
+                  }),
+                ),
+                activeTotalRows.length > 0
+                  ? h('label', { className: 'gz-search' },
+                      icon('search', 14),
+                      h('input', {
+                        className: 'gz-input',
+                        type: 'search',
+                        value: toolQuery,
+                        maxLength: 100,
+                        placeholder: searchPlaceholder,
+                        onChange: onToolQueryChange,
+                        'aria-label': searchPlaceholder,
+                      }),
+                    )
+                  : null,
+              ),
+            ),
+            cleanDetailBody,
+            h('p', { className: 'gz-hint' }, '扫描只读采集本机事实；没有用量记录时显示「未知」而不是 0；已知 0 次调用也不代表无用。'),
+            h('details', { className: 'gz-details' },
+              h('summary', {}, icon('info', 12), h('span', {}, '技术详情（字段与统计口径）'), icon('chevron', 12)),
+              h('p', { className: 'gz-hint' }, '表头「归属插件」对应扫描字段 owners；用量缺失（used30d = null）时显示「未知」而不是 0。'),
+            ),
           ),
         )
       }
@@ -2506,6 +2825,7 @@
             ),
             h('div', { className: 'gz-actions gz-actions-flush' },
               h('button', { type: 'button', className: 'gz-btn gz-btn-primary', disabled: action.busy !== '', onClick: onSaveScenarios }, '保存场景'),
+              h('button', { type: 'button', id: 'gz-go-map', className: 'gz-btn', onClick: function () { changeTab('map') } }, '前往工作流 →'),
               h('span', { className: 'gz-saved' }, savedText),
             ),
           ),
@@ -2544,17 +2864,17 @@
         if (result.kind === 'gaps') {
           var gapItems = Array.isArray(payload.items) ? payload.items : []
           var gapChildren = []
-          if (gapItems.length === 0 && !payload.error) gapChildren.push(h('p', { className: 'gz-hint' }, '没有匹配到缺口提案。'))
+          if (gapItems.length === 0 && !payload.error) gapChildren.push(h('p', { className: 'gz-hint' }, '已保存目录中没有匹配到缺口提案。'))
           gapChildren.push(renderProposalList(gapItems))
           gapChildren.push(renderWarningDetails(payload.warnings, '警告'))
           if (payload.error) {
-            gapChildren.push(h('p', { className: 'gz-result-err' }, icon('alert', 13), h('span', {}, '目录错误：' + String(payload.error))))
-            if (String(payload.error).indexOf('目录源') >= 0) gapChildren.push(h('p', { className: 'gz-hint' }, '在上方「目录源」填入地址并保存后重试；推荐源与目录格式见 README。'))
+            gapChildren.push(h('p', { className: 'gz-result-err' }, icon('alert', 13), h('span', {}, '目录读取失败：' + String(payload.error))))
+            if (String(payload.error).indexOf('目录源') >= 0) gapChildren.push(h('p', { className: 'gz-hint' }, '请在下方「补漏与目录源」填入地址并保存后重试（可点选推荐源）。'))
           }
           if (payload.stale === true) {
             gapChildren.push(h('p', { className: 'gz-status-warn' }, '目录刷新失败，当前使用过期缓存的结果'))
           }
-          return resultCard(payload.error ? 'warn' : 'info', '查缺补漏：' + String(gapItems.length) + ' 条提案', gapChildren)
+          return resultCard(payload.error ? 'warn' : 'info', '按已保存目录匹配：' + String(gapItems.length) + ' 条提案', gapChildren)
         }
         if (result.kind === 'pack') {
           var pack = payload.pack !== null && typeof payload.pack === 'object' ? payload.pack : {}
@@ -2566,7 +2886,7 @@
           var generatedStages = Array.isArray(pack.stageIds) ? pack.stageIds.length : 0
           return resultCard(packWarnCount > 0 ? 'warn' : 'info', (packExisted ? '已更新装配清单' : (packKnown ? '已新增装配清单' : '已生成装配清单')) + '（等待预览/应用）', [
             h('p', { className: 'gz-result-meta' },
-              'id ' + String(pack.id || '') +
+              '编号 ' + String(pack.id || '') +
               '；工具 ' + String(Array.isArray(pack.tools) ? pack.tools.length : 0) + ' 个' +
               '；技能 ' + String(Array.isArray(pack.skills) ? pack.skills.length : 0) + ' 个' +
               '；阶段 ' + String(generatedStages) + ' 个' +
@@ -2574,50 +2894,131 @@
             h('p', { className: 'gz-result-meta' }, '本次分项 ' + String(generatedRows.length) + ' 个 · 阶段 ' + String(generatedStages) + ' 个'),
             h('p', { className: 'gz-hint' }, '去「清单」页点「查看分项」可查看每个能力点的执行简报（只读，不派发）。'),
             h('p', { className: 'gz-result-meta' }, packExisted
-              ? '「' + generatedTitle + '」已存在（同一标题 + 同一组阶段 = 同一个 pack id），本次是更新，不是新增；要新增一份请改标题。'
+              ? '「' + generatedTitle + '」已存在（同一标题 + 同一组阶段会复用同一编号），本次是更新，不是新增；要新增一份请改标题。'
               : (packKnown
                 ? '已新增「' + generatedTitle + '」；之后同标题 + 同阶段会继续更新这一份。'
-                : '已生成「' + generatedTitle + '」；服务端未返回新增/更新标识，可稍后在清单页确认。')),
+                : '已生成「' + generatedTitle + '」；暂未确认是否为新增，可稍后在清单页核对。')),
             h('div', { className: 'gz-actions gz-actions-flush' },
               h('button', { type: 'button', className: 'gz-btn', onClick: function () { changeTab('packs') } }, '在清单页查看（已高亮）'),
             ),
-            h('p', { className: 'gz-hint' }, '应用时默认只导出 packs/<id>.json；勾选「应用时安装工作流技能」时会写入 $DSH_HOME/skills/stow-<id>/SKILL.md（frontmatter 默认 disable-model-invocation: true，不进模型技能目录；可回滚）。真机探针：写入 SKILL.md 后当前会话的技能列表没有刷新（skills 总数不变），预计需要新会话 / 重启后才可能可见（未完全验证）。不安装插件、不改 profile，也不限制工具面。'),
+            h('p', { className: 'gz-hint' }, '应用时默认只导出清单文件；如需同时安装工作流技能，请勾选「应用时安装工作流技能」（新技能通常需新会话或重启后才可能进入技能列表，且默认不会自动被模型调用；写入前会建快照，可回滚）。不安装插件、不改配置，也不改变实际可见工具。'),
+            h('details', { className: 'gz-details' },
+              h('summary', {}, icon('info', 12), h('span', {}, '技术详情（导出路径、技能配置与真机探针）'), icon('chevron', 12)),
+              h('p', { className: 'gz-hint' }, '应用时默认只导出 packs/<id>.json；勾选「应用时安装工作流技能」时会写入 $DSH_HOME/skills/stow-<id>/SKILL.md（frontmatter 默认 disable-model-invocation: true，不进模型技能目录；可回滚）。真机探针：写入 SKILL.md 后当前会话的技能列表没有刷新（skills 总数不变），预计需要新会话 / 重启后才可能可见（未完全验证）。不安装插件、不改 profile，也不限制工具面。'),
+            ),
             renderWarningDetails(payload.warnings, '警告'),
           ])
         }
         if (result.kind === 'preview') {
           var previewItems = Array.isArray(payload.items) ? payload.items : []
           return resultCard('info', '预览：将应用 ' + String(previewItems.length) + ' 条', [
-            h('p', { className: 'gz-result-meta' }, 'hash：', h('code', { className: 'gz-hash' }, String(payload.hash || '').slice(0, 16) + '…')),
             renderProposalList(previewItems),
-            h('p', { className: 'gz-hint' }, '点「应用」会按这批条目执行；应用前会先建快照。'),
+            h('p', { className: 'gz-hint' }, '确认后点「一键应用」或「应用」会按这批条目执行；写入前会先建快照。'),
+            h('details', { className: 'gz-details' },
+              h('summary', {}, icon('info', 12), h('span', {}, '技术详情（预览校验摘要）'), icon('chevron', 12)),
+              h('p', { className: 'gz-result-meta' }, 'hash：', h('code', { className: 'gz-hash' }, String(payload.hash || '').slice(0, 16) + '…')),
+            ),
           ])
         }
         if (result.kind === 'apply') {
           var applied = Array.isArray(payload.applied) ? payload.applied : []
           var installRequested = result.installSkill === true
+          var applyPreviewItems = Array.isArray(result.previewItems) ? result.previewItems : []
+          var applyCurrentPackId = typeof result.currentPackId === 'string' ? result.currentPackId : ''
+          var previewById = {}
+          var skippedNonPack = []
+          for (var previewIdx = 0; previewIdx < applyPreviewItems.length; previewIdx += 1) {
+            var previewItem = applyPreviewItems[previewIdx]
+            if (previewItem !== null && typeof previewItem === 'object' && typeof previewItem.id === 'string') {
+              previewById[previewItem.id] = previewItem
+              if (previewItem.kind && previewItem.kind !== 'pack') skippedNonPack.push(previewItem)
+            }
+          }
           var applyChildren = [h('p', { className: 'gz-result-ok' }, icon('check', 13), h('span', {}, '已应用 ' + String(applied.length) + ' 条'))]
+          if (applied.length > 0) {
+            var breakdownText = applied.length === 1
+              ? '本次导出 1 份装配清单'
+              : '本次共导出 ' + String(applied.length) + ' 份待应用装配清单（含当前与既有清单提案）'
+            if (skippedNonPack.length > 0) {
+              breakdownText += '；另有 ' + String(skippedNonPack.length) + ' 条非清单提案仅作提示，暂不自动安装'
+            }
+            applyChildren.push(h('p', { className: 'gz-hint' }, breakdownText + '。'))
+          }
           if (typeof payload.snapshotId === 'string' && payload.snapshotId !== '') {
-            applyChildren.push(h('p', { className: 'gz-result-meta' }, '快照 id（已填入回滚框）：', h('code', { className: 'gz-hash' }, payload.snapshotId)))
+            applyChildren.push(h('p', { className: 'gz-result-meta' }, '快照编号（已自动填入回滚框）：', h('code', { className: 'gz-hash' }, payload.snapshotId)))
           }
           var installedSkills = Array.isArray(payload.skills) ? payload.skills : []
+          var newSkillsCount = 0
+          var updatedSkillsCount = 0
+          var unknownSkillStatusCount = 0
+          for (var countIdx = 0; countIdx < installedSkills.length; countIdx += 1) {
+            var skillEntry = installedSkills[countIdx]
+            if (skillEntry !== null && typeof skillEntry === 'object' && typeof skillEntry.existedBefore === 'boolean') {
+              if (skillEntry.existedBefore) updatedSkillsCount += 1
+              else newSkillsCount += 1
+            } else {
+              unknownSkillStatusCount += 1
+            }
+          }
           if (installedSkills.length > 0) {
-            applyChildren.push(h('p', { className: 'gz-result-meta' }, '已安装工作流技能（$DSH_HOME/skills；真机探针：当前会话的技能列表没有刷新，新会话 / 重启后是否可见未完全验证；可回滚）：'))
+            var skillsSummaryText = '已安装工作流技能'
+            if (unknownSkillStatusCount === 0) {
+              if (newSkillsCount > 0 && updatedSkillsCount > 0) {
+                skillsSummaryText += '：新增 ' + String(newSkillsCount) + ' 个，更新（重装）' + String(updatedSkillsCount) + ' 个'
+              } else if (newSkillsCount > 0) {
+                skillsSummaryText += '：新增 ' + String(newSkillsCount) + ' 个'
+              } else if (updatedSkillsCount > 0) {
+                skillsSummaryText += '：更新（重装）' + String(updatedSkillsCount) + ' 个'
+              }
+            }
+            skillsSummaryText += '（通常需新会话或重启后才可能生效；已建快照，可回滚）：'
+            applyChildren.push(h('p', { className: 'gz-result-meta' }, skillsSummaryText))
             applyChildren.push(h('ul', { className: 'gz-result-list' }, installedSkills.map(function (skill, skillIndex) {
               var skillName = skill !== null && typeof skill === 'object' && typeof skill.name === 'string' ? skill.name : String(skill)
-              return h('li', { className: 'gz-result-item', key: 'apply-skill-' + skillIndex }, h('span', { className: 'gz-result-item-title' }, skillName))
+              var hasExistedFlag = skill !== null && typeof skill === 'object' && typeof skill.existedBefore === 'boolean'
+              return h('li', { className: 'gz-result-item', key: 'apply-skill-' + skillIndex },
+                hasExistedFlag
+                  ? h('span', { className: 'gz-kind-chip' }, skill.existedBefore ? '更新（重装）' : '新增')
+                  : null,
+                h('span', { className: 'gz-result-item-title' }, skillName),
+              )
             })))
           } else if (installRequested) {
             applyChildren.push(h('p', { className: 'gz-result-meta' }, '本次未安装技能（清单为空或技能目录不可用，见警告）。'))
           } else {
             applyChildren.push(h('p', { className: 'gz-result-meta' }, '本次只导出装配清单，未安装技能（勾选「应用时安装工作流技能」可安装）。'))
           }
+          if (installedSkills.length > 0 || applied.length > 0 || skippedNonPack.length > 0) {
+            var applyTechRows = []
+            for (var appliedIdx = 0; appliedIdx < applied.length; appliedIdx += 1) {
+              var appliedId = String(applied[appliedIdx])
+              var matchedPreview = previewById[appliedId]
+              var appliedTitle = matchedPreview && typeof matchedPreview.title === 'string' && matchedPreview.title !== '' ? matchedPreview.title : appliedId
+              var roleLabel = applyCurrentPackId !== '' && appliedId === applyCurrentPackId ? '本次生成' : '既有待应用'
+              applyTechRows.push(h('li', { key: 'applied-detail-' + appliedIdx }, '[' + roleLabel + '] ' + appliedTitle + '（' + appliedId + '）'))
+            }
+            for (var skippedIdx = 0; skippedIdx < skippedNonPack.length; skippedIdx += 1) {
+              var skippedItem = skippedNonPack[skippedIdx]
+              applyTechRows.push(h('li', { key: 'skipped-detail-' + skippedIdx }, '[仅提示未安装] ' + String(skippedItem.title || skippedItem.id) + '（' + String(skippedItem.kind || '') + '）'))
+            }
+            applyChildren.push(h('details', { className: 'gz-details' },
+              h('summary', {}, icon('info', 12), h('span', {}, installedSkills.length > 0 ? '技术详情（应用明细、技能目录与真机探针）' : '技术详情（应用明细）'), icon('chevron', 12)),
+              applyTechRows.length > 0 ? h('ul', { className: 'gz-warn-list' }, applyTechRows) : null,
+              installedSkills.length > 0
+                ? h('p', { className: 'gz-hint' }, '已安装工作流技能（$DSH_HOME/skills；真机探针：当前会话的技能列表没有刷新，skills 总数不变，新会话 / 重启后是否可见未完全验证；可回滚）。')
+                : null,
+            ))
+          }
           applyChildren.push(renderWarningDetails(payload.warnings, '警告'))
           return resultCard('success', '已应用 ' + String(applied.length) + ' 条', applyChildren)
         }
         if (result.kind === 'rollback') {
           return resultCard('success', '已回滚', [
-            h('p', { className: 'gz-result-ok' }, icon('check', 13), h('span', {}, '快照已恢复（restored: ' + String(payload.restored === true) + '）')),
+            h('p', { className: 'gz-result-ok' }, icon('check', 13), h('span', {}, payload.restored === true ? '快照已恢复' : '回滚请求已返回（未确认是否恢复，请检查技术详情）')),
+            h('details', { className: 'gz-details' },
+              h('summary', {}, icon('info', 12), h('span', {}, '技术详情（回滚状态字段）'), icon('chevron', 12)),
+              h('p', { className: 'gz-result-meta' }, 'restored: ' + String(payload.restored === true)),
+            ),
           ])
         }
         if (result.kind === 'pipeline') {
@@ -2632,11 +3033,16 @@
             return h('li', { key: 'pipeline-step-' + stepIndex, className: status === 'warn' ? 'gz-status-warn' : '' }, label + '：' + detail)
           })
           var pipelineChildren = [h('ul', { className: 'gz-warn-list' }, stepRows)]
-          pipelineChildren.push(h('p', { className: 'gz-result-ok' }, icon('check', 13), h('span', {}, '预览完成：' + String(previewCount) + ' 条' + (previewHash === '' ? '' : '（hash ' + previewHash.slice(0, 16) + '…）'))))
+          pipelineChildren.push(h('p', { className: 'gz-result-ok' }, icon('check', 13), h('span', {}, '预览完成：' + String(previewCount) + ' 条')))
           if (typeof payload.snapshotId === 'string' && payload.snapshotId !== '') {
             pipelineChildren.push(h('p', { className: 'gz-result-meta' }, '已建快照：', h('code', { className: 'gz-hash' }, payload.snapshotId)))
           }
-          pipelineChildren.push(h('p', { className: 'gz-hint' }, '确认后点「应用」才会写 packs/<id>.json；应用时默认只导出，勾选「应用时安装工作流技能」才会写技能目录（先快照、可回滚）；v1 不安装插件、不改 profile，也不限制工具面。'))
+          pipelineChildren.push(h('p', { className: 'gz-hint' }, '确认后点「一键应用」才会导出清单文件；默认只导出，勾选「应用时安装工作流技能」才会同时安装技能（写入前先建快照、可回滚）。不安装插件、不改配置，也不改变实际可见工具。'))
+          pipelineChildren.push(h('details', { className: 'gz-details' },
+            h('summary', {}, icon('info', 12), h('span', {}, '技术详情（导出路径、校验摘要与边界）'), icon('chevron', 12)),
+            previewHash === '' ? null : h('p', { className: 'gz-result-meta' }, '预览校验摘要（hash）：', h('code', { className: 'gz-hash' }, previewHash.slice(0, 16) + '…')),
+            h('p', { className: 'gz-hint' }, '确认后点「应用」或「一键应用」才会写 packs/<id>.json；应用时默认只导出，勾选「应用时安装工作流技能」才会写技能目录（先快照、可回滚）；v1 不安装插件、不改 profile，也不限制工具面。'),
+          ))
           pipelineChildren.push(renderWarningDetails(payload.warnings, '警告'))
           var hasWarn = (payload.gaps !== null && typeof payload.gaps === 'object' && typeof payload.gaps.error === 'string' && payload.gaps.error !== '') || (Array.isArray(payload.warnings) && payload.warnings.length > 0)
           for (var warnIndex = 0; warnIndex < steps.length; warnIndex += 1) {
@@ -2653,7 +3059,11 @@
             ),
           ]
           if (typeof result.packId === 'string' && result.packId !== '') {
-            draftChildren.push(h('p', { className: 'gz-hint' }, '这是按装配清单生成的父→子软约束派单：只使用上述工具 / 技能；它不删工具 schema、不改变 worker 实际可见工具，也不承诺 token 成本下降；面板不会代发。'))
+            draftChildren.push(h('p', { className: 'gz-hint' }, '这是按装配清单生成的任务交接草稿（软约束建议）：只建议按清单选用工具与技能，不会减少执行者实际可见的工具，也不承诺降低消耗；面板不会代为发送。'))
+            draftChildren.push(h('details', { className: 'gz-details' },
+              h('summary', {}, icon('info', 12), h('span', {}, '技术详情（软约束边界）'), icon('chevron', 12)),
+              h('p', { className: 'gz-hint' }, '这是按装配清单生成的父→子软约束派单：只使用上述工具 / 技能；它不删工具 schema、不改变 worker 实际可见工具，也不承诺 token 成本下降；面板不会代发。'),
+            ))
           }
           return resultCard('info', '派单草稿（面板不会代发）', draftChildren)
         }
@@ -2681,7 +3091,11 @@
           return resultCard('info', '已提交后台派单', [
             h('p', { className: 'gz-result-meta' }, '当前档位：' + delegateModeText()),
             h('p', { className: 'gz-result-meta' }, '后台会话：' + String(dispatchPayload.sessionId || '') + (startedText === '' ? '' : '；开始于 ' + startedText)),
-            h('p', { className: 'gz-hint' }, 'agent 会在后台会话里拆解并调用 stow_map_save；面板每 3 秒轮询，完成后工作流会自动出现。'),
+            h('p', { className: 'gz-hint' }, '助手会在后台会话里拆解并保存工作流；面板每 3 秒自动刷新，完成后工作流会自动出现。'),
+            h('details', { className: 'gz-details' },
+              h('summary', {}, icon('info', 12), h('span', {}, '技术详情（后台保存接口）'), icon('chevron', 12)),
+              h('p', { className: 'gz-hint' }, '后台会话会在拆解完成后调用 stow_map_save 写入工作流。'),
+            ),
           ])
         }
         if (result.kind === 'dispatchPack') {
@@ -2691,10 +3105,14 @@
           var toolFaceReport = toolFace.report !== null && typeof toolFace.report === 'object' ? toolFace.report : null
           var workerStarted = typeof workerDispatch.startedAt === 'string' ? dispatchClock(workerDispatch.startedAt) : ''
           var dispatchedPackId = typeof result.packId === 'string' && result.packId !== '' ? result.packId : ''
+          var diagDetails = [
+            h('p', { key: 'diag-session', className: 'gz-result-meta' }, 'worker 会话：' + String(workerDispatch.sessionId || '') + (workerStarted === '' ? '' : '；开始于 ' + workerStarted) + (dispatchedPackId === '' ? '' : '；装配清单：' + dispatchedPackId)),
+            h('p', { key: 'diag-applied', className: 'gz-result-meta' }, '工具面诊断（toolFaceApplied）：' + (payload.toolFaceApplied === true ? 'true' : 'false') + '；请求限制工具 ' + String(requestedTools.length) + ' 个 —— toolFaceApplied 只说明 restrict 被调用过，不代表工具可见性改变；实际可见工具以 report.visible 为准。'),
+          ]
           var dispatchChildren = [
             h('p', { className: 'gz-result-meta' }, '当前档位：' + delegateModeText()),
-            h('p', { className: 'gz-result-meta' }, 'worker 会话：' + String(workerDispatch.sessionId || '') + (workerStarted === '' ? '' : '；开始于 ' + workerStarted) + (dispatchedPackId === '' ? '' : '；装配清单：' + dispatchedPackId)),
-            h('p', { className: 'gz-result-meta' }, '工具面诊断（toolFaceApplied）：' + (payload.toolFaceApplied === true ? 'true' : 'false') + '；请求限制工具 ' + String(requestedTools.length) + ' 个 —— toolFaceApplied 只说明 restrict 被调用过，不代表工具可见性改变；实际可见工具以 report.visible 为准。'),
+            h('p', { className: 'gz-result-meta' }, '后台执行已提交（实验性）' + (dispatchedPackId === '' ? '' : '；使用清单：' + dispatchedPackId)),
+            h('p', { className: 'gz-hint' }, '边界说明：当前版本仅附带软约束交接清单，不会真正缩减后台实际可见的工具数量，也不承诺降低消耗。'),
           ]
           if (toolFaceReport !== null) {
             var visibleTools = Array.isArray(toolFaceReport.visible) ? toolFaceReport.visible : []
@@ -2703,18 +3121,24 @@
             var allowedCount = Array.isArray(toolFaceReport.allowed) ? toolFaceReport.allowed.length : 0
             var skippedCount = Array.isArray(toolFaceReport.skipped) ? toolFaceReport.skipped.length : 0
             var leakedCount = Array.isArray(toolFaceReport.leaked) ? toolFaceReport.leaked.length : 0
-            dispatchChildren.push(h('p', { className: 'gz-result-meta' }, '实际可见工具（restrict 后）' + String(visibleTools.length) + ' 个' + (visibleShown.length === 0 ? '：' : '：' + visibleShown.join('、') + (visibleRest > 0 ? ' …（其余 ' + String(visibleRest) + ' 个省略）' : ''))))
-            dispatchChildren.push(h('p', { className: 'gz-result-meta' }, 'allowed ' + String(allowedCount) + ' / skipped ' + String(skippedCount) + ' / leaked ' + String(leakedCount) + '（诊断证据；leaked 是清单外仍可见的工具）'))
-            dispatchChildren.push(h('p', { className: 'gz-hint' }, '以上是宿主在 worker 创建后回传的实测工具名（诊断证据），不是「严格 N 个工具」的承诺：run_code、归置自身层与宿主豁免工具仍可能出现在其中，请以这份实测列表为准。'))
+            dispatchChildren.push(h('p', { className: 'gz-result-meta' }, '后台实际可见工具 ' + String(visibleTools.length) + ' 个（仅作实测核对，未做数量硬限制）。'))
+            diagDetails.push(h('p', { key: 'diag-visible', className: 'gz-result-meta' }, '实际可见工具（restrict 后）' + String(visibleTools.length) + ' 个' + (visibleShown.length === 0 ? '：' : '：' + visibleShown.join('、') + (visibleRest > 0 ? ' …（其余 ' + String(visibleRest) + ' 个省略）' : ''))))
+            diagDetails.push(h('p', { key: 'diag-counts', className: 'gz-result-meta' }, 'allowed ' + String(allowedCount) + ' / skipped ' + String(skippedCount) + ' / leaked ' + String(leakedCount) + '（诊断证据；leaked 是清单外仍可见的工具）'))
+            diagDetails.push(h('p', { key: 'diag-note', className: 'gz-hint' }, '以上是宿主在 worker 创建后回传的实测工具名（诊断证据），不是「严格 N 个工具」的承诺：run_code、归置自身层与宿主豁免工具仍可能出现在其中，请以这份实测列表为准。'))
             if (typeof toolFaceReport.reason === 'string' && toolFaceReport.reason !== '') {
-              dispatchChildren.push(h('p', { className: 'gz-hint' }, '工具面降级原因：' + toolFaceReport.reason))
+              diagDetails.push(h('p', { key: 'diag-reason', className: 'gz-hint' }, '工具面降级原因：' + toolFaceReport.reason))
             }
           } else {
-            dispatchChildren.push(h('p', { className: 'gz-hint' }, '本次 1 秒内未取到宿主实测报告（toolFace.report 为空），不伪造可见工具列表；请按下面的 warnings 与 worker 实际工具列表核对。'))
+            dispatchChildren.push(h('p', { className: 'gz-hint' }, '本次暂未取到宿主实测工具列表，不作假展示；可展开下方诊断详情核对。'))
+            diagDetails.push(h('p', { key: 'diag-empty', className: 'gz-hint' }, '本次 1 秒内未取到宿主实测报告（toolFace.report 为空），不伪造可见工具列表；请按下面的 warnings 与 worker 实际工具列表核对。'))
           }
-          dispatchChildren.push(h('p', { className: 'gz-hint' }, '真机实测（DSH 0.2.2-rc.5）：agent.ctx.tools.restrict({ allow }) 调用成功，但 worker 实际可见工具仍为 67/67（未缩减，report.visible / leaked 为诊断证据）。因此 v1 不承诺隔离 worker 工具面、不承诺严格 N 个工具、不承诺 token 成本下降。'))
-          dispatchChildren.push(h('p', { className: 'gz-hint' }, '实验性：在 agent/created 后对 agent.ctx.tools.restrict({ allow }) 做一次调用并回传工具面诊断；它不会改变 worker 实际可见工具，run_code 与部分宿主豁免工具可能仍可见，宿主版本不支持或未采用预生成会话 id 时会降级为纯软约束。验收请以宿主实测的 report.visible / worker 实际工具列表为准，不要只看 toolFaceApplied。'))
-          dispatchChildren.push(h('p', { className: 'gz-hint' }, '与第 10 个 stow_* 工具 stow_dispatch 同一实现（POST /api/guizhi/dispatch，kind=pack）。'))
+          diagDetails.push(h('p', { key: 'diag-probe', className: 'gz-hint' }, '真机实测（DSH 0.2.2-rc.5）：agent.ctx.tools.restrict({ allow }) 调用成功，但 worker 实际可见工具仍为 67/67（未缩减，report.visible / leaked 为诊断证据）。因此 v1 不承诺隔离 worker 工具面、不承诺严格 N 个工具、不承诺 token 成本下降。'))
+          diagDetails.push(h('p', { key: 'diag-exp', className: 'gz-hint' }, '实验性：在 agent/created 后对 agent.ctx.tools.restrict({ allow }) 做一次调用并回传工具面诊断；它不会改变 worker 实际可见工具，run_code 与部分宿主豁免工具可能仍可见，宿主版本不支持或未采用预生成会话 id 时会降级为纯软约束。验收请以宿主实测的 report.visible / worker 实际工具列表为准，不要只看 toolFaceApplied。'))
+          diagDetails.push(h('p', { key: 'diag-impl', className: 'gz-hint' }, '与第 10 个 stow_* 工具 stow_dispatch 同一实现（POST /api/guizhi/dispatch，kind=pack）。'))
+          dispatchChildren.push(h('details', { className: 'gz-details' },
+            h('summary', {}, icon('info', 12), h('span', {}, '诊断详情（工具面与实测数据）'), icon('chevron', 12)),
+            diagDetails,
+          ))
           dispatchChildren.push(renderWarningDetails(payload.warnings, '警告'))
           return resultCard(payload.toolFaceApplied === true ? 'info' : 'warn', '已提交 worker 派发（实验性）', dispatchChildren)
         }
@@ -2773,6 +3197,89 @@
           })
         }
         return groups
+      }
+
+      /** 计算当前生成范围：选中的 stageIds / capabilityIds / 总数与是否存在裁剪。 */
+      function computeSelectedScope() {
+        var scopeGroups = mapScopeStages()
+        var stageIds = []
+        var capabilityIds = []
+        var totalCapabilities = 0
+        var selectedCapabilities = 0
+        var hasExcluded = false
+        for (var scopeIndex = 0; scopeIndex < scopeGroups.length; scopeIndex += 1) {
+          var scopeGroup = scopeGroups[scopeIndex]
+          if (scopeGroup.capabilities.length === 0) {
+            stageIds.push(scopeGroup.id)
+            continue
+          }
+          totalCapabilities += scopeGroup.capabilities.length
+          var selectedKeys = []
+          for (var capIndex = 0; capIndex < scopeGroup.capabilities.length; capIndex += 1) {
+            var capKey = scopeGroup.capabilities[capIndex].key
+            if (packScopeExcluded[capKey] === true) {
+              hasExcluded = true
+            } else {
+              selectedCapabilities += 1
+              if (capKey.indexOf('::') < 0) selectedKeys.push(capKey)
+            }
+          }
+          if (selectedKeys.length > 0) {
+            stageIds.push(scopeGroup.id)
+            for (var keyIndex = 0; keyIndex < selectedKeys.length; keyIndex += 1) capabilityIds.push(selectedKeys[keyIndex])
+          }
+        }
+        return {
+          stageIds: stageIds,
+          capabilityIds: capabilityIds,
+          totalCapabilities: totalCapabilities,
+          selectedCapabilities: selectedCapabilities,
+          hasExcluded: hasExcluded,
+        }
+      }
+
+      function sameStageIds(left, right) {
+        if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false
+        for (var index = 0; index < left.length; index += 1) {
+          if (String(left[index]) !== String(right[index])) return false
+        }
+        return true
+      }
+
+      /** 检查当前标题 + 阶段范围是否命中已有清单（同标题 + 同阶段会原地覆盖）。 */
+      function findPackCollision(effectiveTitle, stageIds) {
+        var knownPacks = allPacks.loaded && Array.isArray(allPacks.items) ? allPacks.items : packItems
+        if (!Array.isArray(knownPacks) || effectiveTitle === '' || stageIds.length === 0) return null
+        for (var index = 0; index < knownPacks.length; index += 1) {
+          var pack = knownPacks[index]
+          if (pack === null || typeof pack !== 'object') continue
+          if (pack.title !== effectiveTitle) continue
+          if (Array.isArray(pack.stageIds)) {
+            if (sameStageIds(pack.stageIds, stageIds)) return pack
+          } else if (typeof pack.stages === 'number' && pack.stages === stageIds.length) {
+            return pack
+          }
+        }
+        return null
+      }
+
+      function suggestNonCollidingTitle(baseTitle) {
+        var trimmed = (typeof baseTitle === 'string' ? baseTitle : '').trim()
+        var rootTitle = (trimmed === '' ? '归置装配清单' : trimmed).replace(/-\d+$/, '')
+        var knownPacks = allPacks.loaded && Array.isArray(allPacks.items) ? allPacks.items : packItems
+        var usedTitles = {}
+        if (Array.isArray(knownPacks)) {
+          for (var index = 0; index < knownPacks.length; index += 1) {
+            var item = knownPacks[index]
+            if (item !== null && typeof item === 'object' && typeof item.title === 'string') usedTitles[item.title] = true
+          }
+        }
+        for (var suffix = 2; suffix <= 99; suffix += 1) {
+          var tag = '-' + String(suffix)
+          var candidate = truncateByCodePoints(rootTitle, Math.max(1, 60 - tag.length)) + tag
+          if (!usedTitles[candidate]) return candidate
+        }
+        return truncateByCodePoints(rootTitle, 52) + '-副本'
       }
 
       /** 把一组能力点设为选中 / 未选（只改排除表，不改地图）。 */
@@ -3032,21 +3539,35 @@
         if (packId === '' || deleteArm.id !== packId || deleteArm.busy) return
         setDeleteArm({ id: packId, busy: true })
         setBriefCopy({ busyId: '', message: '', error: '' })
+        setDeletedUndo(null)
         apiRequest('pack-delete', { method: 'POST', body: { packId: packId } })
           .then(function (payload) {
             invalidatePreview()
-            var deleteSnapshot = payload !== null && typeof payload === 'object' && typeof payload.snapshotId === 'string' && payload.snapshotId !== '' ? payload.snapshotId : '未知'
+            var rawSnapshotId = payload !== null && typeof payload === 'object' && typeof payload.snapshotId === 'string' && payload.snapshotId !== '' ? payload.snapshotId : ''
+            var deleteSnapshot = rawSnapshotId !== '' ? rawSnapshotId : '未知'
             var deleteWarnings = payload !== null && typeof payload === 'object' && Array.isArray(payload.warnings) ? payload.warnings : []
             var exportedDeleted = payload !== null && typeof payload === 'object' && payload.exportedFileDeleted === true
+            var hasExportWarning = deleteWarnings.some(function (warningText) {
+              return typeof warningText === 'string' && warningText.indexOf('导出') >= 0
+            })
+            var exportedAbsent = !exportedDeleted && !hasExportWarning
             var deleteMessage = '已删除清单 ' + packId + '（快照 ' + deleteSnapshot + ' 可回滚）'
-            if (!exportedDeleted) deleteMessage += '；导出的 packs/' + packId + '.json 未删除或状态未知（见警告）'
+            if (exportedDeleted) deleteMessage += '；已清理导出文件'
+            else if (exportedAbsent) deleteMessage += '；本无导出文件，无需清理'
+            else deleteMessage += '；导出的清单文件未能清理（见警告）'
             if (deleteWarnings.length > 0) deleteMessage += '；警告：' + deleteWarnings.join('；')
             setDeleteArm({ id: '', busy: false })
+            if (rawSnapshotId !== '') {
+              setSnapshotId(rawSnapshotId)
+              setDeletedUndo({ packId: packId, snapshotId: rawSnapshotId, exportedDeleted: exportedDeleted, exportedAbsent: exportedAbsent })
+            }
             if (recentPackId === packId) setRecentPackId('')
             if (lastPackId === packId) setLastPackId('')
             if (packView.packId === packId) setPackView({ busyId: '', packId: '', text: '', error: '' })
+            if (briefFallback.packId === packId) setBriefFallback({ packId: '', text: '', reason: '' })
             setBriefCopy({ busyId: '', message: deleteMessage, error: '' })
             loadState()
+            if (allPacks.loaded) onExpandAllPacks()
           })
           .catch(function (error) {
             setDeleteArm({ id: '', busy: false })
@@ -3059,17 +3580,21 @@
         var hasPreview = preview !== null && typeof preview === 'object' && Array.isArray(preview.items)
         var showApply = result !== null && typeof result === 'object' && result.kind === 'pipeline' && hasPreview
         var previewCount = showApply ? preview.items.length : 0
-        var dispatch = dispatchView()
-        var pruneRunning = dispatch !== null && dispatch.state === 'running'
-        var pruneSupported = !(data !== null && data !== undefined && data.dispatchSupported === false)
-        var pruneControlsDisabled = busy || pruneRunning || !pruneSupported
-        var hint = '复用已有扫描（没有才重新扫描）、查缺补漏、生成清单并预览；整理只到预览，不会替你写入或安装技能。'
+        var scopeInfo = computeSelectedScope()
+        var effectiveTitle = packTitle.trim() || '归置装配清单'
+        var hasCustomTitle = effectiveTitle !== '归置装配清单'
+        var collidingPack = hasMap ? findPackCollision(effectiveTitle, scopeInfo.stageIds) : null
+        var hint = '按「拆解工作流 → 一键整理到预览 → 确认应用」完成：先复用扫描并按已保存目录匹配，再生成预览（不会写入或安装）。'
         if (!hasMap) hint = '先让 Agent 后台拆解并保存工作流，再从这里一键整理。'
-        else if (showApply) hint = '本次预览 ' + String(previewCount) + ' 条。勾选「应用时安装工作流技能」后才能一键应用：会导出清单并安装技能（可回滚）。只需导出清单时，请用下方普通「应用」。'
+        else if (showApply) {
+          hint = installSkill
+            ? '本次预览 ' + String(previewCount) + ' 条。点「一键应用」将导出清单并安装工作流技能（写入前先建快照，可回滚）。'
+            : '本次预览 ' + String(previewCount) + ' 条。点「一键应用」默认只导出装配清单；如需同时生成工作流技能，可勾选「应用时安装工作流技能」（可回滚）。'
+        }
         return h('div', { className: 'gz-actionbar gz-quick-pipeline', id: 'gz-quick-pipeline', role: 'group', 'aria-label': '快速整理' },
           h('div', { className: 'gz-actionbar-heading' },
             h('strong', {}, '快速整理'),
-            h('span', {}, '整理只到预览；AI 精简需单独授权删除'),
+            h('span', {}, '主流程：拆解工作流 → 一键整理到预览 → 确认应用（写入前先建快照）'),
           ),
           h('div', { className: 'gz-actionbar-main' },
             h('button', {
@@ -3088,7 +3613,7 @@
                     disabled: busy,
                     onChange: onInstallSkillChange,
                   }),
-                  h('span', {}, '应用时安装工作流技能'),
+                  h('span', {}, '应用时安装工作流技能（可选）'),
                 )
               : null,
             showApply
@@ -3096,39 +3621,31 @@
                   type: 'button',
                   id: 'gz-quick-pipeline-apply',
                   className: 'gz-btn gz-btn-primary',
-                  disabled: busy || !installSkill,
-                  title: installSkill ? '导出本次清单并安装工作流技能（可回滚）' : '先勾选「应用时安装工作流技能」',
+                  disabled: busy || !hasPreview,
+                  title: installSkill
+                    ? '导出本次清单并安装工作流技能（可回滚）'
+                    : '导出本次装配清单（默认不安装技能，可回滚）',
                   onClick: onApply,
                 }, action.busy === '应用' ? '应用中…' : '一键应用')
               : null,
-            h('label', { className: 'gz-skill-optin gz-quick-prune-optin', htmlFor: 'gz-quick-prune-allow-delete' },
-              h('input', {
-                id: 'gz-quick-prune-allow-delete',
-                type: 'checkbox',
-                checked: allowAiDelete,
-                disabled: pruneControlsDisabled,
-                onChange: function (event) {
-                  setAllowAiDelete(event !== null && event !== undefined && event.target !== null && event.target !== undefined && event.target.checked === true)
-                },
-              }),
-              h('span', {}, '允许 AI 删除（本次）'),
-            ),
-            h('button', {
-              type: 'button',
-              id: 'gz-quick-prune',
-              className: 'gz-btn gz-btn-danger',
-              disabled: pruneControlsDisabled || !allowAiDelete,
-              title: !pruneSupported
-                ? '当前宿主不支持后台派单（缺少后台会话服务）'
-                : allowAiDelete
-                  ? '授权本次后台 AI 判断并使用宿主现有卸载／删除能力'
-                  : '先勾选「允许 AI 删除（本次）」',
-              onClick: onDispatchPrune,
-            }, action.busy === 'AI 一键精简派单' ? '派单中…' : '一键精简'),
           ),
-          h('p', { className: 'gz-hint' }, allowAiDelete
-            ? '已授权本次删除：AI 仍须核对真实用量与依赖；未知或不确定时保留，完成后回读核验。'
-            : '一键精简默认禁用；只有勾选「允许 AI 删除（本次）」才可派单。'),
+          hasMap && (hasCustomTitle || scopeInfo.hasExcluded)
+            ? h('p', { className: 'gz-hint', id: 'gz-quick-scope-hint' },
+                '当前整理范围：标题「' + effectiveTitle + '」· 已选 ' + String(scopeInfo.selectedCapabilities) + ' / ' + String(scopeInfo.totalCapabilities) + ' 个能力点（可在下方「高级 / 手动分步操作」调整）。')
+            : null,
+          collidingPack !== null
+            ? h('div', { className: 'gz-overwrite-warn', role: 'status' },
+                h('span', { className: 'gz-overwrite-warn-text' }, scopeInfo.hasExcluded
+                  ? '覆盖提醒：标题「' + effectiveTitle + '」与当前所选阶段会覆盖已有清单（你已裁剪能力点）。'
+                  : '提示：标题「' + effectiveTitle + '」与当前阶段会更新已有清单，不会新建一份。'),
+                h('button', {
+                  type: 'button',
+                  className: 'gz-btn',
+                  disabled: busy,
+                  onClick: function () { setPackTitle(suggestNonCollidingTitle(effectiveTitle)) },
+                }, '改标题另存'),
+              )
+            : null,
           h('p', { className: 'gz-hint' }, hint),
         )
       }
@@ -3146,122 +3663,161 @@
             if (packScopeExcluded[scopeGroupCapabilities[scopeCapabilityIndex].key] !== true) scopeSelected += 1
           }
         }
-        return h('div', { className: 'gz-actionbar', role: 'group', 'aria-label': '工作流操作' },
-          h('div', { className: 'gz-actionbar-heading' },
-            h('strong', {}, '生成与应用'),
-            h('span', {}, '先预览，确认后再应用 · 写入前自动创建快照'),
+        var scopeInfo = computeSelectedScope()
+        var effectiveTitle = packTitle.trim() || '归置装配清单'
+        var collidingPack = scopeGroups.length > 0 ? findPackCollision(effectiveTitle, scopeInfo.stageIds) : null
+        return h('details', { className: 'gz-details gz-manual-ops', id: 'gz-manual-actions' },
+          h('summary', {},
+            icon('wrench', 13),
+            h('span', {}, '高级 / 手动分步操作（按已保存目录匹配、分步生成、清单范围与回滚）'),
+            icon('chevron', 12),
           ),
-          h('div', { className: 'gz-actionbar-main' },
-            h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onGaps }, '查缺补漏'),
-            h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onPack }, '生成装配清单'),
-            h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onPreview }, '预览变更'),
-            h('button', { type: 'button', className: 'gz-btn', disabled: busy || preview === null || typeof preview !== 'object' || !Array.isArray(preview.items), onClick: onApply }, '应用'),
-            h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onDraft }, '生成派单草稿'),
-            h('button', {
-              type: 'button',
-              className: 'gz-btn',
-              disabled: busy || (!forceMode && lastPackId === ''),
-              onClick: onDispatchPack,
-              title: forceMode
-                ? (lastPackId === ''
-                  ? '「强制」档：不指定装配清单，按最近一份派发 worker（实验性）'
-                  : '按最近一次装配清单派发 worker（实验性，回传工具面诊断）')
-                : (lastPackId === '' ? '先生成装配清单后才能派发 worker（实验性）' : '按最近一次装配清单派发 worker（实验性，回传工具面诊断）'),
-            }, '派发 worker（实验性）'),
-          ),
-          h('div', { className: 'gz-actionbar-title' },
-            h('label', { className: 'gz-snap-label', htmlFor: 'gz-pack-title' }, '清单标题'),
-            h('input', {
-              id: 'gz-pack-title',
-              className: 'gz-input gz-input-inline',
-              value: packTitle,
-              maxLength: 60,
-              placeholder: '归置装配清单',
-              disabled: busy,
-              onChange: onPackTitleChange,
-              'aria-label': '装配清单标题',
-            }),
-            h('span', { className: 'gz-hint' }, '同一标题 + 同一组阶段会复用同一份清单（确定性 id）；改标题可生成新的一份。'),
-          ),
-          h('details', { className: 'gz-details', id: 'gz-pack-scope' },
-            h('summary', {}, '生成范围：已选 ' + String(scopeSelected) + ' / ' + String(scopeTotal) + ' 个能力点'),
-            scopeTotal === 0
-              ? h('p', { className: 'gz-hint' }, '当前地图还没有能力点：先在「工作流」页保存工作流并补充能力点，再生成装配清单。')
-              : h('div', { className: 'gz-scope' },
-                  h('div', { className: 'gz-scope-head' },
-                    h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: function () { setAllScopeSelected(true) } }, '全选'),
-                    h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: function () { setAllScopeSelected(false) } }, '全不选'),
-                    h('span', { className: 'gz-hint' }, '默认全选；只把勾选的能力点写进本次装配清单。'),
-                  ),
-                  scopeGroups.map(function (group) {
-                    var groupSelected = 0
-                    for (var groupCapabilityIndex = 0; groupCapabilityIndex < group.capabilities.length; groupCapabilityIndex += 1) {
-                      if (packScopeExcluded[group.capabilities[groupCapabilityIndex].key] !== true) groupSelected += 1
-                    }
-                    var groupAll = group.capabilities.length > 0 && groupSelected === group.capabilities.length
-                    return h('div', { className: 'gz-scope-stage', key: 'scope-stage-' + String(group.id) },
-                      h('div', { className: 'gz-scope-stage-head' },
-                        h('span', { className: 'gz-scope-stage-title' }, String(group.title)),
-                        h('span', { className: 'gz-hint' }, String(groupSelected) + ' / ' + String(group.capabilities.length)),
-                        h('button', { type: 'button', className: 'gz-btn', disabled: busy || group.capabilities.length === 0, onClick: function () { updateScopeExcluded(group.capabilities.map(function (capability) { return capability.key }), !groupAll) } }, groupAll ? '本阶段全不选' : '本阶段全选'),
-                      ),
-                      group.capabilities.length === 0
-                        ? h('p', { className: 'gz-hint' }, '这个阶段还没有能力点。')
-                        : h('div', { className: 'gz-scope-caps' }, group.capabilities.map(function (capability) {
-                            var checked = packScopeExcluded[capability.key] !== true
-                            return h('label', { className: 'gz-scope-cap', key: 'scope-cap-' + String(capability.key) },
-                              h('input', {
-                                type: 'checkbox',
-                                checked: checked,
-                                disabled: busy,
-                                onChange: function () { toggleScopeCapability(capability.key) },
-                                'aria-label': '能力点 ' + String(capability.title),
-                              }),
-                              h('span', {}, String(capability.title)),
-                            )
-                          })),
-                    )
-                  }),
-                ),
-          ),
-          h('details', { className: 'gz-details', id: 'gz-skill-advanced' },
-            h('summary', {}, '高级（可选）：把清单编译成工作流技能（默认不会自动让模型加载）'),
-            h('div', { className: 'gz-actionbar-skill' },
-              h('label', { className: 'gz-skill-optin', htmlFor: 'gz-install-skill' },
-                h('input', {
-                  id: 'gz-install-skill',
-                  type: 'checkbox',
-                  checked: installSkill,
-                  onChange: onInstallSkillChange,
-                }),
-                h('span', {}, '应用时安装工作流技能（写入 $DSH_HOME/skills，默认不装，可回滚）'),
-              ),
-              h('span', { className: 'gz-hint' }, installSkill
-                ? '已勾选：应用时会把非空清单安装为 $DSH_HOME/skills/stow-<id>/SKILL.md（可回滚）；真机探针：当前会话未刷新，需要新会话 / 重启后才可能可见（未完全验证）'
-                : '未勾选：应用时只导出 packs/<id>.json，不安装技能'),
+          h('div', { className: 'gz-manual-ops-body', role: 'group', 'aria-label': '工作流操作' },
+            h('div', { className: 'gz-actionbar-heading' },
+              h('strong', {}, '分步生成与应用'),
+              h('span', {}, '先预览，确认后再应用 · 写入前自动创建快照'),
             ),
-            h('p', { className: 'gz-hint' },
-              '只生成 SKILL.md 草稿：frontmatter 默认 disable-model-invocation: true，不会被模型自动加载；要启用请手改这一行并新会话/重启。写入 $DSH_HOME/skills/stow-<id>/SKILL.md，可回滚。'),
+            h('div', { className: 'gz-actionbar-main' },
+              h('button', {
+                type: 'button',
+                className: 'gz-btn',
+                disabled: busy,
+                onClick: onGaps,
+                title: '仅按下方已保存的目录源地址做本地静态匹配，不联网搜索',
+              }, '按已保存目录匹配'),
+              h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onPack }, '生成装配清单'),
+              h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onPreview }, '预览变更'),
+              h('button', { type: 'button', className: 'gz-btn', disabled: busy || preview === null || typeof preview !== 'object' || !Array.isArray(preview.items), onClick: onApply }, '应用'),
+              h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onDraft }, '生成派单草稿'),
+              h('button', {
+                type: 'button',
+                className: 'gz-btn',
+                disabled: busy || (!forceMode && lastPackId === ''),
+                onClick: onDispatchPack,
+                title: forceMode
+                  ? (lastPackId === ''
+                    ? '「强制」档：不指定装配清单，按最近一份派发 worker（实验性）'
+                    : '按最近一次装配清单派发 worker（实验性，回传工具面诊断）')
+                  : (lastPackId === '' ? '先生成装配清单后才能派发 worker（实验性）' : '按最近一次装配清单派发 worker（实验性，回传工具面诊断）'),
+              }, '派发 worker（实验性）'),
+            ),
+            h('p', { className: 'gz-hint' }, '「按已保存目录匹配」只在本地比对已保存的目录源；如需让 AI 联网寻找补漏，请使用上方「补漏与目录源」。'),
+            h('div', { className: 'gz-actionbar-title' },
+              h('label', { className: 'gz-snap-label', htmlFor: 'gz-pack-title' }, '清单标题'),
+              h('input', {
+                id: 'gz-pack-title',
+                className: 'gz-input gz-input-inline',
+                value: packTitle,
+                maxLength: 60,
+                placeholder: '归置装配清单',
+                disabled: busy,
+                onChange: onPackTitleChange,
+                'aria-label': '装配清单标题',
+              }),
+              h('span', { className: 'gz-hint' }, '同一标题 + 同一组阶段会复用同一份清单；改标题可生成新的一份。'),
+            ),
+            collidingPack !== null
+              ? h('div', { className: 'gz-overwrite-warn', role: 'status' },
+                  h('span', { className: 'gz-overwrite-warn-text' }, scopeInfo.hasExcluded
+                    ? '覆盖提醒：标题「' + effectiveTitle + '」与当前所选阶段会覆盖已有清单（你已裁剪能力点）。'
+                    : '提示：标题「' + effectiveTitle + '」与当前阶段会更新已有清单，不会新建一份。'),
+                  h('button', {
+                    type: 'button',
+                    id: 'gz-pack-rename-new',
+                    className: 'gz-btn',
+                    disabled: busy,
+                    onClick: function () { setPackTitle(suggestNonCollidingTitle(effectiveTitle)) },
+                  }, '改标题另存'),
+                )
+              : null,
+            h('details', { className: 'gz-details', id: 'gz-pack-scope' },
+              h('summary', {}, '生成范围：已选 ' + String(scopeSelected) + ' / ' + String(scopeTotal) + ' 个能力点'),
+              scopeTotal === 0
+                ? h('p', { className: 'gz-hint' }, '当前地图还没有能力点：先在「工作流」页保存工作流并补充能力点，再生成装配清单。')
+                : h('div', { className: 'gz-scope' },
+                    h('div', { className: 'gz-scope-head' },
+                      h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: function () { setAllScopeSelected(true) } }, '全选'),
+                      h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: function () { setAllScopeSelected(false) } }, '全不选'),
+                      h('span', { className: 'gz-hint' }, '默认全选；只把勾选的能力点写进本次装配清单。'),
+                    ),
+                    scopeGroups.map(function (group) {
+                      var groupSelected = 0
+                      for (var groupCapabilityIndex = 0; groupCapabilityIndex < group.capabilities.length; groupCapabilityIndex += 1) {
+                        if (packScopeExcluded[group.capabilities[groupCapabilityIndex].key] !== true) groupSelected += 1
+                      }
+                      var groupAll = group.capabilities.length > 0 && groupSelected === group.capabilities.length
+                      return h('div', { className: 'gz-scope-stage', key: 'scope-stage-' + String(group.id) },
+                        h('div', { className: 'gz-scope-stage-head' },
+                          h('span', { className: 'gz-scope-stage-title' }, String(group.title)),
+                          h('span', { className: 'gz-hint' }, String(groupSelected) + ' / ' + String(group.capabilities.length)),
+                          h('button', { type: 'button', className: 'gz-btn', disabled: busy || group.capabilities.length === 0, onClick: function () { updateScopeExcluded(group.capabilities.map(function (capability) { return capability.key }), !groupAll) } }, groupAll ? '本阶段全不选' : '本阶段全选'),
+                        ),
+                        group.capabilities.length === 0
+                          ? h('p', { className: 'gz-hint' }, '这个阶段还没有能力点。')
+                          : h('div', { className: 'gz-scope-caps' }, group.capabilities.map(function (capability) {
+                              var checked = packScopeExcluded[capability.key] !== true
+                              return h('label', { className: 'gz-scope-cap', key: 'scope-cap-' + String(capability.key) },
+                                h('input', {
+                                  type: 'checkbox',
+                                  checked: checked,
+                                  disabled: busy,
+                                  onChange: function () { toggleScopeCapability(capability.key) },
+                                  'aria-label': '能力点 ' + String(capability.title),
+                                }),
+                                h('span', {}, String(capability.title)),
+                              )
+                            })),
+                      )
+                    }),
+                  ),
+            ),
+            h('details', { className: 'gz-details', id: 'gz-skill-advanced' },
+              h('summary', {}, '高级（可选）：把清单编译成工作流技能（默认不会自动让模型加载）'),
+              h('div', { className: 'gz-actionbar-skill' },
+                h('label', { className: 'gz-skill-optin', htmlFor: 'gz-install-skill' },
+                  h('input', {
+                    id: 'gz-install-skill',
+                    type: 'checkbox',
+                    checked: installSkill,
+                    onChange: onInstallSkillChange,
+                  }),
+                  h('span', {}, '应用时安装工作流技能（默认不装，可回滚）'),
+                ),
+                h('span', { className: 'gz-hint' }, installSkill
+                  ? '已勾选：应用时会同时生成工作流技能草稿（可回滚），通常需新会话或重启后才可能可见。'
+                  : '未勾选：应用时只导出清单文件，不安装技能。'),
+              ),
+              h('details', { className: 'gz-details' },
+                h('summary', {}, icon('info', 12), h('span', {}, '技术详情（技能文件路径与探针说明）'), icon('chevron', 12)),
+                h('p', { className: 'gz-hint' },
+                  '应用时默认只导出 packs/<id>.json；勾选后只生成 SKILL.md 草稿：frontmatter 默认 disable-model-invocation: true，不会被模型自动加载；要启用请手改这一行并新会话/重启。写入 $DSH_HOME/skills/stow-<id>/SKILL.md，可回滚；真机探针：当前会话未刷新，需要新会话 / 重启后才可能可见（未完全验证）。'),
+              ),
+            ),
+            h('div', { className: 'gz-actionbar-snap' },
+              h('label', { className: 'gz-snap-label', htmlFor: 'gz-snapshot' }, '快照 id'),
+              h('input', {
+                id: 'gz-snapshot',
+                className: 'gz-input gz-input-inline',
+                placeholder: '快照 id（应用后自动填入）',
+                value: snapshotId,
+                onChange: onSnapshotChange,
+                'aria-label': '快照 id',
+              }),
+              h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onRollback }, '回滚'),
+            ),
+            h('p', { className: 'gz-hint' }, forceMode
+              ? (lastPackId === ''
+                ? '「强制」档：派发时会自动使用最近一份已保存清单；若尚无清单会提示先生成。'
+                : '「强制」档：按最近一次装配清单 ' + lastPackId + ' 派发（实验性，不减少可见工具）。')
+              : (lastPackId === ''
+                ? '「派发 worker（实验性）」需要最近一次装配清单：先点「生成装配清单」，再按该清单派发。'
+                : '「派发 worker（实验性）」按最近一次装配清单 ' + lastPackId + ' 派发（实验性，不减少可见工具）。')),
+            h('details', { className: 'gz-details' },
+              h('summary', {}, icon('info', 12), h('span', {}, '技术详情（接口口径与工具面诊断）'), icon('chevron', 12)),
+              h('p', { className: 'gz-hint' },
+                '派发与第 10 个 stow_* 工具 stow_dispatch 同一实现（共 12 个 stow_* 工具）；「强制」档未指定且无历史清单时返回可读错误（400 PACK_REQUIRED）。结果卡回传工具面诊断（toolFaceApplied、report.visible 与 leaked），真机实测 restrict 未改变可见工具，验收以 report.visible 为准。'),
+            ),
           ),
-          h('div', { className: 'gz-actionbar-snap' },
-            h('label', { className: 'gz-snap-label', htmlFor: 'gz-snapshot' }, '快照 id'),
-            h('input', {
-              id: 'gz-snapshot',
-              className: 'gz-input gz-input-inline',
-              placeholder: '快照 id（应用后自动填入）',
-              value: snapshotId,
-              onChange: onSnapshotChange,
-              'aria-label': '快照 id',
-            }),
-            h('button', { type: 'button', className: 'gz-btn', disabled: busy, onClick: onRollback }, '回滚'),
-          ),
-          h('p', { className: 'gz-hint' }, forceMode
-            ? (lastPackId === ''
-              ? '「强制」档：派发必带装配清单，未指定时由服务端取最近一份；最近一份也没有时会返回可读错误（400 PACK_REQUIRED）。与 stow_dispatch 同一实现，共 12 个 stow_* 工具。'
-              : '「强制」档：按最近一次装配清单 ' + lastPackId + ' 派发；实验性，结果卡回传工具面诊断，真机实测 restrict 未改变可见工具，验收以 report.visible 为准。')
-            : (lastPackId === ''
-              ? '「派发 worker（实验性）」需要最近一次装配清单：先点「生成装配清单」，再按该清单派发（与 stow_dispatch 同一实现，共 12 个 stow_* 工具）。'
-              : '「派发 worker（实验性）」按最近一次装配清单 ' + lastPackId + ' 派发：实验性，结果卡回传工具面诊断（restrict 是否被调用、实际可见工具与 leaked）；真机实测 restrict 未改变可见工具，验收以 report.visible 为准。')),
         )
       }
 
@@ -3365,14 +3921,14 @@
         }
         return h('section', panelProps('map'),
           h('div', { className: 'gz-section' },
-            renderSectionHead('工作流', String(stages.length) + ' 个阶段', '按阶段查看能力点，先处理缺口与冗余，再生成可交接的装配清单。'),
+            renderSectionHead('工作流', String(stages.length) + ' 个阶段', '主流程：拆解工作流 → 一键整理到预览 → 确认应用。点击能力点可查看明细。'),
             renderQuickPipeline(stages.length > 0),
             renderPipelineProgress(),
+            renderDispatchStatus(),
+            renderResult(),
             h('p', { className: 'gz-map-meta' }, meta),
             body,
             renderSources(),
-            renderDispatchStatus(),
-            renderResult(),
             renderMapActions(),
           ),
         )
@@ -3436,6 +3992,28 @@
               },
               title: '按这份清单加载结构化分项卡片（只读，不复制、不写文件）',
             }, packView.busyId === rowPackId && rowPackId !== '' ? '加载分项…' : (packView.packId === rowPackId && rowPackId !== '' && packView.text !== '' ? '收起分项' : '查看分项')),
+            h('button', {
+              key: 'row-draft',
+              type: 'button',
+              className: 'gz-btn',
+              disabled: action.busy !== '' || rowPackId === '',
+              onClick: function () {
+                onDraft(rowPackId)
+              },
+              title: '按这份清单直接生成派单草稿（软约束，不改可见工具，面板不代发）',
+            }, '生成派单草稿'),
+            h('button', {
+              key: 'row-dispatch',
+              type: 'button',
+              className: 'gz-btn',
+              disabled: action.busy !== '' || rowPackId === '' || (data !== null && data !== undefined && data.dispatchSupported === false),
+              onClick: function () {
+                onDispatchPack(rowPackId)
+              },
+              title: (data !== null && data !== undefined && data.dispatchSupported === false)
+                ? '当前宿主不支持后台派单（缺少后台会话服务）'
+                : '按这份清单直接派发后台执行（实验性，回传诊断信息）',
+            }, '按此派发（实验性）'),
             deleteArm.id === rowPackId && rowPackId !== ''
               ? h('button', {
                   key: 'delete-confirm',
@@ -3469,9 +4047,41 @@
                     }
                     setDeleteArm({ id: rowPackId, busy: false })
                   },
-                  title: '删除会先建快照，可回滚；只删清单状态 / 提案 / 用量与导出的 packs/<id>.json，保留已安装 SKILL.md',
+                  title: '删除会先建快照，可回滚；只删清单记录与导出文件，保留已安装的工作流技能',
                 }, '删除'),
           ]),
+          briefFallback.packId === rowPackId && rowPackId !== '' && briefFallback.text !== ''
+            ? h('div', { className: 'gz-brief-fallback' },
+                h('p', { className: 'gz-hint' }, briefFallback.reason),
+                h('textarea', {
+                  className: 'gz-input gz-brief-fallback-text',
+                  readOnly: true,
+                  value: briefFallback.text,
+                  'aria-label': '可手动复制的执行简报文本',
+                }),
+                h('div', { className: 'gz-actions gz-actions-flush' },
+                  h('button', {
+                    type: 'button',
+                    className: 'gz-btn',
+                    onClick: function (event) {
+                      var box = event && event.currentTarget && typeof event.currentTarget.closest === 'function'
+                        ? event.currentTarget.closest('.gz-brief-fallback')
+                        : null
+                      var area = box !== null && typeof box.querySelector === 'function' ? box.querySelector('textarea') : null
+                      if (area !== null) {
+                        if (typeof area.focus === 'function') area.focus()
+                        if (typeof area.select === 'function') area.select()
+                      }
+                    },
+                  }, '全选'),
+                  h('button', {
+                    type: 'button',
+                    className: 'gz-btn',
+                    onClick: function () { setBriefFallback({ packId: '', text: '', reason: '' }) },
+                  }, '收起'),
+                ),
+              )
+            : null,
           packView.packId === rowPackId && rowPackId !== '' && packView.error !== ''
             ? h('p', { className: 'gz-pack-brief-error', role: 'alert' }, packView.error)
             : null,
@@ -3489,7 +4099,15 @@
         var mode = effectiveDelegateMode
         var modeText = delegateModeText()
         var saveText = delegateSave.message
-        var rows = sortedPackItems(packItems)
+        var rows = allPacks.loaded && Array.isArray(allPacks.items)
+          ? sortedAllPackItems(allPacks.items)
+          : sortedPackItems(packItems)
+        var normalizedPackQuery = packQuery.trim().toLocaleLowerCase()
+        var filteredRows = normalizedPackQuery === '' ? rows : rows.filter(function (pack) {
+          var title = typeof pack.title === 'string' ? pack.title : ''
+          var id = typeof pack.id === 'string' ? pack.id : ''
+          return (title + ' ' + id).toLocaleLowerCase().indexOf(normalizedPackQuery) >= 0
+        })
         // B3：服务端 state.packs.total 是截断前的总数；缺失显示「未知」，不按 0。
         var metaText = '未知'
         if (packItems !== null) {
@@ -3501,12 +4119,14 @@
             metaText = String(packTotal) + ' 份'
           }
         }
+        var dispatch = dispatchView()
+        var showPackResult = result !== null && typeof result === 'object' && (result.kind === 'draft' || result.kind === 'dispatchPack' || result.kind === 'rollback')
         var listBody
         if (packItems === null) {
           listBody = h('div', { className: 'gz-empty' },
             h('span', { className: 'gz-empty-icon' }, icon('info', 20)),
             h('p', {}, h('strong', {}, '清单数据未知。')),
-            h('p', {}, '服务端 state 没有返回 packs 摘要；未知不按 0 处理，面板会继续每 3 秒刷新。'),
+            h('p', {}, '暂未获取到清单摘要；未知不按 0 处理，面板会继续每 3 秒刷新。'),
           )
         } else if (rows.length === 0) {
           listBody = h('div', { className: 'gz-empty' },
@@ -3514,8 +4134,15 @@
             h('p', {}, h('strong', {}, '还没有装配清单。')),
             h('p', {}, '去工作流页生成装配清单：生成后这里会按创建时间倒序列出最近 10 份，并显示规模与使用次数。'),
           )
+        } else if (filteredRows.length === 0) {
+          listBody = h('div', { className: 'gz-empty gz-empty-compact' },
+            h('span', { className: 'gz-empty-icon' }, icon('search', 20)),
+            h('p', {}, h('strong', {}, '没有匹配的装配清单。')),
+            h('p', {}, '换一个清单标题或编号关键词试试。'),
+            h('button', { type: 'button', className: 'gz-btn', onClick: function () { setPackQuery('') } }, '清除搜索'),
+          )
         } else {
-          listBody = h('div', { className: 'gz-pack-list' }, rows.map(renderPackRow))
+          listBody = h('div', { className: 'gz-pack-list' }, filteredRows.map(renderPackRow))
         }
         return h('section', panelProps('packs'),
           h('div', { className: 'gz-section' },
@@ -3543,6 +4170,69 @@
             h('p', { className: 'gz-packs-boundary' }, '边界：只对归置的派单入口生效；原生子代理不受影响。'),
             h('p', { className: 'gz-hint' },
               '关闭：归置的派单入口不强制带清单；强制：草稿与派发必须按清单走（未指定时取最近一份，解析不到会返回可读错误）。关闭不影响清单生成与展示。'),
+            packItems !== null && rows.length > 0
+              ? h('div', { className: 'gz-packs-toolbar' },
+                  h('label', { className: 'gz-search' },
+                    icon('search', 14),
+                    h('input', {
+                      id: 'gz-pack-search',
+                      className: 'gz-input',
+                      type: 'search',
+                      value: packQuery,
+                      maxLength: 100,
+                      placeholder: '搜索清单标题或编号',
+                      onChange: function (event) {
+                        var value = event !== null && event !== undefined && event.target !== null && event.target !== undefined ? event.target.value : ''
+                        setPackQuery(truncateByCodePoints(value, 100))
+                      },
+                      'aria-label': '搜索清单标题或编号',
+                    }),
+                  ),
+                  packTotal !== null && packTotal > rows.length
+                    ? h('button', {
+                        type: 'button',
+                        id: 'gz-packs-expand-all',
+                        className: 'gz-btn',
+                        disabled: allPacks.loading,
+                        onClick: onExpandAllPacks,
+                      }, allPacks.loading ? '加载全部…' : '展开全部（共 ' + String(packTotal) + ' 份）')
+                    : (allPacks.loaded && rows.length > PACK_LIST_LIMIT
+                      ? h('button', {
+                          type: 'button',
+                          id: 'gz-packs-collapse',
+                          className: 'gz-btn',
+                          onClick: function () { setAllPacks({ loading: false, loaded: false, items: null, total: null, error: '' }) },
+                        }, '收起到最近 10 份')
+                      : null),
+                )
+              : null,
+            allPacks.error !== ''
+              ? h('p', { className: 'gz-packs-save', 'data-tone': 'err', role: 'alert' }, allPacks.error)
+              : null,
+            deletedUndo !== null && typeof deletedUndo === 'object' && typeof deletedUndo.snapshotId === 'string' && deletedUndo.snapshotId !== ''
+              ? h('div', { className: 'gz-banner gz-banner-warn', id: 'gz-pack-undo-banner', role: 'status' },
+                  icon('alert', 15),
+                  h('div', { className: 'gz-banner-body' },
+                    h('strong', {}, '已删除清单 ' + String(deletedUndo.packId || '') + '（已自动建快照）'),
+                    h('span', { className: 'gz-banner-text' }, deletedUndo.exportedAbsent === true
+                      ? '撤销可恢复清单状态、提案与用量记录（该清单原本没有导出文件）。'
+                      : '撤销可恢复清单状态、提案与用量记录；若此前已导出过清单文件，需在工作流页重新「应用」生成。'),
+                    h('div', { className: 'gz-actions gz-actions-flush' },
+                      h('button', {
+                        type: 'button',
+                        id: 'gz-pack-undo-delete',
+                        className: 'gz-btn gz-btn-primary',
+                        disabled: action.busy !== '',
+                        onClick: function () { onRollback(deletedUndo.snapshotId) },
+                      }, action.busy === '回滚' ? '恢复中…' : '撤销删除（恢复状态）'),
+                    ),
+                    h('details', { className: 'gz-details' },
+                      h('summary', {}, icon('info', 12), h('span', {}, '技术详情（快照编号与导出文件）'), icon('chevron', 12)),
+                      h('p', { className: 'gz-hint' }, '快照编号：' + deletedUndo.snapshotId + '；若此前已导出 packs/' + String(deletedUndo.packId || '<id>') + '.json 需重新「应用」生成。'),
+                    ),
+                  ),
+                )
+              : null,
             listBody,
             briefCopy.message === '' && briefCopy.error === ''
               ? null
@@ -3552,9 +4242,16 @@
                   role: 'status',
                   'aria-live': 'polite',
                 }, briefCopy.error !== '' ? briefCopy.error : briefCopy.message),
-            h('p', { className: 'gz-packs-note' }, '删除先建快照（可回滚状态）：只删清单状态、提案、用量与导出的 packs/<id>.json，保留已安装 SKILL.md；已删的导出 JSON 需重新「应用」生成。'),
-            h('p', { className: 'gz-packs-note' }, '体积 = 清单 JSON 的字节数，不是上下文成本。'),
-            h('p', { className: 'gz-packs-note' }, '不统计 token 节省：工具可见量不变，归置不承诺节省 token。'),
+            dispatch !== null && dispatch.kind === 'pack' ? renderDispatchStatus() : null,
+            showPackResult ? renderResult() : null,
+            h('p', { className: 'gz-packs-note' }, '删除说明：删除前会先创建快照（可恢复状态），只删除清单记录与导出的清单文件，保留已安装技能；已删文件需重新「应用」生成。'),
+            h('p', { className: 'gz-packs-note' }, '口径说明：体积只表示导出文件大小，不代表模型上下文消耗；工具实际可见量不变，归置不承诺节省消耗。'),
+            h('details', { className: 'gz-details' },
+              h('summary', {}, icon('info', 12), h('span', {}, '技术详情（文件路径与字段口径）'), icon('chevron', 12)),
+              h('p', { className: 'gz-packs-note' }, '删除先建快照（可回滚状态）：只删清单状态、提案、用量与导出的 packs/<id>.json，保留已安装 SKILL.md；已删的导出 JSON 需重新「应用」生成。'),
+              h('p', { className: 'gz-packs-note' }, '体积 = 清单 JSON 的字节数，不是上下文成本。'),
+              h('p', { className: 'gz-packs-note' }, '不统计 token 节省：工具可见量不变，归置不承诺节省 token。'),
+            ),
           ),
         )
       }

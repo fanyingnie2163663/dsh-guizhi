@@ -795,7 +795,7 @@ test('S2：提供 skillsHome 时把非空 pack 编译成 SKILL.md，返回 skill
   const result = await apply({ ids: [proposal.id], store, home, skillsHome })
   assert.deepEqual(result.applied, [proposal.id])
   const target = join(skillsHome, expected.name, 'SKILL.md')
-  assert.deepEqual(result.skills, [{ name: expected.name, path: target }])
+  assert.deepEqual(result.skills, [{ name: expected.name, path: target, existedBefore: false }])
   assert.equal(await readFile(target, 'utf8'), expected.markdown)
   // 技能台账：名字、绝对路径、应用前是否存在
   assert.deepEqual(await readSkillsLedger(home, result.snapshotId), [{ name: expected.name, path: target, existedBefore: false }])
@@ -957,6 +957,16 @@ test('S2：技能记账损坏或路径逃逸时拒绝回滚（4xx 语义），�
   assert.deepEqual((await store.read('proposals')).value, changed, '拒绝时不得恢复状态')
 })
 
+test('S2 口径：skills 元素标注 existedBefore（首次安装为 false，再次重装为 true）', async () => {
+  const { home, store, proposal, pack, skillsHome } = await seedSkillApply()
+  const expected = buildPackSkill(pack)
+  const target = join(skillsHome, expected.name, 'SKILL.md')
+  const first = await apply({ ids: [proposal.id], store, home, skillsHome })
+  assert.deepEqual(first.skills, [{ name: expected.name, path: target, existedBefore: false }])
+  const second = await apply({ ids: [proposal.id], store, home, skillsHome })
+  assert.deepEqual(second.skills, [{ name: expected.name, path: target, existedBefore: true }])
+})
+
 test('S2：pack 导出失败时清理已导出的包并收敛台账；技能部分尚未开始（旧技能不被覆盖）', async () => {
   const firstPack = makePack()
   const firstProposal = packProposalFor(firstPack)
@@ -1072,7 +1082,7 @@ test('S2 加固：skillsHome 本身是符号链接（dotfiles）时按规范根�
   const expected = buildPackSkill(pack)
   const target = join(canonicalRoot, expected.name, 'SKILL.md')
   const result = await apply({ ids: [proposal.id], store, home, skillsHome: linkedSkills })
-  assert.deepEqual(result.skills, [{ name: expected.name, path: target }])
+  assert.deepEqual(result.skills, [{ name: expected.name, path: target, existedBefore: false }])
   assert.equal(await readFile(target, 'utf8'), expected.markdown)
   // 记账写规范路径：rollback 用同一个（符号链接）skillsHome 也能对上
   assert.deepEqual(await readSkillsLedger(home, result.snapshotId), [{ name: expected.name, path: target, existedBefore: false }])
@@ -1243,4 +1253,14 @@ test('S2 加固：技能记账非空但 skillsHome 不可用时拒绝回滚（�
   assert.equal(error.code, 'ROLLBACK_RESTORE_FAILED')
   assert.match(error.message, /技能根|skillsHome/)
   assert.deepEqual((await store.read('proposals')).value, changed, '拒绝时不得恢复状态')
+})
+
+test('S2 口径：skills 元素标注 existedBefore（首次安装为 false，再次重装为 true）', async () => {
+  const { home, store, proposal, pack, skillsHome } = await seedSkillApply()
+  const expected = buildPackSkill(pack)
+  const target = join(skillsHome, expected.name, 'SKILL.md')
+  const first = await apply({ ids: [proposal.id], store, home, skillsHome })
+  assert.deepEqual(first.skills, [{ name: expected.name, path: target, existedBefore: false }])
+  const second = await apply({ ids: [proposal.id], store, home, skillsHome })
+  assert.deepEqual(second.skills, [{ name: expected.name, path: target, existedBefore: true }])
 })
